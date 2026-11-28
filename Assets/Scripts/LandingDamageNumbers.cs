@@ -36,10 +36,8 @@ public sealed class LandingDamageNumbers : MonoBehaviour
         return s.Multiply ? "×" + LandingScoreRush.FormatMultiplier(s.Amount) : "+" + LandingScoreRush.Format(s.Amount);
     }
 
-    /// <summary>A critical hit's final multiplier (delivered by the Strike card, which reads CRITICAL): hot white-gold so it reads as its own event, not another rig multiplier.</summary>
-    public static readonly Color CriticalColor = new Color32(255, 246, 196, 255);
+    /// <summary>Base, addition or multiplier colour of a step; a critical hit's final ×1.5 is a multiplier like any other.</summary>
     public static Color ColorFor(LandingScoreSequence sequence, int step) => step == 0 ? BaseColor
-        : sequence.Steps[step].SourceId == LandingScoreSequence.CriticalSourceId ? CriticalColor
         : sequence.Steps[step].Multiply ? MultiplyColor : AddColor;
 
     /// <summary>Whether a step produces a floating number (a zero-point base, such as an ordinary Miss, does not).</summary>

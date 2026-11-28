@@ -45,8 +45,8 @@ public static class LandingTrackChecks
         Check(hit.Steps.All(s => s.SourceId != LandingScoreSequence.CriticalSourceId) && hit.Steps.Last().Value == hit.Score.Points, "A non-critical hit has a critical step.");
         var miss = new LandingScoreSequence(new LandingScore(LandingAccuracy.Miss, 0, 0, 1, Array.Empty<LandingContribution>()));
         Check(miss.Steps.Count == 1, "A Miss gained a critical step.");
-        Check(LandingDamageNumbers.Label(critical, critical.Steps.Count - 1) == "×1.5" && LandingDamageNumbers.ColorFor(critical, critical.Steps.Count - 1) == LandingDamageNumbers.CriticalColor
-            && LandingDamageNumbers.CriticalColor != LandingDamageNumbers.MultiplyColor, "The critical step does not float its x1.5 in its own colour.");
+        Check(LandingDamageNumbers.Label(critical, critical.Steps.Count - 1) == "×1.5" && LandingDamageNumbers.ColorFor(critical, critical.Steps.Count - 1) == LandingDamageNumbers.MultiplyColor,
+            "The critical step does not float its x1.5 in the multiplier colour.");
         // A critical with no rig contributors: the Strike card delivers both steps, so the panel never turns.
         var bare = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 1, Array.Empty<LandingContribution>(), 1, 1.5m));
         bool turned = false;
@@ -64,7 +64,31 @@ public static class LandingTrackChecks
         Check(LandingCriticalMarker.Scale(LandingCriticalMarker.PopSeconds, false) > 1.2f && Mathf.Approximately(LandingCriticalMarker.Scale(LandingCriticalMarker.SettleSeconds + .01f, false), 1)
             && LandingCriticalMarker.Scale(.05f, true) == 1, "The critical marker does not pop and settle, or pops under reduced motion.");
         Check(LandingCriticalMarker.Opacity(0) == 1 && LandingCriticalMarker.Opacity(LandingCriticalMarker.FadeAt + LandingCriticalMarker.FadeSeconds) == 0, "The critical marker does not appear at the strike and fade.");
+        ValidateBubbleRules();
         return checks;
+    }
+
+    /// <summary>Bubbles leave only a full tank (a third of the Resistance), more of them the larger the delivered share, deterministically.</summary>
+    private static void ValidateBubbleRules()
+    {
+        Check(LandingTankBubbles.Rate(.32f, 10, 70) == 0 && LandingTankBubbles.Rate(1 / 3f, 10, 70) >= 10 && LandingTankBubbles.Rate(.6f, 10, 70) > LandingTankBubbles.Rate(.4f, 10, 70)
+            && LandingTankBubbles.Rate(1, 10, 70) == 70 && LandingTankBubbles.Share(decimal.MaxValue, 1) == 1 && LandingTankBubbles.Share(0, 40) == 0,
+            "Bubble rate does not start at a full tank and grow with the delivered share.");
+        // One strike of 40 points against three Resistances: below a third (no bubbles), about 40% and all of it.
+        var sequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Hit, 20, 0, 2, new[] { new LandingContribution(1, "Multiply", 0, 2) }, .9, 1));
+        var low = new List<LandingTankBubbles.Bubble>(); var mid = new List<LandingTankBubbles.Bubble>(); var high = new List<LandingTankBubbles.Bubble>();
+        LandingTankBubbles.Plan(sequence, 200, false, 7, 10, 70, 1.15f, low);
+        LandingTankBubbles.Plan(sequence, 100, false, 7, 10, 70, 1.15f, mid);
+        LandingTankBubbles.Plan(sequence, 40, false, 7, 10, 70, 1.15f, high);
+        Check(low.Count == 0 && mid.Count > 0 && high.Count > mid.Count, "Bubble count does not grow with the share of Resistance the strike takes (" + low.Count + ", " + mid.Count + ", " + high.Count + ").");
+        float full = LandingStrikeWater.FullAt(sequence, 100, false), drain = LandingStrikeWater.DrainAt(sequence);
+        Check(mid.All(b => b.Spawn >= full && b.Spawn < drain) && full > sequence.Steps[0].ImpactAt, "Bubbles leave the tank before it is full or after it starts to drain.");
+        var again = new List<LandingTankBubbles.Bubble>(); LandingTankBubbles.Plan(sequence, 100, false, 7, 10, 70, 1.15f, again);
+        Check(again.Count == mid.Count && again.Zip(mid, (a, b) => a.Spawn == b.Spawn && a.Across == b.Across && a.Cell == b.Cell).All(x => x), "The same strike plans a different bubble stream.");
+        var reduced = new List<LandingTankBubbles.Bubble>(); LandingTankBubbles.Plan(sequence, 40, true, 7, 10, 70, 1.15f, reduced);
+        Check(reduced.Count == 0 && high.Count <= LandingTankBubbles.MaximumBubbles, "Reduced motion still releases bubbles, or the stream is unbounded.");
+        Check(LandingTankBubbles.Opacity(0) == 0 && LandingTankBubbles.Opacity(.5f) == 1 && LandingTankBubbles.Opacity(1) == 0 && LandingTankBubbles.Climb(0) == 0 && LandingTankBubbles.Climb(1) == 1
+            && LandingTankBubbles.Climb(.5f) < .5f, "Bubbles do not appear at the surface, accelerate upward and fade at the top.");
     }
 
     /// <summary>The Landing prefab carries the window bar, the sunbeam zone, the fish, the critical marker and their bindings.</summary>
@@ -110,6 +134,14 @@ public static class LandingTrackChecks
         var label = (TMPro.TMP_Text)markerData.FindProperty("label").objectReferenceValue;
         Check(markerData.FindProperty("track").objectReferenceValue == track && AssetDatabase.GetAssetPath(burst.sprite) == LandingTrackSetup.BurstPath && label.text == "CRITICAL",
             "The critical marker is not the burst and CRITICAL label on the track.");
+        var bubbleLayer = (LandingTankBubbles)rush.FindProperty("bubbles").objectReferenceValue;
+        var ceiling = LandingTrackSetup.BubbleCeiling(track.parent); var scoreCard = track.parent.Find("Score collision card");
+        Check(bubbleLayer != null && bubbleLayer.transform.parent == track.parent && bubbleLayer.Tank == track && !bubbleLayer.raycastTarget
+            && AssetDatabase.GetAssetPath(bubbleLayer.BubbleTexture) == LandingTrackSetup.BubblesPath
+            && ((RectTransform)bubbleLayer.transform).anchorMin == Vector2.zero && ((RectTransform)bubbleLayer.transform).anchorMax == Vector2.one
+            && (ceiling == null || bubbleLayer.transform.GetSiblingIndex() < ceiling.GetSiblingIndex())
+            && (scoreCard == null || bubbleLayer.transform.GetSiblingIndex() > scoreCard.GetSiblingIndex()),
+            "Tank bubbles are unbound, do not span the stage, or are not layered above the cards and below the banners.");
         foreach (string retired in new[] { "landing-zone", "perfect-band", "generic-fish", "Strike Needle" })
             Check(track.Find(retired) == null, "Retired track marker remains: " + retired);
         return checks;
@@ -170,12 +202,20 @@ public static class LandingTrackChecks
             Capture("Critical-Marker");
             var critStep = sequence.Steps.Last();
             yield return Seek(rush, critStep.ImpactAt + .06f);
+            var bubbles = (LandingTankBubbles)rushData.FindProperty("bubbles").objectReferenceValue;
+            bool fills = LandingStrikeWater.FullAt(sequence, receipt.Resistance, false) >= 0;
+            Check(fills == (bubbles.Planned.Count > 0) && (!fills || bubbles.Visible > 0), "Bubbles do not rise from the full tank (or rise from one that never filled).");
             Capture("Critical-Step");
+            // Just before the slam: the tank is still full and the stream is at its height.
+            yield return Seek(rush, sequence.PayoutAt - .02f);
+            Check(!fills || (strikeWater(rush).Level == 1 && bubbles.Visible > 0), "The tank does not hold full with bubbles rising until the slam.");
+            Capture("Bubbles");
             yield return Seek(rush, sequence.PayoutAt + .03f);
             Capture("Critical-Slam");
             Check(!marker.gameObject.activeSelf, "The critical marker outlived its fade.");
             owner.CompleteLandingFeedback(); yield return null;
             Check(!marker.gameObject.activeSelf, "Skipping left the critical marker behind.");
+            Check(bubbles.Planned.Count == 0 && bubbles.Visible == 0, "Skipping left bubbles behind.");
 
             // A plain hit away from the center (the fish's nearest point outside the core): no marker and no x1.5.
             yield return Strike(owner, d => d - model.FishWidth * .5 > model.CriticalWidth * .5 + .005 && d - model.FishWidth * .5 < model.ZoneWidth * .4);
@@ -199,6 +239,9 @@ public static class LandingTrackChecks
     {
         var shot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Output + name + ".png", shot.EncodeToPNG()); UnityEngine.Object.Destroy(shot);
     }
+
+    /// <summary>The score presentation's strike water layer.</summary>
+    private static LandingStrikeWater strikeWater(LandingScoreRush rush) => (LandingStrikeWater)new SerializedObject(rush).FindProperty("strikeWater").objectReferenceValue;
 
     private static IEnumerator Seek(LandingScoreRush rush, float sequenceTime)
     {

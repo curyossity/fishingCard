@@ -425,6 +425,7 @@ RectTransform:
   - {fileID: 8949671096410408854}
   - {fileID: 341677446106226145}
   - {fileID: 4099729616670779256}
+  - {fileID: 4886907965897764210}
   - {fileID: 1763420697996168445}
   - {fileID: 7533734397083619529}
   - {fileID: 9152738663033523981}
@@ -4823,6 +4824,7 @@ MonoBehaviour:
   collision: {fileID: 2997078692905491213}
   waterImpact: {fileID: 8145888432384808069}
   strikeWater: {fileID: 5948724103165927935}
+  bubbles: {fileID: 7957593603517336314}
   impactCamera: {fileID: 6200261882536756835}
   machine: {fileID: 7624238351917015343}
   totalLabel: {fileID: 2093608740957691642}
@@ -5504,6 +5506,77 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!1 &3987908901438458695
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4886907965897764210}
+  - component: {fileID: 2680566586266648393}
+  - component: {fileID: 7957593603517336314}
+  m_Layer: 0
+  m_Name: Tank Bubbles
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &4886907965897764210
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3987908901438458695}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6231961137495548497}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &2680566586266648393
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3987908901438458695}
+  m_CullTransparentMesh: 1
+--- !u!114 &7957593603517336314
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3987908901438458695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfcf76a6a7981d14687a3dcb9e353d2e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LandingTankBubbles
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  tank: {fileID: 2863204820713505786}
+  bubbleTexture: {fileID: 2800000, guid: 5d732ab7545e36b48a71df7c6f8afc8d, type: 3}
+  cells: 3
+  minimumRate: 10
+  maximumRate: 70
+  riseSeconds: 1.15
 --- !u!1 &4168199107451735899
 GameObject:
   m_ObjectHideFlags: 0
@@ -6641,7 +6714,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -8, y: -8}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &7299974418255377066
 CanvasRenderer:
@@ -6674,6 +6747,8 @@ MonoBehaviour:
   bottom: {r: 0.055, g: 0.24, b: 0.31, a: 0.78}
   surface: {r: 0.25, g: 0.62, b: 0.67, a: 0.8}
   foam: {r: 0.69, g: 0.9, b: 0.85, a: 0.9}
+  waterTexture: {fileID: 2800000, guid: 3e5baa2b4d159d34aaca6cfb1edb4445, type: 3}
+  cornerCut: 0
 --- !u!1 &4761835128044058203
 GameObject:
   m_ObjectHideFlags: 0

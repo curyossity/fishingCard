@@ -17,6 +17,7 @@ public sealed class LandingScoreRush : MonoBehaviour
     [SerializeField] private LandingCardCollision collision;
     [SerializeField] private LandingWaterImpact waterImpact;
     [SerializeField] private LandingStrikeWater strikeWater;
+    [SerializeField] private LandingTankBubbles bubbles;
     [SerializeField] private LandingImpactCamera impactCamera;
     [SerializeField] private RectTransform machine, totalLabel;
     [SerializeField] private LandingRushGraphic particles;
@@ -89,6 +90,7 @@ public sealed class LandingScoreRush : MonoBehaviour
         sequence = new LandingScoreSequence(strike.Score); started = Time.realtimeSinceStartupAsDouble; dspStarted = AudioSettings.dspTime;
         timing = new LandingImpactTiming(sequence);
         if (numbers != null) numbers.Begin(sequence);
+        if (bubbles != null) bubbles.Begin(sequence, strike.Resistance, ReducedMotion, strike.Score.Points.GetHashCode() ^ strike.Resistance.GetHashCode() ^ strike.PointsBefore.GetHashCode());
         if (strikeContact != null) strikeContact.Clear();
         soundEvents.Clear(); soundCursor = 0;
         bool missed = strike.Score.Accuracy == LandingAccuracy.Miss;
@@ -150,7 +152,7 @@ public sealed class LandingScoreRush : MonoBehaviour
             else scoringPortrait.ShowContributors(receipt.Members.Where(m => face.SourceIds.Contains(m.InstanceId)).ToArray());
             operation.text = visible == 0 ? "" : critical ? "CRIT ×" + FormatMultiplier(face.Amount)
                 : face.Multiply ? "×" + FormatMultiplier(face.Amount) : "+" + Format(face.Amount);
-            operation.color = critical ? LandingDamageNumbers.CriticalColor : face.Multiply ? new Color32(167, 220, 194, 255) : new Color32(240, 205, 133, 255);
+            operation.color = face.Multiply ? new Color32(167, 220, 194, 255) : new Color32(240, 205, 133, 255);
         }
         float handoffAlpha = LandingCardHandoff.CaptionOpacity(handoff.Progress);
         scoringPortrait.SetHandoffOpacity(handoffAlpha); operation.alpha = handoffAlpha;
@@ -183,6 +185,7 @@ public sealed class LandingScoreRush : MonoBehaviour
         // After the water layer, so the slam owns its own number's scale.
         if (numbers != null) numbers.Render(sequence, elapsed, ReducedMotion);
         strikeWater.Render(sequence, receipt.Resistance, elapsed, ReducedMotion);
+        if (bubbles != null) bubbles.Render(elapsed);
         impactCamera.Render(sequence, timing, elapsed, collision.ScreenShakeOffset, ReducedMotion);
     }
     /// <summary>Freezes the authored take and gain so runtime and review exports share one exact audio schedule.</summary>
@@ -213,6 +216,7 @@ public sealed class LandingScoreRush : MonoBehaviour
         if (numbers != null) numbers.Clear();
         if (waterImpact != null) waterImpact.Clear();
         if (strikeWater != null) strikeWater.Clear();
+        if (bubbles != null) bubbles.Clear();
         if (impactCamera != null) impactCamera.Clear();
         if (operation != null) operation.alpha = 1;
         if (scoringPortrait != null) scoringPortrait.EndEncounter();

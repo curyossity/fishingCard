@@ -12,9 +12,10 @@ using UnityEngine.UI;
 public static class LandingTrackSetup
 {
     public const string Folder = TackleDiscoverArtSetup.Root + "Art/Landing/Indicators/";
-    public const string FishPath = Folder + "generic-fish.png", WindowPath = Folder + "track-window.png", BurstPath = Folder + "critical-burst.png";
+    public const string FishPath = Folder + "generic-fish.png", WindowPath = Folder + "track-window.png", WaterPath = Folder + "track-water.png", BurstPath = Folder + "critical-burst.png";
     public const string FishSource = "Docs/UIThemes/TackleApparatusConcept/LandingIndicator/generic-fish.png";
-    public const string ZoneName = "Strike Zone", FishName = "Fish Indicator", MarkerName = "Critical Marker", WindowName = "Track Window";
+    public const string ZoneName = "Strike Zone", FishName = "Fish Indicator", MarkerName = "Critical Marker", WindowName = "Track Window", BubblesName = "Tank Bubbles";
+    public const string BubblesPath = Folder + "tank-bubbles.png";
     /// <summary>The window's top-left relative to the Track Interior's top-left, in reference pixels (it overhangs the opening by its frame).</summary>
     public static readonly Vector2 WindowOffset = new Vector2(-16, 14);
     /// <summary>The window art's native pixels are two reference pixels, so its sprite is drawn at its exported size.</summary>
@@ -108,7 +109,35 @@ public static class LandingTrackSetup
         Bind(marker, "track", track); Bind(marker, "root", markerRect); Bind(marker, "burst", burst); Bind(marker, "label", label); Bind(marker, "group", group);
         marker.ApplyModifiedPropertiesWithoutUndo();
         markerRect.gameObject.SetActive(false);
-        var rushData = new SerializedObject(rush); Bind(rushData, "criticalMarker", markerRect.GetComponent<LandingCriticalMarker>()); rushData.ApplyModifiedPropertiesWithoutUndo();
+        var rushData = new SerializedObject(rush); Bind(rushData, "criticalMarker", markerRect.GetComponent<LandingCriticalMarker>());
+
+        // Bubbles rising out of a full tank: one mesh over the whole stage, above the combat cards and below the banners and
+        // floating damage numbers.
+        var bubbleTexture = ImportSprite(BubblesPath).texture;
+        var bubbleRect = stage.Find(BubblesName) as RectTransform ?? new GameObject(BubblesName, typeof(RectTransform), typeof(CanvasRenderer), typeof(LandingTankBubbles)).GetComponent<RectTransform>();
+        bubbleRect.SetParent(stage, false);
+        bubbleRect.anchorMin = Vector2.zero; bubbleRect.anchorMax = Vector2.one; bubbleRect.pivot = new Vector2(.5f, .5f);
+        bubbleRect.offsetMin = bubbleRect.offsetMax = Vector2.zero; bubbleRect.localScale = Vector3.one; bubbleRect.localRotation = Quaternion.identity;
+        var above = BubbleCeiling(stage);
+        bubbleRect.SetSiblingIndex(above == null ? stage.childCount - 1 : above.GetSiblingIndex());
+        if (above != null && bubbleRect.GetSiblingIndex() > above.GetSiblingIndex()) bubbleRect.SetSiblingIndex(above.GetSiblingIndex());
+        var bubbles = bubbleRect.GetComponent<LandingTankBubbles>(); bubbles.raycastTarget = false;
+        var bubbleData = new SerializedObject(bubbles);
+        Bind(bubbleData, "tank", track); Bind(bubbleData, "bubbleTexture", bubbleTexture); bubbleData.FindProperty("cells").intValue = 3;
+        bubbleData.ApplyModifiedPropertiesWithoutUndo();
+        Bind(rushData, "bubbles", bubbles);
+        rushData.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>The first stage layer the bubbles must stay beneath: the rarity banner, else the floating damage numbers.</summary>
+    public static Transform BubbleCeiling(Transform stage)
+    {
+        foreach (string name in new[] { "Rarity banner", "Haul payout", "Outcome banner", "Damage numbers" })
+        {
+            var layer = stage.Find(name);
+            if (layer != null) return layer;
+        }
+        return null;
     }
 
     /// <summary>Copies the original generic fish marker from its documented source when the project copy is missing or differs.</summary>

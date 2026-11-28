@@ -138,22 +138,25 @@ public static class LandingScoreRushChecks
         }
     }
 
-    /// <summary>Checks cumulative per-strike fill, the half-Resistance threshold and one bounded final drain.</summary>
+    /// <summary>Checks cumulative per-strike fill, the third-of-Resistance threshold and one bounded final drain.</summary>
     private static void ValidateStrikeWater()
     {
-        Check(LandingStrikeWater.DamageLevel(25, 100) == .5f && LandingStrikeWater.DamageLevel(50, 100) == 1 && LandingStrikeWater.DamageLevel(51, 100) == 1, "Glass does not fill at half Resistance.");
+        Check(LandingStrikeWater.DamageLevel(50, 300) == .5f && LandingStrikeWater.DamageLevel(100, 300) == 1 && LandingStrikeWater.DamageLevel(101, 300) == 1
+            && LandingStrikeWater.DamageLevel(99, 300) < 1, "The tank does not fill at a third of the Resistance.");
         Check(LandingStrikeWater.DamageLevel(decimal.MaxValue, 1) == 1 && LandingStrikeWater.DamageLevel(decimal.MaxValue, decimal.MaxValue) == 1, "Overkill overflows the visual ratio.");
         Check(LandingStrikeWater.DamageLevel(0, 100) == 0 && LandingStrikeWater.DamageLevel(-1, 100) == 0 && LandingStrikeWater.DamageLevel(20, 0) == 0, "Empty or invalid damage leaves water.");
         var sequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 10, 2,
             new[] { new LandingContribution(1, "Add", 10, 1), new LandingContribution(2, "Multiply", 0, 2) }));
         var first = sequence.Steps[0]; var add = sequence.Steps[1]; var last = sequence.Steps[2];
-        Check(LandingStrikeWater.LevelAt(sequence, 100, first.ImpactAt - .0001f, false) == 0, "Water rises before contact.");
-        Check(Math.Abs(LandingStrikeWater.LevelAt(sequence, 100, add.ImpactAt - .0001f, false) - .4f) < .00001f, "Water anticipates the next contribution.");
-        Check(Math.Abs(LandingStrikeWater.LevelAt(sequence, 100, add.ImpactAt + .075f, false) - .6f) < .00001f, "Running subtotals double-count prior damage.");
-        Check(LandingStrikeWater.LevelAt(sequence, 100, last.ImpactAt + .075f, false) == 1, "Final multiplier does not finish filling the glass.");
-        Check(Math.Abs(LandingStrikeWater.LevelAt(sequence, 100, last.ImpactAt + .08f + LandingStrikeWater.DrainSeconds * .5f, false) - .5f) < .00001f, "Water does not drain over two-thirds of a second.");
-        Check(LandingStrikeWater.LevelAt(sequence, 100, last.ImpactAt + .08f + LandingStrikeWater.DrainSeconds + .001f, false) == 0, "Water persists after the drain.");
-        Check(LandingStrikeWater.LevelAt(sequence, 100, last.ImpactAt, true) == 1, "Reduced motion loses the delivered result.");
+        Check(LandingStrikeWater.LevelAt(sequence, 150, first.ImpactAt - .0001f, false) == 0, "Water rises before contact.");
+        Check(Math.Abs(LandingStrikeWater.LevelAt(sequence, 150, add.ImpactAt - .0001f, false) - .4f) < .00001f, "Water anticipates the next contribution.");
+        Check(Math.Abs(LandingStrikeWater.LevelAt(sequence, 150, add.ImpactAt + .075f, false) - .6f) < .00001f, "Running subtotals double-count prior damage.");
+        Check(LandingStrikeWater.LevelAt(sequence, 150, last.ImpactAt + .075f, false) == 1, "Final multiplier does not finish filling the glass.");
+        Check(LandingStrikeWater.DrainAt(sequence) == sequence.PayoutAt && LandingStrikeWater.LevelAt(sequence, 150, sequence.PayoutAt - .001f, false) == 1,
+            "The full tank does not hold until the damage slam.");
+        Check(Math.Abs(LandingStrikeWater.LevelAt(sequence, 150, sequence.PayoutAt + LandingStrikeWater.DrainSeconds * .5f, false) - .5f) < .00001f, "Water does not drain over two-thirds of a second.");
+        Check(LandingStrikeWater.LevelAt(sequence, 150, sequence.PayoutAt + LandingStrikeWater.DrainSeconds + .001f, false) == 0, "Water persists after the drain.");
+        Check(LandingStrikeWater.LevelAt(sequence, 150, last.ImpactAt, true) == 1, "Reduced motion loses the delivered result.");
         var ordinary = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 1, Array.Empty<LandingContribution>()));
         Check(LandingStrikeWater.LevelAt(ordinary, 20, ordinary.Duration - .0001f, false) == 0, "Ordinary feedback ends before its drain can finish.");
         var miss = new LandingScoreSequence(new LandingScore(LandingAccuracy.Miss, 0, 0, 1, Array.Empty<LandingContribution>()));
@@ -244,10 +247,13 @@ public static class LandingScoreRushChecks
         Check(gauge.transform.parent == track && gauge.transform.GetSiblingIndex() == 0 && track.GetComponent<UnityEngine.UI.RectMask2D>() != null, "Strike water is not masked underneath the aiming indicators.");
         Check(!gauge.raycastTarget && gauge.Level == 0, "Strike water intercepts input or starts filled.");
         var waterBounds = gauge.rectTransform.rect;
-        Check(gauge.rectTransform.offsetMin == Vector2.one * 4 && gauge.rectTransform.offsetMax == Vector2.one * -4, "Water lacks clearance from the glass frame.");
-        Check(!gauge.ContainsGlassPoint(new Vector2(waterBounds.xMin + 1, waterBounds.yMax - 1))
-            && !gauge.ContainsGlassPoint(new Vector2(waterBounds.xMax - 1, waterBounds.yMin + 1))
-            && gauge.ContainsGlassPoint(waterBounds.center), "Water uses rectangular frame corners.");
+        Check(gauge.rectTransform.offsetMin == Vector2.zero && gauge.rectTransform.offsetMax == Vector2.zero, "Water does not fill the window's opening exactly.");
+        Check(gauge.CornerCut == 0 && gauge.ContainsGlassPoint(new Vector2(waterBounds.xMin + 1, waterBounds.yMax - 1))
+            && gauge.ContainsGlassPoint(new Vector2(waterBounds.xMax - 1, waterBounds.yMin + 1)) && gauge.ContainsGlassPoint(waterBounds.center),
+            "Water is clipped to beveled corners the rectangular window does not have.");
+        Check(gauge.WaterTexture != null && UnityEditor.AssetDatabase.GetAssetPath(gauge.WaterTexture) == LandingTrackSetup.WaterPath && gauge.mainTexture == gauge.WaterTexture
+            && gauge.WaterTexture.width == (int)waterBounds.width + 1 && gauge.WaterTexture.height == (int)waterBounds.height && gauge.WaterTexture.filterMode == FilterMode.Point,
+            "The strike water does not use the window's water art at the opening's size.");
         var cameraView = new SerializedObject(root.GetComponent<LandingImpactCamera>());
         foreach (string field in new[] { "stage", "creatureCard", "scoreCard" }) Check(cameraView.FindProperty(field).objectReferenceValue != null, "Missing impact camera binding: " + field);
         var voices=data.FindProperty("voices");Check(voices.arraySize>=4,"No bounded audio voice pool.");
