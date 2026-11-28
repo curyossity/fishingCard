@@ -119,6 +119,122 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1001 &5036075
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3746331918698017492, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_Name
+      value: BlackMarket
+      objectReference: {fileID: 0}
+    - target: {fileID: 3746331918698017492, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5940529502598526662, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6660402081489814659, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: blockedHarborContent
+      value: 
+      objectReference: {fileID: 263176411}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+--- !u!114 &5036076 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6660402081489814659, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+  m_PrefabInstance: {fileID: 5036075}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71f784ea4f6f9024a8b73112de60c908, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TackleBlackMarketView
 --- !u!1 &206156144
 GameObject:
   m_ObjectHideFlags: 0
@@ -285,6 +401,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e851b9b52e749caac2ef5b6ca5cb490, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FishingRunController
+  blackMarketPool: {fileID: 11400000, guid: 9b56c820e00c5ae42aa4fc011ff0607d, type: 2}
   landingChallengeProfile: {fileID: 11400000, guid: ed2c4bef93ef8e5499ab3c3e7f6d5b96, type: 2}
   slotMachineProfile: {fileID: 11400000, guid: 400460a38682a994c91f81b0abea7689, type: 2}
   preparedSlotTags: []
@@ -432,6 +549,9 @@ MonoBehaviour:
     hasResult: 0
     endedByLandingFailure: 0
     rewardClaimed: 0
+    blackMarketContract: 
+    blackMarketPercent: 0
+    blackMarketBonus: 0
   runRewardRuntime:
     goldPerHaulValue: 1
     totalGold: 0
@@ -998,6 +1118,10 @@ PrefabInstance:
       propertyPath: controller
       value: 
       objectReference: {fileID: 211646413}
+    - target: {fileID: 3034493411374229808, guid: 4e9d0d494ee329f46a77a82966a2883b, type: 3}
+      propertyPath: blackMarket
+      value: 
+      objectReference: {fileID: 5036076}
     - target: {fileID: 3034493411374229808, guid: 4e9d0d494ee329f46a77a82966a2883b, type: 3}
       propertyPath: resultModal
       value: 
@@ -2381,3 +2505,4 @@ SceneRoots:
   - {fileID: 1843599768}
   - {fileID: 1081205874}
   - {fileID: 2010345395}
+  - {fileID: 5036075}

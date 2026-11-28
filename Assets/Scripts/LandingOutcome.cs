@@ -19,18 +19,22 @@ public sealed class LandingOutcome : MonoBehaviour
     [SerializeField] private LandingRarityBanner banner;
     [SerializeField] private CanvasGroup payout;
     [SerializeField] private TMP_Text payoutCaption, payoutValue;
+    /// <summary>The Black Market line under the payout: its wax seal and "BLACK MARKET +N%" label.</summary>
+    [SerializeField] private CanvasGroup contractLine;
+    [SerializeField] private RectTransform contractSeal;
+    [SerializeField] private TMP_Text contractLabel;
     /// <summary>Layers that sit behind the creature card and must stay hidden while an escaped creature's card is gone.</summary>
     [SerializeField] private CanvasGroup[] behindCard = System.Array.Empty<CanvasGroup>();
     private readonly List<TackleRigCardView> cards = new List<TackleRigCardView>();
     private readonly List<CanvasGroup> cardAlpha = new List<CanvasGroup>();
     private readonly List<Vector3> cardScale = new List<Vector3>();
     private int[] values = System.Array.Empty<int>();
-    private int total, lastActive = -1;
+    private int total, bonus, lastActive = -1;
     private LandingOutcomeTiming timing;
     private UnityEngine.UI.ScrollRect scroll;
     private double startedAt;
     private string creatureName = "";
-    private bool running, captured, stamped, landSounded, yankSounded, punched;
+    private bool running, captured, stamped, landSounded, yankSounded, punched, contractStamped, contractPunched;
     private Vector2 cardPosition;
     private Quaternion cardRotation;
     private Vector3 cardRestScale, payoutScale;
@@ -49,16 +53,20 @@ public sealed class LandingOutcome : MonoBehaviour
 
     /// <summary>
     /// Starts once per ended challenge from the controller's own start time. Escaped receives the rig column's bound haul cards
-    /// and their displayed values; the readout always ends on the authoritative paid total.
+    /// and their displayed values; the readout always ends on the authoritative paid total, plus the settled Black Market bonus
+    /// (named by its contract and percentage) when the schedule includes one.
     /// </summary>
     public void Begin(LandingOutcomeTiming schedule, double outcomeStartedAt, string displayName, IReadOnlyList<TackleRigCardView> haulCards,
-        int[] haulValues, int paidTotal, UnityEngine.UI.ScrollRect rigScroll, bool silent = false)
+        int[] haulValues, int paidTotal, UnityEngine.UI.ScrollRect rigScroll, bool silent = false, string contractName = null, int contractPercent = 0, int contractBonus = 0)
     {
         Clear();
         timing = schedule; startedAt = outcomeStartedAt; creatureName = (displayName ?? "").ToUpperInvariant();
         cardPosition = creatureCard.anchoredPosition; cardRotation = creatureCard.localRotation; cardRestScale = creatureCard.localScale;
         faceAlpha = creatureFade.alpha; payoutScale = payoutValue.rectTransform.localScale; captured = true;
         values = haulValues ?? System.Array.Empty<int>(); total = paidTotal; scroll = rigScroll; lastActive = -1; lastTick = -1;
+        bonus = schedule.Contract ? Mathf.Max(0, contractBonus) : 0; contractStamped = contractPunched = silent;
+        if (contractLabel != null) contractLabel.text = "BLACK MARKET  +" + contractPercent + "%" + (string.IsNullOrEmpty(contractName) ? "" : "\n" + contractName);
+        if (contractLine != null) contractLine.alpha = 0;
         cards.Clear(); cardAlpha.Clear(); cardScale.Clear();
         if (haulCards != null)
             for (int i = 0; i < haulCards.Count && i < timing.Cards; i++)
@@ -123,7 +131,11 @@ public sealed class LandingOutcome : MonoBehaviour
     private void RenderPayout(float age, bool reduced)
     {
         payout.alpha = timing.PayoutOpacity(age);
-        DisplayedPayout = timing.Payout(age, values, total);
+        DisplayedPayout = timing.Payout(age, values, total, bonus);
+        if (contractLine != null) contractLine.alpha = timing.ContractOpacity(age);
+        if (contractSeal != null) contractSeal.localScale = Vector3.one * (reduced ? 1 : timing.ContractStamp(age));
+        if (timing.Contract && !contractStamped && age >= timing.ContractAt) { contractStamped = true; Play(DeepwaterSoundCue.Stamp, 1.15f, -4); }
+        if (timing.Contract && !contractPunched && age >= timing.ContractRollEnd) { contractPunched = true; Play(DeepwaterSoundCue.PayoutSmall, 1.08f, -3); }
         payoutValue.text = DisplayedPayout.ToString();
         payoutValue.rectTransform.localScale = payoutScale * (reduced ? 1 : timing.PayoutPunch(age));
         for (int i = 0; i < cards.Count; i++)
@@ -177,7 +189,9 @@ public sealed class LandingOutcome : MonoBehaviour
         if (timing.Kind == LandingOutcomeKind.Landed) { creatureFade.alpha = faceAlpha; return; }
         creatureFade.alpha = 0;
         if (banner != null) banner.Clear();
-        payout.alpha = 1; DisplayedPayout = total; payoutValue.text = total.ToString(); payoutValue.rectTransform.localScale = payoutScale;
+        payout.alpha = 1; DisplayedPayout = total + bonus; payoutValue.text = DisplayedPayout.ToString(); payoutValue.rectTransform.localScale = payoutScale;
+        if (contractLine != null) contractLine.alpha = timing.Contract ? 1 : 0;
+        if (contractSeal != null) contractSeal.localScale = Vector3.one;
         for (int i = 0; i < cards.Count; i++) { cardAlpha[i].alpha = 0; cards[i].transform.localScale = cardScale[i]; cards[i].SetContributing(false); }
     }
 
@@ -191,6 +205,8 @@ public sealed class LandingOutcome : MonoBehaviour
 #endif
         if (banner != null) banner.Clear();
         if (payout != null) payout.alpha = 0;
+        if (contractLine != null) contractLine.alpha = 0;
+        if (contractSeal != null) contractSeal.localScale = Vector3.one;
         if (captured)
         {
             creatureCard.anchoredPosition = cardPosition; creatureCard.localRotation = cardRotation; creatureCard.localScale = cardRestScale;

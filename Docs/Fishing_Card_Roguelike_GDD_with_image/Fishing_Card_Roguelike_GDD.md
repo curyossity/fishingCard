@@ -43,7 +43,7 @@ Every new expedition starts in the first biome, **Shallows**, with an **empty ri
 
 ### Phase 1 — Discover: slot machine
 
-Before the expedition, select exactly four of the five supported tags in the Harbor: Schooling, Predator, Anchored, Armored and Elusive. These are the three independent reels' equally likely symbols (25% each) throughout the expedition. After the initial spin, accept or lock exactly one reel and respin the other two once. The respun result is fixed and stays visible with further lock/respin input disabled. Only Accept Tags reveals the creature, whenever the player is ready; there is no automatic continuation or timeout.
+Before the expedition, select exactly four of the five supported tags in the Harbor: Schooling, Predator, Anchored, Armored and Elusive. These are the three independent reels' equally likely symbols (25% each) throughout the expedition. After the initial spin, accept or lock exactly one reel and respin the other two once. The respun result is fixed and stays visible with further lock/respin input disabled. Only Accept Tags reveals the creature, whenever the player is ready; there is no automatic continuation or timeout. After choosing the tags, the player accepts one of three [Black Market contracts](#black-market-contracts) before setting sail.
 
 Three different symbols permit any eligible biome creature with baseline rarity probabilities. A pair guarantees the repeated tag and improves higher-rarity chances modestly; the unmatched symbol supplies no species preference. A triple guarantees its tag and supplies a stronger rarity improvement, without guaranteeing Rare or Legendary. Roll rarity separately, then choose a suitable species. Missing rarity tiers fall back to the nearest available tier while preserving the guaranteed tag; equal-distance ties use the lower tier.
 
@@ -188,6 +188,17 @@ Gold-based purchases are not guaranteed to remain the main progression system. F
 
 Achievement unlocks are under consideration. Illustrative objectives: capture 25 Schooling creatures across expeditions; capture five unique Predator creatures in one expedition. These do not finalize counting, targets, rewards or requirements. Existing Journal objectives require review; surfacing and overload objectives are not active requirements.
 
+### Black Market contracts
+
+Designed and implemented 28 November 2026. See the [Black Market supplement](../Black%20Market%20Mechanic.md) for the full rules, the contract pool and open questions.
+
+- After choosing the four reel tags in the Harbor, the player is offered three random contracts from the eligible pool and accepts exactly one. It stays active for the whole expedition and cannot be replaced.
+- A contract is an optional objective about the rig at expedition end: tags, a variety of tags, or tag combinations (met by the rig as a whole, since each species has one tag). Every contract counts **unique species**; there are no biome contracts.
+- It is evaluated when the expedition ends, on success or failure, against the creatures attached at that moment. It may have a partial and a full threshold; rewards are not cumulative.
+- Reward: `Final Haul Value = Normal Haul Value + ⌈Normal Haul Value × Black Market Bonus⌉` (rounded up), applied after the normal haul is resolved. An unfulfilled contract costs nothing. No new currency.
+- Contracts never change reel probabilities, symbols, rarity, eligibility or Landing difficulty, and never decide expedition success or failure. They stay separate from the Discovery Journal's permanent objectives.
+- Offers must be achievable with the available creatures, and avoid requiring one specific Rare or Legendary creature.
+
 ## 10. Equipment and Techniques
 
 ### Equipment
@@ -241,6 +252,7 @@ A focused playtest can evaluate proposed controls, attempt counts or formulas wi
 | Biomes | Completion, length, transitions, unlock entry timing and expedition success endpoint. |
 | Rewards | Additional biome/expedition rewards, currency representation/conversion and whether Gold remains; both success and failure already award full accumulated creature sale value at expedition end. |
 | Achievements | Whether used, counting, grants and persistence. |
+| Black Market | Final contract pool, thresholds and percentages, whether every contract has a partial threshold, the Ocean's Extremes tag pair, unlockable contracts, and the reward structure if Gold changes. Unique-species counting, rounding up and no biome contracts are decided. |
 | Other encounters | Events, treasure, Apex, chains, concealment and replacements. |
 | Presentation | Slot/landing layouts, Resistance display, weight fields and insertion feedback. |
 

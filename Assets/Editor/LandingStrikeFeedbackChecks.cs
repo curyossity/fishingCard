@@ -62,7 +62,7 @@ public static class LandingStrikeFeedbackChecks
         var harbor=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();var owner=harbor.Controller;
         owner.TryPrepareSlotTags(new[]{"Armored","Predator","Schooling","Anchored"});harbor.TryStartNewRun();
         var prep=new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke();yield return null;
+        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();yield return null;
         foreach(string name in new[]{"Sardine","Glass Minnow","Mackerel","Cuttlefish","Peacock Worm","Squid","Cleaner Shrimp","Sea Sponge","Moonlit Ray","Flounder"})Acquire(owner.Rig,Card(name));
         Force(owner,Card("Cod"));yield return Accept(owner);
         var landing=UnityEngine.Object.FindAnyObjectByType<TackleLandingPresentation>();var feedback=landing.GetComponent<LandingStrikeFeedback>();

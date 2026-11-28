@@ -13,6 +13,8 @@ public sealed class SlotMachineView : MonoBehaviour
     [SerializeField] private TMP_Text[] lockLabels = Array.Empty<TMP_Text>();
     [SerializeField] private UnityEngine.UI.Button acceptButton, respinButton;
     [SerializeField] private TackleDiscoverPresentation artwork;
+    /// <summary>The signed Black Market contract's tab in the YOUR RIG cabinet.</summary>
+    [SerializeField] private BlackMarketTracker contractTracker;
     public bool IsAnimating => isActiveAndEnabled && artwork != null && artwork.IsSpinning;
 
     /// <summary>Whether Present would show Discover for this state; lets the phase transition act before the switch.</summary>
@@ -26,6 +28,7 @@ public sealed class SlotMachineView : MonoBehaviour
         bool active = WouldShow(controller);
         gameObject.SetActive(active);
         if (!active) return;
+        if (contractTracker != null) contractTracker.Present(controller);
         var machine = controller.SlotMachine;
         bool discovering = machine.Active;
         discoverContent.SetActive(discovering);

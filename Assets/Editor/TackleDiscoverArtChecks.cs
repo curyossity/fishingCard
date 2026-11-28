@@ -22,7 +22,8 @@ public static class TackleDiscoverArtChecks
                 && !path.Replace('\\', '/').StartsWith(root + "Art/Placement/", StringComparison.Ordinal)
                 && !path.Replace('\\', '/').StartsWith(root + "Art/Discover/Integrated/", StringComparison.Ordinal)
                 && !path.Replace('\\', '/').StartsWith(RigBuildingSetup.ArtPath, StringComparison.Ordinal)
-                && !path.Replace('\\', '/').StartsWith(root + "Art/Landing/", StringComparison.Ordinal)).ToArray();
+                && !path.Replace('\\', '/').StartsWith(root + "Art/Landing/", StringComparison.Ordinal)
+                && !path.Replace('\\', '/').StartsWith(TackleBlackMarketSetup.ArtRoot, StringComparison.Ordinal)).ToArray();
         assert(files.Length == 37, "Discover asset selection changed unexpectedly.");
         foreach (string file in files)
         {
@@ -85,7 +86,7 @@ public static class TackleDiscoverArtChecks
         controller.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" });
         harbor.TryStartNewRun();
         var preparation = new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)preparation.FindProperty("confirm").objectReferenceValue).onClick.Invoke();
+        ((UnityEngine.UI.Button)preparation.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
         var view = UnityEngine.Object.FindAnyObjectByType<SlotMachineView>();
         SlotReelAnimationChecks.SettleForControlFixture(view, controller);
         var artwork = view.GetComponent<TackleDiscoverPresentation>();

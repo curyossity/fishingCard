@@ -60,7 +60,7 @@ public static class TackleCardTooltipChecks
         Check(!owner.RunActive, "Expected a fresh Harbor.");
         owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
         var prep = new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); yield return null;
+        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket(); yield return null;
         var sardine = Card("Sardine");
         foreach (string name in new[] { "Cleaner Shrimp", "Sardine", "Glass Minnow", "Cod" }) Acquire(owner.Rig, Card(name));
         Acquire(owner.Rig, sardine); Acquire(owner.Rig, sardine);

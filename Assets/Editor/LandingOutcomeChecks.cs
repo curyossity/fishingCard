@@ -60,7 +60,7 @@ public static class LandingOutcomeChecks
     {
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller;
         owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
-        ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke();
+        ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
         yield return null;
         var landingView = UnityEngine.Object.FindAnyObjectByType<LandingChallengeView>(FindObjectsInactive.Include);
         var viewData = new SerializedObject(landingView);
@@ -123,7 +123,7 @@ public static class LandingOutcomeChecks
         int gold = owner.TotalGold, haul = owner.Rig.HaulValue, members = owner.Rig.Members.Length;
         yield return Encounter(owner, "Cod", false);
         Check(!owner.RunActive && owner.LandingFailureVisible && owner.LandingOutcomePending && outcome.Timing.Kind == LandingOutcomeKind.Escaped, "Failure did not start the Escaped beat.");
-        Check(owner.TotalGold == gold + haul && owner.LastHaulValue == haul && owner.Rig.Members.Length == 0, "Failure settlement changed or waited for the beat.");
+        Check(owner.TotalGold == gold + haul + owner.LastBlackMarketSettlement.Bonus && owner.LastHaulValue == haul && owner.Rig.Members.Length == 0, "Failure settlement changed or waited for the beat.");
         Check(!returnButton.gameObject.activeSelf && strike.gameObject.activeSelf, "Return to Harbor is offered before the payout.");
         returnButton.onClick.Invoke();
         Check(owner.LandingFailureVisible && landingView.gameObject.activeInHierarchy, "Return to Harbor bypassed the payout.");
@@ -148,7 +148,7 @@ public static class LandingOutcomeChecks
         Check(header.text == "EXPEDITION OVER" && outcome.DisplayedPayout == haul && payout.alpha == 1, "Payout readout or header is wrong at the end of the tally.");
         strike.onClick.Invoke(); yield return null;
         Check(!owner.LandingOutcomePending && returnButton.gameObject.activeSelf && returnButton.interactable, "Return to Harbor did not appear after the payout.");
-        Check(outcome.DisplayedPayout == haul && payout.alpha == 1 && fade.alpha == 0 && owner.TotalGold == gold + haul, "Skipped payout did not land on the paid total exactly once.");
+        Check(outcome.DisplayedPayout == haul + owner.LastBlackMarketSettlement.Bonus && payout.alpha == 1 && fade.alpha == 0 && owner.TotalGold == gold + haul + owner.LastBlackMarketSettlement.Bonus, "Skipped payout did not land on the paid total exactly once.");
         Check(presentation.GetComponentsInChildren<TackleRigCardView>().All(c => !c.gameObject.activeSelf), "Rig column was not cleared after the cash-out.");
         SlotMachineSceneChecks.Capture(presentation.GetComponent<Canvas>(), "Escaped-Final.png", 1920, 1080, Output);
         returnButton.onClick.Invoke(); yield return null;

@@ -36,7 +36,7 @@ public static class RigBuildingSceneChecks
         Check(!controller.RunActive, "Expected fresh Harbor.");
         controller.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
         var prep = new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke();
+        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
         yield return null;
         yield return Accept(controller);
         var first = controller.CurrentEncounter;
@@ -97,13 +97,14 @@ public static class RigBuildingSceneChecks
         int haul = controller.Rig.HaulValue, gold = controller.TotalGold, completions = 0;
         controller.RunCompleted += (id, result) => completions++;
         yield return Accept(controller); yield return Land(controller, false); yield return null;
-        Check(!controller.RunActive && controller.LastHaulValue == haul && controller.TotalGold == gold + haul, "Failure did not pay the complete accumulated upgraded haul.");
+        int bonus = controller.LastBlackMarketSettlement.Bonus;
+        Check(!controller.RunActive && controller.LastHaulValue == haul && controller.TotalGold == gold + haul + bonus, "Failure did not pay the complete accumulated upgraded haul (plus any Black Market bonus).");
         Check(controller.CatchChain.Length == 0 && controller.Rig.HaulValue == 0 && completions == 1, "Failure did not clear temporary rig state exactly once.");
         Check(controller.LastHaul.Any(c => c.Definition == first && c.Level == 2 && c.CopiesCollected == 2), "Result lost duplicate upgrades.");
         var landingView = UnityEngine.Object.FindAnyObjectByType<LandingChallengeView>();
         ((UnityEngine.UI.Button)new SerializedObject(landingView).FindProperty("returnToHarbor").objectReferenceValue).onClick.Invoke();
-        harbor.TryStartNewRun(); ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke();
-        Check(controller.RunActive && controller.CatchChain.Length == 0 && controller.Rig.HaulValue == 0 && controller.TotalGold == gold + haul, "Next expedition retained upgrades or lost permanent value.");
+        harbor.TryStartNewRun(); ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
+        Check(controller.RunActive && controller.CatchChain.Length == 0 && controller.Rig.HaulValue == 0 && controller.TotalGold == gold + haul + bonus, "Next expedition retained upgrades or lost permanent value.");
         Result = "Passed " + checks + " live Build/Upgrade checks";
         File.WriteAllText(outputDirectory + "LiveVerification.json", "{\"passed\":true,\"assertions\":" + checks + ",\"duplicateUpgradeAutomatic\":true,\"fullFailurePayout\":true,\"nextRunEmpty\":true}\n");
         Debug.Log(Result);

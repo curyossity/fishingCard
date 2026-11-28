@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-/// <summary>Harbor preparation draft; commits exactly four supported tags through the controller before Set Sail.</summary>
+/// <summary>Harbor preparation draft; commits exactly four supported tags through the controller, then hands off (to the Black
+/// Market or straight to Set Sail).</summary>
 public sealed class SlotTagPreparationView : MonoBehaviour, UnityEngine.EventSystems.ICancelHandler
 {
     [SerializeField] private UnityEngine.UI.Button[] tagButtons = Array.Empty<UnityEngine.UI.Button>();
@@ -17,12 +18,13 @@ public sealed class SlotTagPreparationView : MonoBehaviour, UnityEngine.EventSys
     private bool inputBlocked;
     private readonly List<string> draft = new List<string>();
     private FishingRunController controller;
-    private Action start;
+    private Func<bool> start;
     private GameObject returnFocus;
     public IReadOnlyList<string> Draft => draft.AsReadOnly();
 
-    /// <summary>Copies the previous preparation for editing without changing any active expedition.</summary>
-    public void Open(FishingRunController owner, Action begin)
+    /// <summary>Copies the previous preparation for editing without changing any active expedition. The hand-off returns true when
+    /// it took over (the expedition started or the next step opened).</summary>
+    public void Open(FishingRunController owner, Func<bool> begin)
     {
         if (owner == null || owner.RunActive || gameObject.activeInHierarchy && controller != null) return;
         controller = owner; start = begin;
@@ -78,12 +80,12 @@ public sealed class SlotTagPreparationView : MonoBehaviour, UnityEngine.EventSys
         Refresh();
     }
 
-    /// <summary>Commits preparation atomically before requesting the expedition start.</summary>
+    /// <summary>Commits preparation atomically before handing off to the next step.</summary>
     private void Commit()
     {
         if (controller == null || controller.RunActive || !controller.TryPrepareSlotTags(draft.ToArray())) return;
-        start?.Invoke();
-        if (controller.RunActive) gameObject.SetActive(false);
+        var owner = controller; bool handed = start != null && start();
+        if (handed || owner.RunActive) gameObject.SetActive(false);
         else if (artwork != null) artwork.ShowError(controller.SlotFailure ?? "Could not set sail. Please review the expedition setup.");
         else status.text = controller.SlotFailure ?? "Choose four tags.";
     }

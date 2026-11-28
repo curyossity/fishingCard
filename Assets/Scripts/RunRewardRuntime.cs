@@ -17,7 +17,7 @@ public sealed class RunRewardRuntime
     public void RestoreBalance(int amount) { totalGold = Math.Max(0, amount); }
 
     /// <summary>
-    /// Converts a completed haul's resolved value into Gold and adds it to the current wallet.
+    /// Converts a completed result's payout (the resolved haul plus any Black Market bonus) into Gold and adds it to the wallet.
     /// </summary>
     public int AwardGold(FishingRunResult result)
     {
@@ -28,7 +28,7 @@ public sealed class RunRewardRuntime
             return 0;
         }
 
-        lastGoldAwarded = Mathf.Max(0, result.HaulValue * goldPerHaulValue);
+        lastGoldAwarded = Mathf.Max(0, result.Payout * goldPerHaulValue);
         totalGold += lastGoldAwarded;
         result.RecordGoldAward(lastGoldAwarded);
         return lastGoldAwarded;

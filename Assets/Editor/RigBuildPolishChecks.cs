@@ -46,7 +46,7 @@ public static class RigBuildPolishChecks
     {
         var harbor=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();var owner=harbor.Controller;
         owner.TryPrepareSlotTags(new[]{"Armored","Predator","Schooling","Anchored"});harbor.TryStartNewRun();
-        ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke();yield return null;
+        ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();yield return null;
         foreach(string name in new[]{"Sardine","Mackerel","Glass Minnow"})Acquire(owner.Rig,Card(name));
         Force(owner,Card("Cod"));yield return Accept(owner);yield return Land(owner);
         var build=UnityEngine.Object.FindAnyObjectByType<RigBuildingView>();var data=new SerializedObject(build);var presentation=build.GetComponent<RigBuildPresentation>();

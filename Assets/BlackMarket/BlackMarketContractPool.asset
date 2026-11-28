@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa87b27e7633cf8498e69ff644b09f30, type: 3}
+  m_Name: BlackMarketContractPool
+  m_EditorClassIdentifier: Assembly-CSharp::BlackMarketContractPool
+  contracts:
+  - {fileID: 11400000, guid: 0355329a93e08a643b6705250e066446, type: 2}
+  - {fileID: 11400000, guid: 94bf3d4fb293b0f4eaa43a40412095e2, type: 2}
+  - {fileID: 11400000, guid: 944ea0f4b402f4140a971d16be2365f3, type: 2}
+  - {fileID: 11400000, guid: 51ecdf606e1d2b540b4fc598e19e4ae7, type: 2}
+  - {fileID: 11400000, guid: 9f45212107c232a4b9fe8996efc72103, type: 2}
+  offerCount: 3

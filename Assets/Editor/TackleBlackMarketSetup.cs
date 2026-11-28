@@ -1,0 +1,366 @@
+using System;
+using System.IO;
+using System.Linq;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>
+/// Authors the Black Market: imports its pixel art (Tools/Art/make_black_market_art.py), creates the prototype contract
+/// content and pool, builds the contract screen shown between Prepare the Reels and Set Sail, adds the contract tab to the
+/// YOUR RIG cabinet of every Tackle phase, and binds the Harbor and controller in the comparison scene. Idempotent; the
+/// phase tab is chained from TackleCardTooltipSetup.ConfigurePhase so phase regeneration keeps it.
+/// </summary>
+public static class TackleBlackMarketSetup
+{
+    public const string ArtRoot = TackleDiscoverArtSetup.Root + "Art/BlackMarket/";
+    private const string CommonRoot = TackleDiscoverArtSetup.Root + "Art/Common/";
+    public const string PrefabPath = TackleDiscoverArtSetup.Root + "Prefabs/BlackMarket.prefab";
+    public const string ContentRoot = "Assets/BlackMarket/";
+    public const string PoolPath = ContentRoot + "BlackMarketContractPool.asset";
+    public const string TrackerName = "Contract Bookmark";
+    /// <summary>The bookmark ear on the right screen edge, between the lantern and the spool (top-left reference pixels).</summary>
+    public static readonly Rect EarBounds = new Rect(1852, 236, 68, 132);
+    /// <summary>Where the contract rests once it has slid out of the ear.</summary>
+    public static readonly Rect ContractBounds = new Rect(1296, 198, 440, 540);
+    public static readonly float[] CardX = { 230, 740, 1250 };
+    public const float CardY = 330, CardWidth = 440, CardHeight = 540;
+    private static readonly string[] RigListNames = { "Rig Scroll", "CommittedRig", "Rig Viewport" };
+    private static readonly Color Cream = new Color32(233, 220, 177, 255), Ink = new Color32(58, 46, 34, 255), Muted = new Color32(140, 120, 96, 255);
+    private static readonly Color Brass = new Color32(238, 196, 102, 255), Mint = new Color32(150, 226, 196, 255), Shade = new Color32(200, 188, 150, 255);
+
+    /// <summary>Builds everything and installs it into the open, saved comparison scene.</summary>
+    [MenuItem("Fishing Cards/UI/Tackle Apparatus/Install Black Market")]
+    public static void InstallCurrentScene()
+    {
+        var scene = SceneManager.GetActiveScene();
+        if (EditorApplication.isPlayingOrWillChangePlaymode || scene.isDirty) throw new InvalidOperationException("Open a saved game scene outside Play Mode.");
+        BuildAll();
+        Install(scene); EditorSceneManager.MarkSceneDirty(scene);
+        if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save Black Market bindings.");
+        AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>Imports the art, authors content, builds the screen and adds the tab to every phase prefab.</summary>
+    public static void BuildAll()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Author the Black Market outside Play Mode.");
+        ImportArt(); AuthorContent(); BuildPrefab();
+        foreach (string path in new[] { LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath, TackleDiscoverArtSetup.PrefabPath,
+                     TackleDiscoverArtSetup.Root + "Prefabs/DiscoverCanvas-Compact.prefab", TackleDiscoverArtSetup.Root + "Prefabs/DiscoverCanvas-Original.prefab" })
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) continue;
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try { ConfigureTracker(root); PrefabUtility.SaveAsPrefabAsset(root, path); }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- art
+    /// <summary>Imports the pixel art point-filtered and uncompressed; the soft glow and vignette are filtered smoothly.</summary>
+    public static void ImportArt()
+    {
+        foreach (string file in Directory.GetFiles(ArtRoot, "*.png"))
+        {
+            string path = file.Replace('\\', '/');
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer == null) throw new InvalidOperationException("Generate the Black Market art first (Tools/Art/make_black_market_art.py): " + path);
+            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("back-room.png");
+            importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 100; importer.spritePivot = new Vector2(.5f, .5f);
+            // The corner marks are 9-sliced so they keep their pixel size around a card of any size.
+            importer.spriteBorder = path.EndsWith("card-corners.png") ? new Vector4(14, 14, 14, 14) : Vector4.zero;
+            importer.filterMode = soft ? FilterMode.Bilinear : FilterMode.Point; importer.wrapMode = TextureWrapMode.Clamp; importer.mipmapEnabled = false;
+            importer.isReadable = false; importer.alphaIsTransparency = true; importer.npotScale = TextureImporterNPOTScale.None;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings); settings.spriteMeshType = SpriteMeshType.FullRect;
+            importer.SetTextureSettings(settings); importer.SaveAndReimport();
+        }
+    }
+
+    private static Sprite Art(string name)
+    {
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArtRoot + name + ".png") ?? AssetDatabase.LoadAssetAtPath<Sprite>(CommonRoot + name + ".png");
+        return sprite != null ? sprite : throw new InvalidOperationException("Missing Black Market art: " + name);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- content
+    /// <summary>
+    /// The prototype pool. Thresholds count unique species; percentages are balancing values. Predator's Feast and The Collector
+    /// use the supplied values; the rest are placeholders sized so every contract is reachable in Shallows.
+    /// </summary>
+    public static void AuthorContent()
+    {
+        if (!AssetDatabase.IsValidFolder("Assets/BlackMarket")) AssetDatabase.CreateFolder("Assets", "BlackMarket");
+        var contracts = new[]
+        {
+            Contract("collector", "The Collector", "A private collector of unusual and diverse marine life.", "Creatures of many tags", "emblem-collector",
+                BlackMarketRequirement.DistinctTags, new string[0], 0, 0, 4, 60),
+            Contract("predators-feast", "Predator's Feast", "A merchant of dangerous marine creatures.", "Predator creatures", "emblem-predator",
+                BlackMarketRequirement.SpeciesWithTag, new[] { "Predator" }, 2, 30, 3, 70),
+            Contract("schooling-shipment", "Schooling Shipment", "A merchant who buys schooling fish by the crate.", "Schooling creatures", "emblem-shipment",
+                BlackMarketRequirement.SpeciesWithTag, new[] { "Schooling" }, 2, 25, 3, 60),
+            Contract("armored-collection", "Armored Collection", "A specialist in shells and armored marine creatures.", "Armored creatures", "emblem-armored",
+                BlackMarketRequirement.SpeciesWithTag, new[] { "Armored" }, 3, 35, 4, 80),
+            Contract("oceans-extremes", "Ocean's Extremes", "A collector of contrasting marine characteristics.", "Anchored and Elusive together", "emblem-extremes",
+                BlackMarketRequirement.EachTag, new[] { "Anchored", "Elusive" }, 0, 0, 2, 50),
+        };
+        var pool = AssetDatabase.LoadAssetAtPath<BlackMarketContractPool>(PoolPath);
+        if (pool == null) { pool = ScriptableObject.CreateInstance<BlackMarketContractPool>(); AssetDatabase.CreateAsset(pool, PoolPath); }
+        pool.Author(contracts, 3); EditorUtility.SetDirty(pool);
+        AssetDatabase.SaveAssets();
+    }
+
+    private static BlackMarketContractDefinition Contract(string id, string title, string buyer, string wanted, string emblem, BlackMarketRequirement kind,
+        string[] tags, int partial, int partialPercent, int full, int fullPercent)
+    {
+        string path = ContentRoot + title.Replace("'", "") + ".asset";
+        var contract = AssetDatabase.LoadAssetAtPath<BlackMarketContractDefinition>(path);
+        if (contract == null) { contract = ScriptableObject.CreateInstance<BlackMarketContractDefinition>(); AssetDatabase.CreateAsset(contract, path); }
+        contract.Author(id, title, buyer, wanted, Art(emblem), kind, tags, partial, partialPercent, full, fullPercent);
+        EditorUtility.SetDirty(contract);
+        return contract;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- screen
+    /// <summary>Builds the 1920 x 1080 contract screen as a standalone canvas above the Harbor, like Prepare the Reels.</summary>
+    public static void BuildPrefab()
+    {
+        var root = new GameObject("Tackle Black Market", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(TackleBlackMarketView));
+        try
+        {
+            var canvas = root.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 500;
+            var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080); scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            root.AddComponent<Image>().color = new Color32(14, 17, 15, 255);
+            var stage = Rect(root.transform, "1920x1080 Stage", new Rect(0, 0, 1920, 1080));
+            stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(.5f, .5f); stage.anchoredPosition = Vector2.zero;
+            Image(stage, "Desk", "desk-background", new Rect(0, 0, 1920, 1080));
+            Image(stage, "Back room", "back-room", new Rect(0, 0, 1920, 1080));
+            Image(stage, "Title plate", "title-plaque", new Rect(430, 38, 1060, 147));
+            Text(stage, "Heading", "THE BLACK MARKET", new Rect(450, 88, 1020, 47), 30, true, Cream);
+            Text(stage, "Invitation", "Three buyers are waiting. Sign one contract.", new Rect(400, 190, 1120, 48), 38, false, Cream);
+            Text(stage, "Terms", "Optional  ·  Judged on your rig when the expedition ends  ·  Paid on success or failure", new Rect(240, 236, 1440, 40), 27, false, Shade);
+            Image(stage, "Rope", "rope-horizontal", new Rect(80, 300, 1760, 20));
+            var view = new SerializedObject(root.GetComponent<TackleBlackMarketView>());
+            var cards = view.FindProperty("cards"); cards.arraySize = CardX.Length;
+            for (int i = 0; i < CardX.Length; i++) BuildCard(stage, i, cards.GetArrayElementAtIndex(i));
+            for (int i = 0; i < CardX.Length; i++) Image(stage, "Clip " + i, "card-clip", new Rect(CardX[i] + 180, 302, 80, 46));
+            Image(stage, "Console", "control-console", new Rect(155, 885, 1610, 171));
+            var back = Button(stage, "Back", new Rect(209, 925, 330, 94), "button-secondary", out var backVisual, out _);
+            Text(backVisual, "Back caption", "BACK", new Rect(16, 24, 298, 42), 25, true, Cream);
+            Image(stage, "Contract readout", "readout-glass-wide", new Rect(620, 915, 580, 113));
+            var status = Text(stage, "Status", "SIGN A CONTRACT", new Rect(645, 928, 530, 37), 22, true, Cream);
+            var detail = Text(stage, "Status detail", "Choose one buyer to set sail", new Rect(645, 968, 530, 40), 30, false, Mint);
+            var confirm = Button(stage, "Set Sail", new Rect(1270, 925, 447, 94), "button-primary", out var confirmVisual, out _);
+            Text(confirmVisual, "Set Sail caption", "SET SAIL", new Rect(16, 24, 415, 42), 27, true, Cream);
+            Bind(view, "confirm", confirm); Bind(view, "back", back); Bind(view, "status", status); Bind(view, "statusDetail", detail);
+            view.ApplyModifiedPropertiesWithoutUndo();
+            DeepwaterAudioSetup.ConfigureBlackMarket(root);
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
+        AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>One contract: a button over the hanging bill, its lifted face, native text, emblem, seal and state layers.</summary>
+    private static void BuildCard(RectTransform stage, int index, SerializedProperty card)
+    {
+        var rect = new Rect(CardX[index], CardY, CardWidth, CardHeight);
+        var button = Button(stage, "Contract " + (index + 1), rect, null, out var press, out _);
+        var lift = (RectTransform)press.parent; // Button() nests: root > Lift > Press
+        var glow = Image(lift, "Signed glow", "contract-glow", new Rect(-60, -60, CardWidth + 120, CardHeight + 120)); glow.transform.SetAsFirstSibling(); glow.gameObject.SetActive(false);
+        Image(press, "Bill", "contract-card", new Rect(0, 0, CardWidth, CardHeight));
+        var name = Text(press, "Name", "CONTRACT", new Rect(32, 26, 376, 40), 18, true, Cream); name.enableAutoSizing = true; name.fontSizeMin = 12; name.fontSizeMax = 18;
+        var emblem = Image(press, "Emblem", "emblem-collector", new Rect(188, 84, 64, 64));
+        var buyer = Text(press, "Buyer", "Buyer", new Rect(32, 158, 376, 56), 25, false, Ink); buyer.lineSpacing = -18;
+        Text(press, "Wanted label", "WANTED", new Rect(32, 226, 376, 20), 10, true, Muted);
+        var wanted = Text(press, "Wanted", "Wanted", new Rect(28, 244, 384, 40), 31, false, Ink); wanted.enableAutoSizing = true; wanted.fontSizeMin = 24; wanted.fontSizeMax = 31;
+        Box(press, "Counting chip", new Rect(80, 306, 280, 26), Ink, 2);
+        var counting = Text(press, "Counting", "COUNTS UNIQUE SPECIES", new Rect(80, 308, 280, 24), 10, true, Ink);
+        var partialRow = Row(press, "Partial row", new Rect(28, 352, 384, 44), "PARTIAL", out var partialNeed, out var partialReward);
+        var noPartial = Text(press, "No partial", "NO PARTIAL REWARD", new Rect(28, 352, 384, 44), 9, true, new Color32(120, 108, 88, 255)).gameObject;
+        Row(press, "Full row", new Rect(28, 404, 384, 44), "FULL", out var fullNeed, out var fullReward);
+        Image(press, "Seal", "wax-seal", new Rect(336, 444, 72, 72));
+        var stampSprite = Art("signed-stamp");
+        var stamp = Image(press, "Signed stamp", "signed-stamp", new Rect(34, 446, stampSprite.rect.width * 1.5f, stampSprite.rect.height * 1.5f)).gameObject; stamp.SetActive(false);
+        var dim = Rect(press, "Passed over", new Rect(0, 0, CardWidth, CardHeight)).gameObject; var dimImage = dim.AddComponent<UnityEngine.UI.Image>();
+        dimImage.color = new Color32(24, 20, 16, 118); dimImage.raycastTarget = false; dim.SetActive(false);
+        var focus = Corners(lift, "Signed frame", new Rect(-16, -16, CardWidth + 32, CardHeight + 32)).gameObject; focus.SetActive(false);
+        // The hover and keyboard focus corners use the same sliced marks, just inside the signed frame.
+        var hover = button.transform.Find("Focus") as RectTransform;
+        if (hover != null) { UnityEngine.Object.DestroyImmediate(hover.GetComponent<Image>()); var marks = hover.gameObject.AddComponent<Image>(); marks.sprite = Art("card-corners");
+            marks.type = UnityEngine.UI.Image.Type.Sliced; marks.raycastTarget = false; Place(hover, new Rect(-8, -8, CardWidth + 16, CardHeight + 16)); }
+        Bind(card, "button", button); Bind(card, "lift", lift); Bind(card, "dim", dim); Bind(card, "stamp", stamp); Bind(card, "glow", glow.gameObject);
+        Bind(card, "focus", focus); Bind(card, "partialRow", partialRow); Bind(card, "noPartial", noPartial);
+        Bind(card, "name", name); Bind(card, "buyer", buyer); Bind(card, "wanted", wanted); Bind(card, "counting", counting); Bind(card, "emblem", emblem);
+        Bind(card, "partialNeed", partialNeed); Bind(card, "partialReward", partialReward); Bind(card, "fullNeed", fullNeed); Bind(card, "fullReward", fullReward);
+    }
+
+    /// <summary>A reward row over the bill's dark slot: a checkbox, the tier, the requirement and the percentage.</summary>
+    private static GameObject Row(RectTransform parent, string name, Rect bounds, string tier, out TMP_Text need, out TMP_Text reward)
+    {
+        var row = Rect(parent, name, bounds);
+        Box(row, "Checkbox", new Rect(10, 15, 14, 14), Cream, 2);
+        var label = Text(row, "Tier", tier, new Rect(32, 10, 96, 26), 11, true, Cream); label.alignment = TextAlignmentOptions.MidlineLeft;
+        need = Text(row, "Need", "", new Rect(128, 6, 160, 34), 27, false, Cream); need.alignment = TextAlignmentOptions.MidlineLeft;
+        need.enableAutoSizing = true; need.fontSizeMin = 20; need.fontSizeMax = 27;
+        reward = Text(row, "Reward", "", new Rect(288, 8, 84, 30), 14, true, Brass); reward.alignment = TextAlignmentOptions.MidlineRight;
+        return row.gameObject;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- bookmark
+    /// <summary>
+    /// Adds (or rebuilds) the contract's bookmark ear on the right edge of a phase's stage, with the contract that slides out
+    /// of it, and binds it to the phase view. Called for every Tackle phase prefab, including from
+    /// TackleCardTooltipSetup.ConfigurePhase so regeneration keeps it. Removes the earlier rig-cabinet tab.
+    /// </summary>
+    public static void ConfigureTracker(GameObject root)
+    {
+        var stage = root.transform.Find("1920x1080 Stage") as RectTransform;
+        if (stage == null || !RigListNames.Any(n => stage.Find(n) != null)) return;
+        if (AssetDatabase.LoadAssetAtPath<Sprite>(ArtRoot + "contract-bookmark.png") == null) ImportArt();
+        foreach (string retired in new[] { "Contract Tracker", TrackerName })
+        {
+            var old = stage.Find(retired); if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+        }
+        // A full-stage layer above everything else on the stage; only the ear and the open contract take input.
+        var holder = Rect(stage, TrackerName, new Rect(0, 0, 1920, 1080)); holder.SetAsLastSibling();
+        var tracker = holder.gameObject.AddComponent<BlackMarketTracker>();
+
+        var ear = Button(holder, "Ear", EarBounds, "contract-bookmark", out var earFace, out _);
+        var earFocus = ear.transform.Find("Focus") as RectTransform;
+        if (earFocus != null) { var marks = earFocus.GetComponent<Image>(); marks.sprite = Art("card-corners"); marks.type = UnityEngine.UI.Image.Type.Sliced; Place(earFocus, new Rect(-6, -6, EarBounds.width + 6, EarBounds.height + 12)); }
+        Image(earFace, "Seal", "wax-seal", new Rect(8, 12, 48, 48));
+        var count = Text(earFace, "Count", "0/3", new Rect(2, 68, 56, 30), 28, false, Cream);
+        ear.gameObject.SetActive(false);
+
+        var card = Rect(holder, "Contract", ContractBounds);
+        card.pivot = new Vector2(.5f, .5f); card.anchoredPosition = new Vector2(ContractBounds.x + ContractBounds.width * .5f, -(ContractBounds.y + ContractBounds.height * .5f));
+        var group = card.gameObject.AddComponent<CanvasGroup>(); group.alpha = 0; group.blocksRaycasts = group.interactable = false;
+        var hit = card.gameObject.AddComponent<Image>(); hit.color = Color.clear;
+        var close = card.gameObject.AddComponent<UnityEngine.UI.Button>(); close.targetGraphic = hit; close.transition = Selectable.Transition.None;
+        Image(card, "Shadow", "contract-glow", new Rect(-34, -22, ContractBounds.width + 68, ContractBounds.height + 68)).color = new Color32(0, 0, 0, 150);
+        Image(card, "Bill", "contract-card", new Rect(0, 0, ContractBounds.width, ContractBounds.height));
+        var title = Text(card, "Name", "CONTRACT", new Rect(32, 26, 376, 40), 18, true, Cream); title.enableAutoSizing = true; title.fontSizeMin = 12; title.fontSizeMax = 18;
+        var emblem = Image(card, "Emblem", "emblem-collector", new Rect(188, 84, 64, 64));
+        var buyer = Text(card, "Buyer", "", new Rect(32, 158, 376, 56), 25, false, Ink); buyer.lineSpacing = -18;
+        Text(card, "Wanted label", "WANTED", new Rect(32, 226, 376, 20), 10, true, Muted);
+        var wanted = Text(card, "Wanted", "", new Rect(28, 244, 384, 40), 31, false, Ink); wanted.enableAutoSizing = true; wanted.fontSizeMin = 24; wanted.fontSizeMax = 31;
+        Box(card, "Counting chip", new Rect(80, 306, 280, 26), Ink, 2);
+        var counting = Text(card, "Counting", "COUNTS UNIQUE SPECIES", new Rect(80, 308, 280, 24), 10, true, Ink);
+        var partialRow = Row(card, "Partial row", new Rect(28, 352, 384, 44), "PARTIAL", out var partialNeed, out var partialReward);
+        var partialMark = Image(partialRow.transform, "Reached", "pip-full", new Rect(12, 17, 10, 10));
+        var noPartial = Text(card, "No partial", "NO PARTIAL REWARD", new Rect(28, 352, 384, 44), 9, true, new Color32(120, 108, 88, 255)).gameObject;
+        var fullRow = Row(card, "Full row", new Rect(28, 404, 384, 44), "FULL", out var fullNeed, out var fullReward);
+        var fullMark = Image(fullRow.transform, "Reached", "pip-full", new Rect(12, 17, 10, 10));
+        Image(card, "Seal", "wax-seal", new Rect(336, 444, 72, 72));
+        var progress = Text(card, "Progress", "", new Rect(34, 462, 296, 34), 26, false, Ink); progress.alignment = TextAlignmentOptions.MidlineLeft;
+        card.gameObject.SetActive(false);
+
+        var data = new SerializedObject(tracker);
+        Bind(data, "ear", ear); Bind(data, "earCount", count); Bind(data, "card", close); Bind(data, "cardRect", card); Bind(data, "cardGroup", group);
+        Bind(data, "title", title); Bind(data, "buyer", buyer); Bind(data, "wanted", wanted); Bind(data, "counting", counting);
+        Bind(data, "partialNeed", partialNeed); Bind(data, "partialReward", partialReward); Bind(data, "fullNeed", fullNeed); Bind(data, "fullReward", fullReward);
+        Bind(data, "progress", progress); Bind(data, "emblem", emblem); Bind(data, "partialRow", partialRow); Bind(data, "noPartial", noPartial);
+        Bind(data, "partialMark", partialMark); Bind(data, "fullMark", fullMark);
+        data.ApplyModifiedPropertiesWithoutUndo();
+        foreach (var view in new MonoBehaviour[] { root.GetComponentInChildren<SlotMachineView>(true), root.GetComponentInChildren<LandingChallengeView>(true), root.GetComponentInChildren<RigBuildingView>(true) })
+        {
+            if (view == null) continue;
+            var viewData = new SerializedObject(view); var field = viewData.FindProperty("contractTracker");
+            if (field == null) continue;
+            field.objectReferenceValue = tracker; viewData.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- scene
+    /// <summary>Instantiates the screen beside the Harbor, binds it, and gives the controller the contract pool.</summary>
+    public static void Install(Scene scene)
+    {
+        var harbor = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<JournalHarborFlow>(true)).Single();
+        var market = harbor.BlackMarket ?? scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<TackleBlackMarketView>(true)).SingleOrDefault();
+        if (market == null) market = ((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath), scene)).GetComponent<TackleBlackMarketView>();
+        if (market.transform.parent != null) market.transform.SetParent(null, false);
+        var harborData = new SerializedObject(harbor); harborData.FindProperty("blackMarket").objectReferenceValue = market;
+        var hub = (GameObject)harborData.FindProperty("hubContent").objectReferenceValue;
+        var blocker = hub.GetComponent<CanvasGroup>() ?? hub.AddComponent<CanvasGroup>();
+        var data = new SerializedObject(market); Bind(data, "blockedHarborContent", blocker); data.ApplyModifiedPropertiesWithoutUndo();
+        harborData.ApplyModifiedPropertiesWithoutUndo();
+        var controllerData = new SerializedObject(harbor.Controller);
+        controllerData.FindProperty("blackMarketPool").objectReferenceValue = AssetDatabase.LoadAssetAtPath<BlackMarketContractPool>(PoolPath);
+        controllerData.ApplyModifiedPropertiesWithoutUndo();
+        PrefabUtility.RecordPrefabInstancePropertyModifications(harbor); PrefabUtility.RecordPrefabInstancePropertyModifications(market);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(harbor.Controller);
+        market.gameObject.SetActive(false);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- helpers
+    private static RectTransform Rect(Transform parent, string name, Rect bounds)
+    {
+        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform; rect.SetParent(parent, false);
+        Place(rect, bounds); return rect;
+    }
+
+    /// <summary>Top-left reference geometry inside the 1920 x 1080 stage (or a parent laid out the same way).</summary>
+    private static void Place(RectTransform rect, Rect bounds)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1); rect.anchoredPosition = new Vector2(bounds.x, -bounds.y); rect.sizeDelta = bounds.size;
+        rect.localScale = Vector3.one; rect.localRotation = Quaternion.identity;
+    }
+
+    private static Image Image(Transform parent, string name, string sprite, Rect bounds)
+    {
+        var image = Rect(parent, name, bounds).gameObject.AddComponent<Image>(); image.sprite = Art(sprite); image.raycastTarget = false; return image;
+    }
+
+    /// <summary>Brass corner marks, 9-sliced so they stay pixel-crisp around a card.</summary>
+    private static Image Corners(Transform parent, string name, Rect bounds)
+    {
+        var image = Image(parent, name, "card-corners", bounds); image.type = UnityEngine.UI.Image.Type.Sliced; return image;
+    }
+
+    /// <summary>A thin ink rectangle from four solid edges (the counting chip and the checkboxes).</summary>
+    private static void Box(Transform parent, string name, Rect bounds, Color color, float thickness)
+    {
+        var box = Rect(parent, name, bounds);
+        foreach (var edge in new[] { new Rect(0, 0, bounds.width, thickness), new Rect(0, bounds.height - thickness, bounds.width, thickness),
+                     new Rect(0, 0, thickness, bounds.height), new Rect(bounds.width - thickness, 0, thickness, bounds.height) })
+        {
+            var line = Rect(box, "Edge", edge).gameObject.AddComponent<Image>(); line.color = color; line.raycastTarget = false;
+        }
+    }
+
+    private static TMP_Text Text(Transform parent, string name, string content, Rect bounds, float size, bool display, Color color)
+    {
+        var text = Rect(parent, name, bounds).gameObject.AddComponent<TextMeshProUGUI>();
+        text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/" + (display ? "PressStart2P" : "VT323") + ".asset");
+        text.text = content; text.fontSize = size; text.color = color; text.raycastTarget = false; text.alignment = TextAlignmentOptions.Center;
+        text.textWrappingMode = TextWrappingModes.Normal; return text;
+    }
+
+    /// <summary>
+    /// A button with the expedition's press feedback and focus corners. With a sprite, the sprite is the pressed face; without
+    /// one (a contract), the face is an empty Press layer nested in a Lift layer the view raises for the signed contract.
+    /// </summary>
+    private static Button Button(Transform parent, string name, Rect bounds, string sprite, out RectTransform visual, out TackleButtonFeedback feedback)
+    {
+        var rect = Rect(parent, name, bounds); var hit = rect.gameObject.AddComponent<Image>(); hit.color = Color.clear;
+        var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic = hit; button.transition = Selectable.Transition.None;
+        if (sprite != null) visual = Image(rect, "Visual", sprite, new Rect(0, 0, bounds.width, bounds.height)).rectTransform;
+        else { var lift = Rect(rect, "Lift", new Rect(0, 0, bounds.width, bounds.height)); visual = Rect(lift, "Press", new Rect(0, 0, bounds.width, bounds.height)); }
+        visual.gameObject.AddComponent<CanvasGroup>();
+        var focus = Image(rect, "Focus", "focus-corners", new Rect(-6, -6, bounds.width + 12, bounds.height + 12)); focus.gameObject.SetActive(false);
+        feedback = rect.gameObject.AddComponent<TackleButtonFeedback>(); var data = new SerializedObject(feedback);
+        data.FindProperty("visual").objectReferenceValue = visual; data.FindProperty("focusCorners").objectReferenceValue = focus.gameObject; data.ApplyModifiedPropertiesWithoutUndo();
+        return button;
+    }
+
+    private static void Bind(SerializedObject data, string property, UnityEngine.Object value) => data.FindProperty(property).objectReferenceValue = value;
+    private static void Bind(SerializedProperty data, string property, UnityEngine.Object value) => data.FindPropertyRelative(property).objectReferenceValue = value;
+}

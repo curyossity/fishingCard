@@ -1,0 +1,48 @@
+# Black Market concept art
+
+28 November 2026. Concept artwork for the [Black Market](../../Black%20Market%20Mechanic.md), now implemented. The same script exports the production sprites to `Assets/UIThemes/TackleApparatus/Art/BlackMarket/` (see the [validation captures](../../Validation/BlackMarket/README.md) for the screens in Unity). The mockups show prototype contract values counted in unique species, not final content.
+
+## Direction
+
+The contract choice follows Prepare the Reels in the Harbor, so it uses the same Tackle Apparatus scene: the desk, title plaque, rope with brass clips, control console, buttons and pixel fonts. Two things set the Black Market apart:
+- **The room:** the same desk lit like a back room, with darker edges and a warm pool of lantern light behind the contracts.
+- **The contracts:** aged bills of sale. Each has a buyer's ink stamp, an oxblood wax seal with a hook-and-key mark, and a red SIGNED stamp once accepted.
+
+Each contract shows, top to bottom:
+1. Its name.
+2. The buyer's emblem and description.
+3. What the buyer wants.
+4. Its counting method, which the supplement requires every contract to state.
+5. Its partial and full rewards.
+
+The selected contract lifts, gains brass focus corners and a warm glow, and is stamped SIGNED. The two passed-over contracts dim, like an unselected tag on Prepare the Reels. The console readout confirms the signed contract and its best reward.
+
+During the expedition, the concept placed a slim contract tab at the foot of the YOUR RIG cabinet (superseded in the game by a bookmark ear on the right screen edge that slides the contract out; see the validation captures). Its pips fill as qualifying creatures join the rig. A tick marks the partial threshold, and the note shows the share secured so far. At expedition end, the haul receipt lists the normal haul, the Black Market line and the total.
+
+## Files
+
+| File | Content |
+| --- | --- |
+| [BlackMarket-1920x1080.png](BlackMarket-1920x1080.png) | Contract choice screen, Predator's Feast signed |
+| [BlackMarket-Components.png](BlackMarket-Components.png) | Offer, signed and passed-over cards; five buyer emblems; seal and stamp; tracker at 0/3, partial and full; haul receipt |
+| [BlackMarket-Landing.png](BlackMarket-Landing.png) | Tracker on the Landing screen, in the rig cabinet. The base capture (commit `64735bc`) predates the empty tank. |
+| `Assets/contract-card.png` | Contract frame, 220 x 270 native at 2x, without text |
+| `Assets/emblem-*.png` | Buyer stamps (32 x 32 native): collector, predator, shipment, armored, extremes |
+| `Assets/wax-seal.png`, `Assets/signed-stamp.png` | Seal (36 x 36 native) and SIGNED stamp |
+| `Assets/contract-tracker.png` | In-expedition tab (150 x 34 native) |
+| `Assets/layout.json` | Native rectangles of the text slots, emblem, seal and pips for a future Unity setup |
+
+## Provenance
+
+- **Generated:** every new asset and mockup is drawn procedurally by [`Tools/Art/make_black_market_art.py`](../../../Tools/Art/make_black_market_art.py). It is deterministic (fixed seeds) and uses no image-generation service.
+- **Palette and helpers:** the palette ramps and pixel helpers come from `Tools/Art/make_combat_cards.py`, sampled from the painted Tackle Apparatus assets.
+- **Reused art:** the reused painted pieces (desk, plaques, console, buttons, rope, clips, readout) are the existing Tackle Apparatus assets under `Assets/UIThemes/TackleApparatus/Art/Common`. Their provenance is in [TackleApparatusConcept](../TackleApparatusConcept/README.md).
+- **Fonts:** Press Start 2P and VT323, both OFL, from `TackleApparatusConcept/AssetLibrary/Fonts`.
+- **Emblems:** original icons (magnifier, shark fin, fish crate, scallop, balance scale); no game artwork was copied.
+
+Ocean's Extremes uses the balance-scale emblem with no final tag pair; the supplement keeps the pair open.
+
+## Not yet decided
+
+- **Reduced motion:** the selected card's lift and glow need a reduced-motion behaviour.
+- **Final content:** contract names, buyers and values are prototype placeholders.

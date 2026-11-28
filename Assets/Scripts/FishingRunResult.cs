@@ -17,6 +17,9 @@ public sealed class FishingRunResult
     [SerializeField] private bool hasResult;
     [SerializeField] private bool endedByLandingFailure;
     [SerializeField] private bool rewardClaimed;
+    [SerializeField] private string blackMarketContract = "";
+    [SerializeField] private int blackMarketPercent;
+    [SerializeField] private int blackMarketBonus;
 
     public CardInstance[] Haul => haul;
     public CardInstance[] ReleasedCatches => releasedCatches;
@@ -31,6 +34,12 @@ public sealed class FishingRunResult
     public bool HasResult => hasResult;
     public bool EndedByLandingFailure => endedByLandingFailure;
     public bool RewardClaimed => rewardClaimed;
+    /// <summary>The settled Black Market contract's name (empty when none was signed), its reached percentage and rounded-up bonus.</summary>
+    public string BlackMarketContract => blackMarketContract ?? "";
+    public int BlackMarketPercent => blackMarketPercent;
+    public int BlackMarketBonus => blackMarketBonus;
+    /// <summary>Everything this result pays: the normal haul plus any Black Market bonus.</summary>
+    public int Payout => (int)Math.Min(int.MaxValue, (long)haulValue + blackMarketBonus);
 
     /// <summary>Snapshots the full role-aware haul before rig cleanup, with no capacity, overload or failed-creature penalty.</summary>
     public void RecordLandingFailure(CardInstance[] accumulatedHaul, int depth)
@@ -53,6 +62,7 @@ public sealed class FishingRunResult
     {
         haul = CopyCards(successfulHaul);
         endedByLandingFailure = false; rewardClaimed = false; goldAwarded = 0;
+        blackMarketContract = ""; blackMarketPercent = 0; blackMarketBonus = 0;
         releasedCatches = CopyCards(releasedDuringRun);
         lostCatches = CopyCards(lostDuringRun);
         haulValue = CalculateValue(haul);
@@ -62,6 +72,14 @@ public sealed class FishingRunResult
         wasOverloaded = surfaceLineLoad > lineCapacity;
         endedByLineBreak = lineBroke;
         hasResult = true;
+    }
+
+    /// <summary>Records the settled Black Market contract before the payout is awarded; the normal haul value is unchanged.</summary>
+    public void RecordBlackMarket(BlackMarketSettlement settlement)
+    {
+        if (rewardClaimed || settlement.Contract == null) return;
+        blackMarketContract = settlement.Contract.DisplayName; blackMarketPercent = settlement.Progress.BonusPercent;
+        blackMarketBonus = Math.Max(0, settlement.Bonus);
     }
 
     /// <summary>
@@ -90,6 +108,7 @@ public sealed class FishingRunResult
         endedByLineBreak = false;
         hasResult = false;
         endedByLandingFailure = rewardClaimed = false;
+        blackMarketContract = ""; blackMarketPercent = 0; blackMarketBonus = 0;
     }
 
     /// <summary>

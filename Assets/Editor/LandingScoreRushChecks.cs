@@ -338,7 +338,7 @@ public static class LandingScoreRushChecks
         Directory.CreateDirectory(Output);var harbor=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();var owner=harbor.Controller;
         owner.TryPrepareSlotTags(new[]{"Armored","Predator","Schooling","Anchored"});harbor.TryStartNewRun();
         var prep=new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke();yield return null;
+        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();yield return null;
         foreach(string name in new[]{"Sardine","Glass Minnow","Mackerel","Cuttlefish","Peacock Worm","Squid","Cleaner Shrimp","Sea Sponge","Moonlit Ray","Flounder"})
             Check(owner.Rig.TryAcquire(owner.Rig.Revision,Card(name),owner.Rig.Members.Length,out _,out _),"Could not seed source fixture.");
         Force(owner,Card("Cod"));yield return Accept(owner);
@@ -412,10 +412,10 @@ public static class LandingScoreRushChecks
         Force(owner,Card("Cod"));yield return Accept(owner);int gold=owner.TotalGold,haul=owner.Rig.HaulValue;
         while(owner.Landing.State==LandingChallengeState.Active){yield return Strike(owner,LandingAccuracy.Miss);if(owner.RunActive)yield return WaitFeedback(owner);}
         Check(!owner.RunActive&&owner.LandingFeedbackPending&&owner.Rig.Members.Length==0,"Failure did not resolve immediately while its feedback remained visible.");
-        Check(owner.TotalGold==gold+haul&&owner.LastHaulValue==haul,"Failure changed the full haul payout.");
+        Check(owner.TotalGold==gold+haul+owner.LastBlackMarketSettlement.Bonus&&owner.LastHaulValue==haul,"Failure changed the full haul payout (plus any Black Market bonus).");
         Check(owner.LastLandingStrike.Members.Count>0&&landing.GetComponentsInChildren<TackleRigCardView>().Length>0,"Failure lost frozen source cards before feedback completed.");
         Capture(landing,"Failure-Feedback.png",1920,1080);yield return WaitFeedback(owner);
-        Check(owner.TotalGold==gold+haul&&!owner.LandingFeedbackPending,"Feedback repeated settlement or failed to finish.");
+        Check(owner.TotalGold==gold+haul+owner.LastBlackMarketSettlement.Bonus&&!owner.LandingFeedbackPending,"Feedback repeated settlement or failed to finish.");
         Check(!landing.GetComponentsInChildren<LandingActivationView>().Any()&&!rush.IsPlaying,"Finished feedback retained transient effects.");
         Capture(landing,"Failure-Settled.png",1920,1080);
         Sprite finalTarget=mainPortrait.sprite;string finalTargetName=mainName.text;

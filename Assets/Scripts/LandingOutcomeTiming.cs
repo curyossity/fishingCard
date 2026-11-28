@@ -6,8 +6,8 @@ public enum LandingOutcomeKind { Landed, Escaped }
 /// <summary>
 /// Pure schedule for the beat that closes a Landing challenge. Landed: the creature card is yanked up out of the water and slams
 /// back into its frame under a LANDED stamp. Escaped: the creature wriggles and sinks away under an ESCAPED stamp, then every
-/// previously landed creature in the haul is cashed out one by one into the full haul payout. Presentation only: the outcome,
-/// the payout and the rig cleanup have already resolved when this plays.
+/// previously landed creature in the haul is cashed out one by one into the full haul payout; a settled Black Market bonus then
+/// stamps in and adds to it. Presentation only: the outcome, the payout and the rig cleanup have already resolved when this plays.
 /// </summary>
 public readonly struct LandingOutcomeTiming
 {
@@ -17,23 +17,32 @@ public readonly struct LandingOutcomeTiming
     // Escaped: wriggle, sink, stamp, then the payout tally.
     public const float WriggleEnd = .34f, SinkEnd = .66f, PayoutAt = 1.5f, SinkDepth = 96;
     public const float TallyBudget = 1.6f, MinStep = .03f, MaxStep = .22f, PunchSeconds = .26f, CardFadeSeconds = .3f, EndHold = .2f;
+    /// <summary>Black Market step after the haul punch: the seal and line stamp in, the bonus rolls in, then the total punches.</summary>
+    public const float ContractStampSeconds = .12f, ContractRollSeconds = .32f, ContractSeconds = ContractStampSeconds + ContractRollSeconds + PunchSeconds;
     /// <summary>Upper bound for ordinary haul sizes; very long hauls add at most MinStep per extra creature.</summary>
-    public const float TypicalMaximum = PayoutAt + TallyBudget + PunchSeconds + CardFadeSeconds + EndHold;
+    public const float TypicalMaximum = PayoutAt + TallyBudget + PunchSeconds + ContractSeconds + CardFadeSeconds + EndHold;
     public const string Caption = "SPACE TO SKIP";
 
     public readonly LandingOutcomeKind Kind;
     /// <summary>Creatures cashed out in the payout tally (Escaped only).</summary>
     public readonly int Cards;
+    /// <summary>Whether a Black Market bonus is added after the haul tally (Escaped only).</summary>
+    public readonly bool Contract;
 
-    private LandingOutcomeTiming(LandingOutcomeKind kind, int cards) { Kind = kind; Cards = Mathf.Max(0, cards); }
-    public static LandingOutcomeTiming For(LandingOutcomeKind kind, int cards = 0) => new LandingOutcomeTiming(kind, kind == LandingOutcomeKind.Escaped ? cards : 0);
+    private LandingOutcomeTiming(LandingOutcomeKind kind, int cards, bool contract) { Kind = kind; Cards = Mathf.Max(0, cards); Contract = contract; }
+    public static LandingOutcomeTiming For(LandingOutcomeKind kind, int cards = 0, bool contract = false)
+        => new LandingOutcomeTiming(kind, kind == LandingOutcomeKind.Escaped ? cards : 0, kind == LandingOutcomeKind.Escaped && contract);
 
     /// <summary>Seconds between consecutive cash-outs: generous for small hauls, compressed so long hauls stay brisk.</summary>
     public float Step => Cards == 0 ? 0 : Mathf.Clamp(TallyBudget / Cards, MinStep, MaxStep);
     public float CardAt(int index) => PayoutAt + index * Step;
     public float PayoutEnd => PayoutAt + Cards * Step;
+    /// <summary>When the Black Market line stamps in, right after the haul total's punch.</summary>
+    public float ContractAt => PayoutEnd + PunchSeconds;
+    /// <summary>When the bonus has rolled into the total (its punch starts here).</summary>
+    public float ContractRollEnd => ContractAt + ContractStampSeconds + ContractRollSeconds;
     /// <summary>When the cashed-out cards leave the rig column.</summary>
-    public float ClearAt => PayoutEnd + PunchSeconds;
+    public float ClearAt => ContractAt + (Contract ? ContractSeconds : 0);
     public float Duration => Kind == LandingOutcomeKind.Landed ? LandedDuration : ClearAt + CardFadeSeconds + EndHold;
     /// <summary>When the outcome stamp lands: on the slam (Landed) or once the creature has sunk out of sight (Escaped).</summary>
     public float StampAt => Kind == LandingOutcomeKind.Landed ? LandAt : SinkEnd;
@@ -134,6 +143,26 @@ public readonly struct LandingOutcomeTiming
         return (int)Mathf.Clamp(running, 0, total);
     }
 
+    /// <summary>The whole payout shown: the haul tally, then (with a contract) the bonus rolling in after its stamp; exact at the end.</summary>
+    public int Payout(float age, int[] values, int haul, int bonus)
+    {
+        int shown = Payout(age, values, haul);
+        if (!Contract || bonus <= 0 || age < ContractAt + ContractStampSeconds) return shown;
+        float u = Mathf.Clamp01((age - ContractAt - ContractStampSeconds) / ContractRollSeconds);
+        return u >= 1 ? haul + bonus : TackleHaulCount.Value(haul, haul + bonus, u);
+    }
+
+    /// <summary>Opacity of the Black Market line under the payout: stamps in at ContractAt and stays.</summary>
+    public float ContractOpacity(float age) => !Contract ? 0 : Mathf.Clamp01((age - ContractAt) / ContractStampSeconds);
+
+    /// <summary>Scale of the Black Market seal as it stamps: oversized, then pressed down to exactly 1.</summary>
+    public float ContractStamp(float age)
+    {
+        float a = age - ContractAt;
+        if (!Contract || a < 0) return 1.6f;
+        return a >= ContractStampSeconds ? 1 : Mathf.Lerp(1.6f, 1, a / ContractStampSeconds);
+    }
+
     /// <summary>Index of the card currently cashing out, or -1 outside the tally.</summary>
     public int ActiveCard(float age) => Kind != LandingOutcomeKind.Escaped || Cards == 0 || age < PayoutAt || age >= PayoutEnd ? -1 : Mathf.Min(Cards - 1, Mathf.FloorToInt((age - PayoutAt) / Step));
 
@@ -153,10 +182,10 @@ public readonly struct LandingOutcomeTiming
         return (age >= CardAt(index) + Step * .6f ? .4f : 1) * clear;
     }
 
-    /// <summary>Scale punch of the payout number when the tally completes.</summary>
+    /// <summary>Scale punch of the payout number when the tally completes, and again when a Black Market bonus has rolled in.</summary>
     public float PayoutPunch(float age)
     {
-        float a = age - PayoutEnd;
+        float a = Contract && age >= ContractRollEnd ? age - ContractRollEnd : age - PayoutEnd;
         if (Kind != LandingOutcomeKind.Escaped || a < 0 || a > PunchSeconds) return 1;
         return 1 + .22f * Mathf.Exp(-a * 12) * Mathf.Cos(a * 18) * (1 - a / PunchSeconds);
     }

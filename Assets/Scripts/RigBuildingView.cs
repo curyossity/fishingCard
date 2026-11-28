@@ -10,6 +10,8 @@ using UnityEngine.InputSystem;
 /// <summary>Projects new-species placement and automatic upgrade receipts into the approved independent Build screen.</summary>
 public sealed class RigBuildingView : MonoBehaviour
 {
+    /// <summary>The signed Black Market contract's tab in the YOUR RIG cabinet.</summary>
+    [SerializeField] private BlackMarketTracker contractTracker;
     [SerializeField] private TMP_Text heading, haul, details, message, previewLabel, emptyRig;
     [SerializeField] private TMP_Text creatureName, tags, levelLabel, levelDelta, saleLabel, previewCaption, railHeading;
     [SerializeField] private UnityEngine.UI.Image portrait, ropeTemplate;
@@ -83,6 +85,7 @@ public sealed class RigBuildingView : MonoBehaviour
         bool visible = WouldShow(owner);
         gameObject.SetActive(visible);
         if (!visible) return;
+        if (contractTracker != null) contractTracker.Present(owner);
         long id = upgrade || placement ? owner.LastRigAcquisition.Occurrence : owner.BuildOccurrence;
         if (occurrence != id || revision != owner.Rig.Revision || upgrading != upgrade || placing != placement)
         {

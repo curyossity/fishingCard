@@ -108,6 +108,13 @@ public static class DeepwaterAudioSetup
         var player = ConfigurePlayer(root, 4); var data = new SerializedObject(host); Bind(data, "sound", player); data.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    /// <summary>Gives the Black Market screen a small voice pool for its signing stamp.</summary>
+    public static void ConfigureBlackMarket(GameObject root)
+    {
+        var host = root.GetComponent<TackleBlackMarketView>(); if (host == null) return;
+        var player = ConfigurePlayer(root, 2); var data = new SerializedObject(host); Bind(data, "sound", player); data.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     /// <summary>Gives the phase-transition shutter its own small voice pool (close and open overlap briefly).</summary>
     public static void ConfigureTransition(GameObject root)
     {

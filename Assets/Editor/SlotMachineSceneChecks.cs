@@ -34,7 +34,7 @@ public static class SlotMachineSceneChecks
         assert(!((UnityEngine.UI.Button)data.FindProperty("tagButtons").GetArrayElementAtIndex(4).objectReferenceValue).interactable,
             "A fifth tag remained selectable.");
         Capture(preparation.GetComponent<Canvas>(), "Preparation1080.png");
-        confirm.onClick.Invoke();
+        confirm.onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
         assert(controller.RunActive && !harbor.HubVisible && controller.SlotMachine.Active, "Confirmed preparation did not enter Discover.");
         assert(controller.ExpeditionSlotTags.Count == 4 && controller.SlotMachine.RespinsRemaining == 1, "Frozen loadout or single respin missing.");
         assert(!controller.Timing.Active && controller.CurrentEncounter == null && controller.CatchChain.Length == 0,

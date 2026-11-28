@@ -363,6 +363,7 @@ public sealed partial class FishingRunController : MonoBehaviour
         LastLandingStrike = null;
         runProgressionRuntime.InitializeTechniqueDeck(startingTechniqueDeck);
 
+        BeginBlackMarketExpedition();
         runActive = true;
         expeditionId = Guid.NewGuid().ToString("N");
         runEndCleanupPending = false;
@@ -2194,6 +2195,7 @@ public sealed partial class FishingRunController : MonoBehaviour
             UsesLandingChallenge ? 0 : startingLoad,
             UsesLandingChallenge ? 0 : evaluatedCapacity,
             !UsesLandingChallenge && endedByLineBreak);
+        SettleBlackMarket();
         runRewardRuntime.AwardGold(lastSurfaceResult);
         SavePersistentWallet();
         EndActiveRun();

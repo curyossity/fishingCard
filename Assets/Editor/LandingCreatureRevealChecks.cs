@@ -137,7 +137,7 @@ public static class LandingCreatureRevealChecks
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller;
         owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
         var prep = new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); yield return null;
+        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket(); yield return null;
         var squid = Card("Squid"); Check(squid.Rarity == CardRarity.Rare, "Fixture creature is no longer Rare.");
         typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature", Fixture).Invoke(null, new object[] { owner, squid });
         yield return AcceptWithoutSkipping(owner);

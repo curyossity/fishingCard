@@ -42,6 +42,11 @@ public static class LandingOutcomeSetup
         data.FindProperty("payout").objectReferenceValue = payout;
         data.FindProperty("payoutCaption").objectReferenceValue = payout.transform.Find("Caption").GetComponent<TMP_Text>();
         data.FindProperty("payoutValue").objectReferenceValue = payout.transform.Find("Value").GetComponent<TMP_Text>();
+        // The settled Black Market bonus stamps in under the payout: the buyer's wax seal and "BLACK MARKET +N%" with the contract.
+        var line = ContractLine((RectTransform)payout.transform);
+        data.FindProperty("contractLine").objectReferenceValue = line;
+        data.FindProperty("contractSeal").objectReferenceValue = line.transform.Find("Seal");
+        data.FindProperty("contractLabel").objectReferenceValue = line.transform.Find("Label").GetComponent<TMP_Text>();
         data.FindProperty("banner").objectReferenceValue = LandingCreatureRevealSetup.Banner(root, rush, BannerName);
         // Assistance readouts sit in the recess behind the creature card; an escaped creature must not uncover them.
         var stage = (RectTransform)source.FindProperty("stage").objectReferenceValue;
@@ -71,6 +76,26 @@ public static class LandingOutcomeSetup
         var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/PressStart2P.asset");
         Label(rect, "Caption", font, "HAUL PAID", 22, new Color32(233, 220, 177, 255), new Vector2(0, 44), new Vector2(360, 34));
         Label(rect, "Value", font, "0", 64, new Color32(255, 214, 102, 255), new Vector2(0, -22), new Vector2(380, 82));
+        return group;
+    }
+
+    /// <summary>The Black Market line under the HAUL PAID value: hidden until a settled bonus stamps in.</summary>
+    private static CanvasGroup ContractLine(RectTransform payout)
+    {
+        var line = payout.Find("Black Market") as RectTransform;
+        if (line == null) line = (RectTransform)new GameObject("Black Market", typeof(RectTransform), typeof(CanvasGroup)).transform;
+        line.SetParent(payout, false);
+        line.anchorMin = line.anchorMax = line.pivot = new Vector2(.5f, .5f); line.anchoredPosition = new Vector2(0, -92); line.sizeDelta = new Vector2(400, 52);
+        line.localScale = Vector3.one; line.localRotation = Quaternion.identity;
+        var group = line.GetComponent<CanvasGroup>(); group.alpha = 0; group.blocksRaycasts = false; group.interactable = false;
+        if (AssetDatabase.LoadAssetAtPath<Sprite>(TackleBlackMarketSetup.ArtRoot + "wax-seal.png") == null) TackleBlackMarketSetup.ImportArt();
+        var seal = line.Find("Seal")?.GetComponent<UnityEngine.UI.Image>();
+        if (seal == null) seal = new GameObject("Seal", typeof(RectTransform), typeof(UnityEngine.UI.Image)).GetComponent<UnityEngine.UI.Image>();
+        seal.rectTransform.SetParent(line, false); seal.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(TackleBlackMarketSetup.ArtRoot + "wax-seal.png"); seal.raycastTarget = false;
+        seal.rectTransform.anchorMin = seal.rectTransform.anchorMax = seal.rectTransform.pivot = new Vector2(.5f, .5f);
+        seal.rectTransform.sizeDelta = new Vector2(48, 48); seal.rectTransform.anchoredPosition = new Vector2(-168, 0); seal.rectTransform.localScale = Vector3.one;
+        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/PressStart2P.asset");
+        Label(line, "Label", font, "BLACK MARKET", 13, new Color32(150, 226, 196, 255), new Vector2(28, 0), new Vector2(330, 48));
         return group;
     }
 

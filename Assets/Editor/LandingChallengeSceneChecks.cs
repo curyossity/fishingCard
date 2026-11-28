@@ -32,7 +32,7 @@ public static class LandingChallengeSceneChecks
         Check(controller.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }), "Could not prepare tags.");
         harbor.TryStartNewRun();
         var prep = new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke();
+        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
         var chain = (CatchChainRuntime)typeof(FishingRunController).GetField("catchChainRuntime", Private).GetValue(controller);
         var resolver = new EffectResolver();
         var catchSource = Fixture("Landing test Catch", 17, false);
@@ -104,18 +104,19 @@ public static class LandingChallengeSceneChecks
             else
             {
                 Check(!controller.RunActive && controller.LandingFailureVisible && controller.LastHaulValue == expectedHaul, "Failure lost accumulated Catch value.");
-                Check(controller.LastGoldAwarded == expectedHaul && controller.TotalGold == initialGold + expectedHaul, "Full haul was not paid exactly once.");
+                Check(controller.LastGoldAwarded == expectedHaul + controller.LastBlackMarketSettlement.Bonus && controller.TotalGold == initialGold + expectedHaul + controller.LastBlackMarketSettlement.Bonus, "Full haul (plus any Black Market bonus) was not paid exactly once.");
                 Check(controller.CatchChain.Length == 0 && controller.LastHaul.Length == 2 && !controller.LastRunEndedByLineBreak, "Failure retained live attachments or used line-break loss.");
                 Check(completions == 1 && landed == 0 && controller.LastHaul[1].HaulValueContribution == 0, "Failed creature acquired or Bait paid sale value.");
-                Check(!controller.TryStrikeLanding(occurrence, model.Revision) && controller.TotalGold == initialGold + expectedHaul, "Duplicate terminal command awarded again.");
+                Check(!controller.TryStrikeLanding(occurrence, model.Revision) && controller.TotalGold == initialGold + expectedHaul + controller.LastBlackMarketSettlement.Bonus, "Duplicate terminal command awarded again.");
                 controller.CompleteLandingFeedback(); controller.CompleteLandingOutcome(); // Escape beat covered by LandingOutcomeChecks.
                 Capture(view, "Landing-Failed.png");
                 ((UnityEngine.UI.Button)viewData.FindProperty("returnToHarbor").objectReferenceValue).onClick.Invoke();
                 Check(harbor.HubVisible && !view.gameObject.activeInHierarchy, "Failure could not return to Harbor.");
+                int paidBonus = controller.LastBlackMarketSettlement.Bonus; // A new expedition clears the settlement.
                 harbor.TryStartNewRun();
-                ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke();
+                ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
                 Check(controller.RunActive && controller.CatchChain.Length == 0 && controller.Landing.Points == 0
-                    && controller.TotalGold == initialGold + expectedHaul, "New expedition retained creatures/points or erased permanent value.");
+                    && controller.TotalGold == initialGold + expectedHaul + paidBonus, "New expedition retained creatures/points or erased permanent value.");
             }
             Result = "Passed " + checks + (succeed ? " live success checks" : " live failure/restart checks");
             Debug.Log(Result);

@@ -23,7 +23,8 @@ public sealed partial class FishingRunController
     /// <summary>Which beat closes the current challenge; meaningful only once it has ended.</summary>
     public LandingOutcomeKind LandingOutcome => landing.State == LandingChallengeState.Succeeded ? LandingOutcomeKind.Landed : LandingOutcomeKind.Escaped;
     /// <summary>Schedule of the current outcome beat: the escape tally covers every creature in the paid haul.</summary>
-    public LandingOutcomeTiming LandingOutcomeTiming => LandingOutcomeTiming.For(LandingOutcome, lastSurfaceResult.EndedByLandingFailure ? lastSurfaceResult.Haul.Length : 0);
+    public LandingOutcomeTiming LandingOutcomeTiming => LandingOutcomeTiming.For(LandingOutcome, lastSurfaceResult.EndedByLandingFailure ? lastSurfaceResult.Haul.Length : 0,
+        lastSurfaceResult.EndedByLandingFailure && lastSurfaceResult.BlackMarketBonus > 0);
     /// <summary>True while the encounter creature's entrance plays; motion is held and strikes are rejected.</summary>
     public bool LandingRevealPending { get; private set; }
     /// <summary>Real-time start shared by the gate deadline and the reveal presentation, so both end together.</summary>
@@ -223,6 +224,7 @@ public sealed partial class FishingRunController
     {
         if (!runActive || lastSurfaceResult.EndedByLandingFailure) return;
         lastSurfaceResult.RecordLandingFailure(rig.CreateHaulSnapshot(), currentDepth);
+        SettleBlackMarket();
         runRewardRuntime.AwardGold(lastSurfaceResult);
         SavePersistentWallet();
         EndActiveRun();

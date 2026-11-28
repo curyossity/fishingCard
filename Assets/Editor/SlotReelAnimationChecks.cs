@@ -29,7 +29,7 @@ public static class SlotReelAnimationChecks
         Check(controller.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }), "Could not prepare four tags.");
         harbor.TryStartNewRun();
         var preparation = new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)preparation.FindProperty("confirm").objectReferenceValue).onClick.Invoke();
+        ((UnityEngine.UI.Button)preparation.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
         var view = UnityEngine.Object.FindAnyObjectByType<SlotMachineView>();
         var reels = view.GetComponentsInChildren<TackleReelAnimator>();
         Check(reels.Length == 3 && view.IsAnimating && reels.All(r => r.IsSpinning), "Initial spin did not animate all wheels.");

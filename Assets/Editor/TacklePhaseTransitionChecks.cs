@@ -64,7 +64,7 @@ public static class TacklePhaseTransitionChecks
         Check(transition != null && transition.isActiveAndEnabled, "Phase transition is not installed in the scene.");
         var overlay = transition.GetComponent<Canvas>();
         owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
-        ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke();
+        ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
         yield return null;
         Check(!transition.IsPlaying, "Harbor-to-Discover entry played a machine transition.");
 

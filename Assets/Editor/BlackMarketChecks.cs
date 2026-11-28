@@ -1,0 +1,342 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Validates the Black Market: unique-species counting, tiers, the rounded-up bonus, eligibility and seeded offers (rules);
+/// the contract pool, screen, phase tabs and scene bindings (assets); and a real expedition in a fresh comparison Play session
+/// (persistence disabled) from Prepare the Reels through signing, the rig tab, a failed Landing and the paid bonus (live).
+/// Also provides the helper other live checks use to set sail through the Black Market.
+/// </summary>
+public static class BlackMarketChecks
+{
+    public const string Output = "Docs/Validation/BlackMarket/";
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic, Hidden = BindingFlags.Static | BindingFlags.NonPublic;
+    public static string Result { get; private set; } = "Not run";
+    private static int checks;
+
+    /// <summary>
+    /// For live checks that start an expedition by confirming Prepare the Reels: when the Black Market opened, signs its first
+    /// offer and sets sail, exactly as a player would. Does nothing when no Black Market is shown.
+    /// </summary>
+    public static void SetSailThroughMarket()
+    {
+        var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();
+        var market = harbor != null ? harbor.BlackMarket : null;
+        if (market == null || !market.IsOpen) return;
+        market.Sign(0);
+        market.Confirm.onClick.Invoke();
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- rules
+    /// <summary>Pure rules: counting, tiers, rounding, eligibility, offers, payout, outcome schedule and tab text.</summary>
+    [MenuItem("Fishing Cards/Validation/Black Market (Rules)")]
+    public static int ValidateRules()
+    {
+        checks = 0;
+        CardDefinition sardine = Card("Sardine"), mackerel = Card("Mackerel"), minnow = Card("Glass Minnow"), cod = Card("Cod"), bass = Card("Sea Bass");
+        CardDefinition garfish = Card("Garfish"), mussel = Card("Mussel"), barnacle = Card("Acorn Barnacle"), flounder = Card("Flounder");
+        var predators = Make("p", BlackMarketRequirement.SpeciesWithTag, new[] { "Predator" }, 2, 30, 3, 70);
+        var distinct = Make("d", BlackMarketRequirement.DistinctTags, new string[0], 0, 0, 4, 60);
+        var pair = Make("e", BlackMarketRequirement.EachTag, new[] { "Anchored", "Elusive" }, 0, 0, 2, 50);
+        try
+        {
+            // Unique species: duplicates of one species (several copies or the same definition twice) count once.
+            Check(BlackMarketRuntime.Count(predators, new[] { cod, cod, bass }) == 2 && BlackMarketRuntime.Count(predators, new[] { cod, sardine }) == 1,
+                "Predator species are not counted once each.");
+            Check(BlackMarketRuntime.Count(distinct, new[] { sardine, mackerel, cod, mussel }) == 3 && BlackMarketRuntime.Count(distinct, new[] { sardine, cod, mussel, barnacle }) == 4,
+                "Distinct tags are miscounted.");
+            Check(BlackMarketRuntime.Count(pair, new[] { barnacle }) == 1 && BlackMarketRuntime.Count(pair, new[] { barnacle, flounder, flounder }) == 2, "A tag combination is miscounted.");
+            // Tiers: none below partial, partial, full at or above full; not cumulative.
+            Check(BlackMarketRuntime.TierFor(predators, 1) == BlackMarketTier.None && BlackMarketRuntime.TierFor(predators, 2) == BlackMarketTier.Partial
+                && BlackMarketRuntime.TierFor(predators, 5) == BlackMarketTier.Full && BlackMarketRuntime.BonusPercent(predators, BlackMarketTier.Full) == 70,
+                "Tiers or percentages are wrong (or cumulative).");
+            Check(BlackMarketRuntime.TierFor(distinct, 3) == BlackMarketTier.None, "A contract without a partial threshold paid a partial reward.");
+            // Rounded up, never negative, saturating.
+            Check(BlackMarketRuntime.Bonus(200, 70) == 140 && BlackMarketRuntime.Bonus(101, 30) == 31 && BlackMarketRuntime.Bonus(1, 1) == 1 && BlackMarketRuntime.Bonus(0, 70) == 0
+                && BlackMarketRuntime.Bonus(57, 0) == 0 && BlackMarketRuntime.Bonus(int.MaxValue, 100) == int.MaxValue, "The bonus is not rounded up (or overflows).");
+            var settled = BlackMarketRuntime.Settle(predators, new[] { cod, bass, garfish, sardine }, 101);
+            Check(settled.Progress.Tier == BlackMarketTier.Full && settled.Bonus == 71 && settled.Total == 172, "Settlement does not apply the reached tier to the normal haul.");
+            // Eligibility against available species, and offers.
+            var schoolingFour = Make("s4", BlackMarketRequirement.SpeciesWithTag, new[] { "Schooling" }, 2, 20, 4, 50);
+            Check(!BlackMarketRuntime.IsEligible(schoolingFour, new[] { sardine, mackerel, minnow }) && BlackMarketRuntime.IsEligible(predators, new[] { cod, bass, garfish }),
+                "Eligibility ignores what the player can find.");
+            Check(Make("bad", BlackMarketRequirement.SpeciesWithTag, new[] { "Predator" }, 3, 70, 3, 70).Validate() != null
+                && Make("bad2", BlackMarketRequirement.SpeciesWithTag, new[] { "Small" }, 0, 0, 2, 40).Validate() != null
+                && Make("bad3", BlackMarketRequirement.EachTag, new[] { "Anchored", "Elusive" }, 0, 0, 1, 40).Validate() != null && predators.Validate() == null,
+                "Authoring validation accepts broken contracts or rejects a good one.");
+            var pool = ScriptableObject.CreateInstance<BlackMarketContractPool>();
+            pool.Author(new[] { predators, distinct, pair, schoolingFour }, 3);
+            var available = new[] { sardine, mackerel, minnow, cod, bass, garfish, mussel, barnacle, flounder };
+            var offers = BlackMarketRuntime.Offer(pool, available, new System.Random(5));
+            var again = BlackMarketRuntime.Offer(pool, available, new System.Random(5));
+            Check(offers.Length == 3 && offers.Distinct().Count() == 3 && !offers.Contains(schoolingFour) && offers.SequenceEqual(again),
+                "Offers are not three distinct eligible contracts, or not reproducible for a seed.");
+            UnityEngine.Object.DestroyImmediate(pool);
+            // The payout carries the bonus; the normal haul is unchanged.
+            var result = new FishingRunResult(); var haul = new[] { new CardInstance(1, cod), new CardInstance(2, bass) };
+            result.RecordLandingFailure(haul, 0); int normal = result.HaulValue;
+            result.RecordBlackMarket(BlackMarketRuntime.Settle(predators, new[] { cod, bass }, normal));
+            var rewards = new RunRewardRuntime(); int gold = rewards.AwardGold(result);
+            Check(result.HaulValue == normal && result.BlackMarketBonus == BlackMarketRuntime.Bonus(normal, 30) && result.Payout == normal + result.BlackMarketBonus && gold == result.Payout
+                && result.BlackMarketContract == predators.DisplayName && result.BlackMarketPercent == 30, "The payout does not add the rounded-up bonus to the normal haul.");
+            // The Escaped beat adds a contract step after the haul tally and ends on haul + bonus.
+            var plain = LandingOutcomeTiming.For(LandingOutcomeKind.Escaped, 3); var withBonus = LandingOutcomeTiming.For(LandingOutcomeKind.Escaped, 3, true);
+            int[] values = { 10, 20, 30 };
+            Check(Mathf.Approximately(withBonus.Duration - plain.Duration, LandingOutcomeTiming.ContractSeconds) && !LandingOutcomeTiming.For(LandingOutcomeKind.Landed, 3, true).Contract,
+                "The contract step does not extend only the Escaped beat.");
+            Check(withBonus.Payout(withBonus.ContractAt - .01f, values, 60, 42) == 60 && withBonus.Payout(withBonus.ContractRollEnd + .01f, values, 60, 42) == 102
+                && withBonus.ContractOpacity(withBonus.ContractAt - .01f) == 0 && withBonus.ContractOpacity(withBonus.ContractRollEnd) == 1 && withBonus.ContractStamp(withBonus.ContractAt + 1) == 1,
+                "The bonus does not stamp in after the haul and roll into the total.");
+            Check(BlackMarketTracker.NoteFor(BlackMarketRuntime.Evaluate(predators, new[] { cod, bass })) == "+30%"
+                && BlackMarketTracker.NoteFor(BlackMarketRuntime.Evaluate(predators, new[] { cod })) == "1/3"
+                && BlackMarketTracker.ProgressFor(BlackMarketRuntime.Evaluate(predators, new[] { cod, bass, garfish })) == "3 / 3  \u00b7  FULL +70%",
+                "The ear's count or the contract's progress line is wrong.");
+            Check(BlackMarketTracker.Ease(0) == 0 && BlackMarketTracker.Ease(1) == 1 && BlackMarketTracker.Ease(.5f) > .5f, "The slide does not ease out.");
+            Check(TackleBlackMarketView.Need(predators, 2) == "2 Predator species" && TackleBlackMarketView.Need(distinct, 4) == "4 different tags"
+                && TackleBlackMarketView.Need(pair, 2) == "Anchored + Elusive", "Contract requirements are not phrased by unique species.");
+        }
+        finally { foreach (var c in new[] { predators, distinct, pair }) UnityEngine.Object.DestroyImmediate(c); }
+        return checks;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- assets
+    /// <summary>The pool content, the screen prefab, the tab on every phase prefab and (in the comparison scene) the bindings.</summary>
+    [MenuItem("Fishing Cards/Validation/Black Market (Assets)")]
+    public static int ValidateAssets()
+    {
+        checks = 0;
+        var pool = AssetDatabase.LoadAssetAtPath<BlackMarketContractPool>(TackleBlackMarketSetup.PoolPath);
+        Check(pool != null && pool.OfferCount == 3 && pool.Contracts.Length >= 3 && pool.Contracts.All(c => c != null && c.Validate() == null && c.Emblem != null),
+            "The contract pool is missing, invalid, or offers other than three.");
+        var available = AvailableShallows();
+        Check(pool.Contracts.All(c => BlackMarketRuntime.IsEligible(c, available)), "A pooled contract cannot be completed with the creatures in Shallows.");
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TackleBlackMarketSetup.PrefabPath);
+        var view = new SerializedObject(prefab.GetComponent<TackleBlackMarketView>());
+        var cards = view.FindProperty("cards");
+        Check(cards.arraySize == 3 && Enumerable.Range(0, 3).All(i => new[] { "button", "lift", "dim", "stamp", "glow", "focus", "partialRow", "noPartial", "name", "buyer", "wanted",
+            "counting", "emblem", "partialNeed", "partialReward", "fullNeed", "fullReward" }.All(f => cards.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue != null)),
+            "A contract card is missing a binding.");
+        Check(new[] { "confirm", "back", "status", "statusDetail", "sound" }.All(f => view.FindProperty(f).objectReferenceValue != null), "The screen's controls are unbound.");
+        foreach (string path in Directory.GetFiles(TackleBlackMarketSetup.ArtRoot, "*.png"))
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path.Replace('\\', '/'));
+            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("back-room.png");
+            Check(importer.filterMode == (soft ? FilterMode.Bilinear : FilterMode.Point) && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed,
+                "Black Market art is filtered or compressed: " + path);
+        }
+        foreach (string path in new[] { LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath, TackleDiscoverArtSetup.PrefabPath })
+        {
+            var root = AssetDatabase.LoadAssetAtPath<GameObject>(path); var stage = root.transform.Find("1920x1080 Stage");
+            var tracker = stage.Find(TackleBlackMarketSetup.TrackerName)?.GetComponent<BlackMarketTracker>();
+            var data = tracker != null ? new SerializedObject(tracker) : null;
+            var ear = data != null ? (UnityEngine.UI.Button)data.FindProperty("ear").objectReferenceValue : null;
+            var card = data != null ? (RectTransform)data.FindProperty("cardRect").objectReferenceValue : null;
+            var host = (MonoBehaviour)root.GetComponentInChildren<SlotMachineView>(true) ?? (MonoBehaviour)root.GetComponentInChildren<LandingChallengeView>(true) ?? root.GetComponentInChildren<RigBuildingView>(true);
+            var earRect = ear != null ? (RectTransform)ear.transform : null;
+            Check(tracker != null && tracker.transform.GetSiblingIndex() == stage.childCount - 1 && stage.Find("Contract Tracker") == null && ear != null && !ear.gameObject.activeSelf
+                && card != null && !card.gameObject.activeSelf && Mathf.Approximately(card.pivot.x, .5f)
+                && new[] { "earCount", "card", "cardGroup", "title", "buyer", "wanted", "counting", "partialNeed", "partialReward", "fullNeed", "fullReward", "progress", "emblem",
+                    "partialRow", "noPartial", "partialMark", "fullMark" }.All(f => data.FindProperty(f).objectReferenceValue != null)
+                && new SerializedObject(host).FindProperty("contractTracker").objectReferenceValue == tracker, "The contract bookmark is missing, unbound or showing at rest on " + path);
+            var earArt = earRect.Find("Visual").GetComponent<UnityEngine.UI.Image>();
+            Check(AssetDatabase.GetAssetPath(earArt.sprite) == TackleBlackMarketSetup.ArtRoot + "contract-bookmark.png" && earRect.Find("Visual/Seal") != null
+                && Mathf.Approximately(earRect.anchoredPosition.x + earRect.sizeDelta.x, 1920) && card.anchoredPosition.x + card.sizeDelta.x * .5f < earRect.anchoredPosition.x,
+                "The bookmark ear is not on the right screen edge with its seal, or its contract would cover it, on " + path);
+        }
+        var outcomeData = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(LandingChallengeSetup.PrefabPath).GetComponent<LandingOutcome>());
+        var line = (CanvasGroup)outcomeData.FindProperty("contractLine").objectReferenceValue;
+        Check(line != null && line.alpha == 0 && outcomeData.FindProperty("contractSeal").objectReferenceValue != null && outcomeData.FindProperty("contractLabel").objectReferenceValue != null
+            && line.transform.parent == ((CanvasGroup)outcomeData.FindProperty("payout").objectReferenceValue).transform, "The HAUL PAID readout has no hidden Black Market line.");
+        var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(FindObjectsInactive.Include);
+        if (harbor != null)
+        {
+            Check(harbor.BlackMarket != null && !harbor.BlackMarket.gameObject.activeSelf && harbor.Controller.BlackMarketPool == pool
+                && new SerializedObject(harbor.BlackMarket).FindProperty("blockedHarborContent").objectReferenceValue != null, "The comparison scene's Black Market is not bound.");
+        }
+        return checks;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- live
+    /// <summary>Runs in a fresh comparison Play session.</summary>
+    [MenuItem("Fishing Cards/Validation/Black Market (Live)")]
+    public static void Begin()
+    {
+        if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
+        Result = "Running"; checks = 0; var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
+        Directory.CreateDirectory(Output); File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":false,\"running\":true}");
+        owner.SetDebugSaveResetPending(true); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
+    }
+
+    private static IEnumerator Run()
+    {
+        var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller; var market = harbor.BlackMarket;
+        var prep = new SerializedObject(harbor.SlotPreparation); var confirmReels = (UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue;
+        owner.TryPrepareSlotTags(new[] { "Schooling", "Predator", "Anchored", "Elusive" });
+        Check(!harbor.TryStartNewRun() && harbor.SlotPreparation.gameObject.activeSelf, "Set Sail did not open Prepare the Reels.");
+        confirmReels.onClick.Invoke(); yield return null;
+        Check(market.IsOpen && !harbor.SlotPreparation.gameObject.activeSelf && !owner.RunActive, "Confirming the reels did not open the Black Market.");
+        var offers = owner.BlackMarketOffers.ToArray(); long revision = owner.BlackMarketOfferRevision;
+        Check(offers.Length == 3 && offers.Distinct().Count() == 3 && offers.All(c => BlackMarketRuntime.IsEligible(c, owner.BlackMarketAvailableSpecies())),
+            "The Black Market did not offer three distinct achievable contracts.");
+        Check(!market.Confirm.interactable && owner.SignedContract == null, "Set Sail is available before a contract is signed.");
+        market.Confirm.onClick.Invoke(); Check(!owner.RunActive, "An expedition started without a signed contract.");
+        yield return new WaitForEndOfFrame(); Capture("Offers");
+        // Back returns to the reels; confirming again draws fresh offers.
+        ((UnityEngine.UI.Button)new SerializedObject(market).FindProperty("back").objectReferenceValue).onClick.Invoke(); yield return null;
+        Check(!market.IsOpen && harbor.SlotPreparation.gameObject.activeSelf && !owner.RunActive, "Back did not return to Prepare the Reels.");
+        confirmReels.onClick.Invoke(); yield return null;
+        Check(market.IsOpen && owner.BlackMarketOfferRevision != revision, "Reopening the Black Market did not draw fresh offers.");
+        Check(!owner.TrySignBlackMarketContract(revision, 0), "A stale offer could be signed.");
+        market.Sign(1);
+        var signed = owner.SignedContract; var cardData = new SerializedObject(market).FindProperty("cards");
+        GameObject State(int i, string f) => (GameObject)cardData.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue;
+        Check(signed == owner.BlackMarketOffers[1] && market.Confirm.interactable && State(1, "stamp").activeSelf && State(1, "glow").activeSelf && !State(1, "dim").activeSelf
+            && State(0, "dim").activeSelf && State(2, "dim").activeSelf, "Signing did not stamp the chosen contract and pass over the others.");
+        yield return new WaitForEndOfFrame(); Capture("Signed");
+        market.Confirm.onClick.Invoke(); yield return null;
+        Check(owner.RunActive && !market.IsOpen && owner.ActiveContract == signed && owner.BlackMarketOffers.Count == 0, "Set Sail did not start the expedition with the signed contract.");
+        // Seed the rig with species that fully satisfy the contract (the rig is the only thing it is judged on).
+        var species = Satisfying(signed, owner.BlackMarketAvailableSpecies());
+        foreach (var card in species) Check(owner.Rig.TryAcquire(owner.Rig.Revision, card, owner.Rig.Members.Length, out _, out _), "Could not seed the rig fixture.");
+        // A duplicate copy upgrades its species in place; unique-species counting must not count it again.
+        Check(owner.Rig.TryAcquire(owner.Rig.Revision, species[0], owner.Rig.Members.Length, out bool upgraded, out _) && upgraded && owner.Rig.Members.Length == species.Length,
+            "A duplicate did not upgrade its species in place."); 
+        typeof(FishingRunController).GetMethod("RefreshViews", Private).Invoke(owner, null); yield return null;
+        var progress = owner.ActiveContractProgress;
+        Check(progress.Tier == BlackMarketTier.Full && progress.Count == signed.FullThreshold, "Duplicate copies or the seeded species did not reach the full threshold by unique species.");
+        var tracker = UnityEngine.Object.FindObjectsByType<BlackMarketTracker>(FindObjectsSortMode.None).FirstOrDefault(t => t.isActiveAndEnabled);
+        Check(tracker != null && tracker.Showing && !tracker.IsOpen && tracker.Note == "+" + signed.FullBonusPercent + "%",
+            "The bookmark ear does not show the contract's secured share.");
+        yield return new WaitForEndOfFrame(); Capture("Bookmark");
+        // Pressing the ear slides the contract out of it: mid-way it is still small, tilted and on its way; then it rests open.
+        var cardRect = (RectTransform)new SerializedObject(tracker).FindProperty("cardRect").objectReferenceValue;
+        Vector2 rest = cardRect.anchoredPosition;
+        tracker.Ear.onClick.Invoke(); yield return null;
+        Check(tracker.IsOpen && tracker.Openness > 0 && cardRect.gameObject.activeSelf, "Pressing the ear did not start sliding the contract out.");
+        tracker.HoldAt(.35f);
+        Check(cardRect.localScale.x < .99f && cardRect.localScale.x > .14f && Mathf.Abs(Mathf.DeltaAngle(0, cardRect.localEulerAngles.z)) > .5f
+            && cardRect.anchoredPosition.x > rest.x && cardRect.anchoredPosition.y > rest.y, "Mid-slide, the contract is not on its way out of the ear (smaller, tilted, nearer the ear).");
+        yield return new WaitForEndOfFrame(); Capture("Bookmark-Sliding");
+        tracker.Release();
+        double settled = Time.realtimeSinceStartupAsDouble + .5;
+        while (Time.realtimeSinceStartupAsDouble < settled) yield return null;
+        var group = (CanvasGroup)new SerializedObject(tracker).FindProperty("cardGroup").objectReferenceValue;
+        Check(tracker.Openness == 1 && cardRect.anchoredPosition == rest && cardRect.localScale == Vector3.one && cardRect.localRotation == Quaternion.identity && group.alpha > .99f && group.blocksRaycasts,
+            "The open contract did not come to rest in place.");
+        var progressText = (TMPro.TMP_Text)new SerializedObject(tracker).FindProperty("progress").objectReferenceValue;
+        Check(progressText.text == BlackMarketTracker.ProgressFor(progress), "The open contract does not show its progress.");
+        yield return new WaitForEndOfFrame(); Capture("Bookmark-Open");
+        ((UnityEngine.UI.Button)new SerializedObject(tracker).FindProperty("card").objectReferenceValue).onClick.Invoke();
+        settled = Time.realtimeSinceStartupAsDouble + .5;
+        while (Time.realtimeSinceStartupAsDouble < settled) yield return null;
+        Check(!tracker.IsOpen && !cardRect.gameObject.activeSelf && cardRect.anchoredPosition == rest, "Pressing the contract did not tuck it back into the ear.");
+        // End the expedition with a failed Landing: the contract is settled on the rig as it stands and paid with the haul.
+        typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature", Hidden).Invoke(null, new object[] { owner, Card("Cod") });
+        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Accept", Hidden).Invoke(null, new object[] { owner });
+        owner.CompleteLandingReveal(); TacklePhaseTransitionChecks.Settle(); yield return null; yield return null;
+        int goldBefore = owner.TotalGold;
+        yield return Fail(owner);
+        double wait = Time.realtimeSinceStartupAsDouble + 5;
+        var outcome = UnityEngine.Object.FindAnyObjectByType<TackleLandingPresentation>().Outcome;
+        while (!outcome.IsPlaying && Time.realtimeSinceStartupAsDouble < wait) yield return null;
+        var settlement = owner.LastBlackMarketSettlement;
+        Check(!owner.RunActive && settlement.Contract == signed && settlement.Progress.Tier == BlackMarketTier.Full
+            && settlement.Bonus == BlackMarketRuntime.Bonus(owner.LastHaulValue, signed.FullBonusPercent) && owner.LastPayout == owner.LastHaulValue + settlement.Bonus
+            && owner.LastGoldAwarded == owner.LastPayout && owner.TotalGold == goldBefore + owner.LastPayout, "The failed expedition did not pay the contract's rounded-up bonus with the haul.");
+        Check(owner.ActiveContract == null && !tracker.Showing, "The bookmark outlived the expedition.");
+        Check(owner.LandingOutcomePending && owner.LandingOutcomeTiming.Contract && outcome.IsPlaying, "The Escaped beat has no Black Market step.");
+        owner.HoldLandingOutcomeForReview();
+        TacklePhaseTransitionChecks.Settle();
+        outcome.Seek(owner.LandingOutcomeTiming.ContractRollEnd + LandingOutcomeTiming.PunchSeconds);
+        yield return null; yield return new WaitForEndOfFrame();
+        var outcomeFields = new SerializedObject(outcome);
+        var contractLine = (CanvasGroup)outcomeFields.FindProperty("contractLine").objectReferenceValue;
+        var contractLabel = (TMPro.TMP_Text)outcomeFields.FindProperty("contractLabel").objectReferenceValue;
+        Check(outcome.DisplayedPayout == owner.LastPayout && contractLine.alpha > .99f && contractLabel.text.Contains("+" + settlement.Progress.BonusPercent + "%")
+            && contractLabel.text.Contains(signed.DisplayName), "The HAUL PAID readout did not end on the haul plus the bonus under a visible Black Market line.");
+        Capture("Payout");
+        outcome.Release(); owner.CompleteLandingOutcome(); yield return null;
+        Result = "Passed " + checks + " live Black Market checks";
+        File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":true,\"assertions\":" + checks + "}");
+        Debug.Log(Result);
+    }
+
+    /// <summary>Misses until the Landing fails, then waits for its score feedback so the Escaped beat begins.</summary>
+    private static IEnumerator Fail(FishingRunController owner)
+    {
+        var model = owner.Landing; double until = Time.realtimeSinceStartupAsDouble + 60;
+        while (model.State == LandingChallengeState.Active && Time.realtimeSinceStartupAsDouble < until)
+        {
+            if (!owner.LandingFeedbackPending) model.AdvanceTo(Time.realtimeSinceStartupAsDouble);
+            if (!owner.LandingFeedbackPending && model.CanStrike && LandingChallengeRuntime.Grade(model.FishPosition, model.FishWidth, model.ZonePosition, model.ZoneWidth, model.CriticalWidth) == LandingAccuracy.Miss)
+                owner.TryStrikeLanding(model.Occurrence, model.Revision);
+            else if (owner.LandingFeedbackPending) owner.CompleteLandingFeedback();
+            yield return null;
+        }
+        while (owner.LandingFeedbackPending && Time.realtimeSinceStartupAsDouble < until) { owner.CompleteLandingFeedback(); yield return null; }
+        Check(model.State == LandingChallengeState.Failed, "The Landing fixture did not fail.");
+    }
+
+    /// <summary>Species from the available pool that fully satisfy a contract, counting unique species.</summary>
+    private static CardDefinition[] Satisfying(BlackMarketContractDefinition contract, CardDefinition[] available)
+    {
+        switch (contract.Requirement)
+        {
+            case BlackMarketRequirement.SpeciesWithTag: return available.Where(c => SlotCreatureSelector.HasTag(c, contract.Tags[0])).Take(contract.FullThreshold).ToArray();
+            case BlackMarketRequirement.DistinctTags:
+                return CreatureTagVocabulary.All.Select(t => available.FirstOrDefault(c => SlotCreatureSelector.HasTag(c, t))).Where(c => c != null).Take(contract.FullThreshold).ToArray();
+            default: return contract.Tags.Select(t => available.First(c => SlotCreatureSelector.HasTag(c, t))).ToArray();
+        }
+    }
+
+    private static CardDefinition[] AvailableShallows()
+    {
+        var biome = AssetDatabase.FindAssets("t:BiomeDefinition").Select(id => AssetDatabase.LoadAssetAtPath<BiomeDefinition>(AssetDatabase.GUIDToAssetPath(id)))
+            .First(b => b.BiomeId == "Coastal");
+        return SlotCreatureSelector.EligiblePool(biome.GetStandardCreaturePool(), biome.BiomeId, null);
+    }
+
+    private static BlackMarketContractDefinition Make(string id, BlackMarketRequirement kind, string[] tags, int partial, int partialPercent, int full, int fullPercent)
+    {
+        var c = ScriptableObject.CreateInstance<BlackMarketContractDefinition>();
+        c.Author(id, "Contract " + id, "Buyer", "Wanted", null, kind, tags, partial, partialPercent, full, fullPercent);
+        return c;
+    }
+
+    private static CardDefinition Card(string name) => AssetDatabase.FindAssets("t:CardDefinition").Select(id => AssetDatabase.LoadAssetAtPath<CardDefinition>(AssetDatabase.GUIDToAssetPath(id)))
+        .First(c => c.DisplayName == name);
+
+    private static void Capture(string name)
+    {
+        var shot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Output + name + ".png", shot.EncodeToPNG()); UnityEngine.Object.Destroy(shot);
+    }
+
+    private static IEnumerator Guarded(IEnumerator body)
+    {
+        var stack = new Stack<IEnumerator>(); stack.Push(body);
+        while (stack.Count > 0)
+        {
+            object current;
+            try
+            {
+                if (!stack.Peek().MoveNext()) { stack.Pop(); continue; }
+                current = stack.Peek().Current;
+            }
+            catch (Exception error)
+            {
+                var inner = error is TargetInvocationException && error.InnerException != null ? error.InnerException : error;
+                Result = "FAILED: " + inner.Message; File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":false}");
+                Debug.LogError("Black Market check failed: " + inner); yield break;
+            }
+            if (current is IEnumerator nested) stack.Push(nested); else yield return current;
+        }
+    }
+
+    private static void Check(bool valid, string message) { if (!valid) throw new InvalidOperationException(message); checks++; }
+}

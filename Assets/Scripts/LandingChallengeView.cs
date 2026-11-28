@@ -7,6 +7,8 @@ using UnityEngine.InputSystem;
 public sealed class LandingChallengeView : MonoBehaviour
 {
     [SerializeField] private TackleLandingPresentation artwork;
+    /// <summary>The signed Black Market contract's tab in the YOUR RIG cabinet.</summary>
+    [SerializeField] private BlackMarketTracker contractTracker;
     [SerializeField] private UnityEngine.UI.Button strike, returnToHarbor;
     [SerializeField] private UnityEngine.Events.UnityEvent returnedToHarbor = new UnityEngine.Events.UnityEvent();
     [SerializeField] private InputAction strikeInput = new InputAction("Landing Strike", InputActionType.Button, "<Keyboard>/space");
@@ -39,7 +41,9 @@ public sealed class LandingChallengeView : MonoBehaviour
         controller = owner;
         bool active = WouldShow(owner);
         gameObject.SetActive(active);
-        if (active) Render();
+        if (!active) return;
+        if (contractTracker != null) contractTracker.Present(owner);
+        Render();
     }
     /// <summary>Renders after the controller advances the authoritative motion clock.</summary>
     private void LateUpdate() { if (controller != null) Render(); }

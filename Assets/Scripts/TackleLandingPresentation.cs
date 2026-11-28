@@ -128,7 +128,9 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             outcomeOccurrence = model.Occurrence;
             var haul = failure ? controller.LastHaul : Array.Empty<CardInstance>();
             outcome.Begin(controller.LandingOutcomeTiming, controller.LandingOutcomeStartedAt, selectedCreature?.DisplayName ?? "Creature", cards,
-                haul.Select(card => card.HaulValueContribution).ToArray(), failure ? controller.LastHaulValue : 0, rigScroll);
+                haul.Select(card => card.HaulValueContribution).ToArray(), failure ? controller.LastHaulValue : 0, rigScroll, false,
+                controller.LastBlackMarketSettlement.Contract?.DisplayName, controller.LastBlackMarketSettlement.Progress.BonusPercent,
+                failure ? controller.LastBlackMarketSettlement.Bonus : 0);
         }
         if (outcome.IsPlaying) { if (controller.LandingOutcomePending) outcome.Tick(); else outcome.Finish(); }
         if (outcomeOccurrence == model.Occurrence) creature.text = outcome.Header;

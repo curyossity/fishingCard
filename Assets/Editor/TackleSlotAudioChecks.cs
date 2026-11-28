@@ -44,7 +44,7 @@ public static class TackleSlotAudioChecks
             GameAudioPreferences.SetSoundEnabled(true);
             var harbor=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();var owner=harbor.Controller;
             owner.TryPrepareSlotTags(new[]{"Armored","Predator","Schooling","Anchored"});harbor.TryStartNewRun();
-            ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke();
+            ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
             var view=UnityEngine.Object.FindAnyObjectByType<SlotMachineView>();var audio=view.GetComponent<TackleSlotAudio>();var data=new SerializedObject(audio);
             var reels=view.GetComponentsInChildren<TackleReelAnimator>();var toggle=(UnityEngine.UI.Toggle)data.FindProperty("soundToggle").objectReferenceValue;
             Check(view.IsAnimating&&audio.Starts==1&&audio.IsRolling,"Initial spin did not start audio exactly once.");

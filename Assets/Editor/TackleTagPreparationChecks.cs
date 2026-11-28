@@ -102,14 +102,14 @@ public static class TackleTagPreparationChecks
         foreach(var size in new[]{new Vector2Int(1280,800),new Vector2Int(1920,1080),new Vector2Int(2560,1080)})Capture(preparation,"Selected-"+size.x+"x"+size.y+".png",size.x,size.y);
         buttons[2].Select();Check(buttons[2].FindSelectableOnRight()!=null&&buttons[2].FindSelectableOnDown()!=null,"Directional navigation has no route through selection and actions.");
         back.onClick.Invoke();Check(!owner.RunActive&&blocker.interactable,"Back did not cancel without starting.");
-        preparation.Open(owner,()=>{});confirm.onClick.Invoke();
+        preparation.Open(owner,()=>false);confirm.onClick.Invoke();
         var failure=(TMP_Text)new SerializedObject(preparation.GetComponent<TackleTagPreparationPresentation>()).FindProperty("failure").objectReferenceValue;
         Check(failure.gameObject.activeSelf&&!owner.RunActive&&confirm.interactable,"A failed start hid the draft or did not expose an error.");
         failure.ForceMeshUpdate();Check(!failure.isTextOverflowing,"Start error is clipped.");
         Capture(preparation,"Start-Failure.png",1920,1080);back.onClick.Invoke();
         harbor.TryStartNewRun();buttons[0].onClick.Invoke();buttons[4].onClick.Invoke();
         Check(preparation.Draft.OrderBy(t=>t).SequenceEqual(chosen.OrderBy(t=>t)),"Reopened preparation cannot recreate the chosen four tags.");
-        confirm.onClick.Invoke();
+        confirm.onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
         Check(owner.RunActive&&!harbor.HubVisible&&!preparation.gameObject.activeInHierarchy,"Confirmation did not enter the expedition.");
         Check(owner.ExpeditionSlotTags.OrderBy(t=>t).SequenceEqual(chosen.OrderBy(t=>t)),"Discover did not freeze the selected symbols.");
         Check(owner.SlotMachine.Active&&owner.CatchChain.Length==0,"Starting preparation acquired a creature or bypassed Discover.");

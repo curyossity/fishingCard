@@ -140,7 +140,7 @@ public static class LandingCreatureRevealPreview
             if (!harbor.HubVisible) throw new InvalidOperationException("Return to the Harbor or open a Landing first.");
             owner.SetDebugSaveResetPending(true);
             owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Elusive" }); harbor.TryStartNewRun();
-            ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke();
+            ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
             yield return null;
         }
         var ready = typeof(FishingRunController).GetProperty("CoreActionInputReady", BindingFlags.Instance | BindingFlags.NonPublic);

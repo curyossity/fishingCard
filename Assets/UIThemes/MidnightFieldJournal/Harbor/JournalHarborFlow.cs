@@ -13,11 +13,13 @@ public sealed class JournalHarborFlow : MonoBehaviour
     [SerializeField] private GameObject runCanvas;
     [SerializeField] private JournalResultModal resultModal;
     [SerializeField] private SlotTagPreparationView slotPreparation;
+    [SerializeField] private TackleBlackMarketView blackMarket;
 
     public bool HubVisible => hubContent != null && hubContent.activeSelf;
     public int CurrentPage { get; private set; }
     public FishingRunController Controller => controller;
     public SlotTagPreparationView SlotPreparation => slotPreparation;
+    public TackleBlackMarketView BlackMarket => blackMarket;
 
     /// <summary>Opens the Harbor before a run and opts the result modal into the hub return route.</summary>
     private void Awake()
@@ -75,8 +77,23 @@ public sealed class JournalHarborFlow : MonoBehaviour
         if (!HubVisible || controller == null || controller.RunActive) return false;
         if (controller.UsesSlotMachine && slotPreparation != null)
         {
-            slotPreparation.Open(controller, () => TryStartPreparedRun());
+            slotPreparation.Open(controller, ContinueAfterPreparation);
             return false;
+        }
+        return TryStartPreparedRun();
+    }
+
+    /// <summary>
+    /// After the reels are prepared: opens the Black Market when it has offers (its Set Sail starts the expedition, its Back
+    /// returns to the reels), otherwise sets sail directly. Returns true when it took over.
+    /// </summary>
+    private bool ContinueAfterPreparation()
+    {
+        if (!HubVisible || controller == null || controller.RunActive) return false;
+        if (blackMarket != null && controller.TryOpenBlackMarket())
+        {
+            blackMarket.Open(controller, TryStartPreparedRun, () => slotPreparation.Open(controller, ContinueAfterPreparation));
+            return true;
         }
         return TryStartPreparedRun();
     }

@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Code style: serialized private fields over public mutable fields; `/// <summary>` on functions you add or change; comments explain long-lived gameplay intent, never roadmap/phase history.
 - Audio work: `team-audio` skill primary (project copy in `.claude/skills/team-audio/`, with its agents in `.claude/agents/`), `audio-design` supporting; free local tools only, never supply/forward API keys, Earshot only via `Tools/Audio/earshot_local.py` (see `Tools/Audio/README.md`).
 
-Feature specs to read when touching that area: `Docs/Slot Machine Mechanic.md` + `Slot Machine Runtime.md` (Discover), `Landing Challenge Mechanic.md`, `Rig Building Mechanic.md`, `Creature Ability Design.md`, `UI Redesign Plan.md`, `Sound Style.md`, `Equipment Passive Rules.md`, `Technique Card Definitions.yaml`, `Event Rules Implementation Tasks.md`. Artwork sources and provenance live under `Docs/UIThemes/`.
+Feature specs to read when touching that area: `Docs/Slot Machine Mechanic.md` + `Slot Machine Runtime.md` (Discover), `Landing Challenge Mechanic.md`, `Rig Building Mechanic.md`, `Black Market Mechanic.md`, `Creature Ability Design.md`, `UI Redesign Plan.md`, `Sound Style.md`, `Equipment Passive Rules.md`, `Technique Card Definitions.yaml`, `Event Rules Implementation Tasks.md`. Artwork sources and provenance live under `Docs/UIThemes/`.
 
 ## Scenes and persistence
 

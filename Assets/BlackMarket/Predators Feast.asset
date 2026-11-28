@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b9d53171c43e0345b0d0b9b7a6b26ba, type: 3}
+  m_Name: Predators Feast
+  m_EditorClassIdentifier: Assembly-CSharp::BlackMarketContractDefinition
+  contractId: predators-feast
+  displayName: Predator's Feast
+  buyer: A merchant of dangerous marine creatures.
+  wanted: Predator creatures
+  emblem: {fileID: 21300000, guid: 66c5707ed3beddd4fa0ac5b364fb3f9d, type: 3}
+  requirement: 0
+  tags:
+  - Predator
+  partialThreshold: 2
+  partialBonusPercent: 30
+  fullThreshold: 3
+  fullBonusPercent: 70

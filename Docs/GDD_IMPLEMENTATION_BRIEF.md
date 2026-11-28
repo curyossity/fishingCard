@@ -51,6 +51,8 @@ Only **Shallows** is initially unlocked. Every expedition starts there with an e
 
 Completion criteria, transition timing, length, endpoint and additional reward tables remain open. Equipment/upgrades, creature availability, extra options and special unlocks are possible completion rewards. Creature unlocks make creatures available in future expeditions; they do not preserve attachments. Gold and conversion details remain open; the full creature-value payout on both outcomes is decided. Achievement unlocks are considered; sample objectives are not finalized quests.
 
+[Black Market contracts](Black%20Market%20Mechanic.md) are implemented: after choosing the reel tags, accept one of three random achievable contracts. At expedition end (success or failure) the rig as it stands may fulfil a partial or full threshold, counted in unique species; the bonus percentage of the resolved haul is rounded up and added to the payout. Contracts never affect reels, rarity, Landing or success; there are no biome contracts.
+
 ## Review scope and boundaries
 
 Redesign creature abilities. Review equipment (Rod/Reel/Hook may remain), Techniques and deck configuration, Release,  events, treasure, Apex, chains, concealment and replacements. Exact Technique windows/effects remain open. No universal free Release, manual reorder or challenge skip is granted.
