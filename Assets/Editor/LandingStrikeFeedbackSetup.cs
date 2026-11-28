@@ -39,6 +39,7 @@ public static class LandingStrikeFeedbackSetup
                 Bind(existing,"attemptCount",new SerializedObject(root.GetComponent<TackleLandingPresentation>()).FindProperty("attempts").objectReferenceValue);
                 var recovery=(TMP_Text)existing.FindProperty("attemptFeedback").objectReferenceValue;
                 recovery.rectTransform.anchoredPosition=new Vector2(945,-758);recovery.rectTransform.sizeDelta=new Vector2(300,32);recovery.fontSize=20;recovery.overflowMode=TextOverflowModes.Ellipsis;
+                RemoveSourceStrip(root, existing);
             }
             existing.ApplyModifiedPropertiesWithoutUndo(); LandingScoreRushSetup.Configure(root); return;
         }
@@ -57,10 +58,10 @@ public static class LandingStrikeFeedbackSetup
         layer.anchorMin = Vector2.zero; layer.anchorMax = Vector2.one; layer.pivot = new Vector2(.5f,.5f); layer.offsetMin = layer.offsetMax = Vector2.zero;
         var group = layer.gameObject.AddComponent<CanvasGroup>(); group.blocksRaycasts = false; group.interactable = false;
         Bind(data, "pulseLayer", layer);
-        var chipScroll = Scroll(stage, "Last Strike Sources", build ? new Rect(1010,846,630,34) : new Rect(776,543,828,34), false, out var chips);
-        Bind(data, "chips", chips); Bind(data, "chipScroll", chipScroll);
         if (build)
         {
+            var chipScroll = Scroll(stage, "Last Strike Sources", new Rect(1010,846,630,34), false, out var chips);
+            Bind(data, "chips", chips); Bind(data, "chipScroll", chipScroll);
             var message = (TMP_Text)phase.FindProperty("message").objectReferenceValue;
             var messageHolder = message.rectTransform.parent as RectTransform;
             messageHolder.sizeDelta = new Vector2(235,54); message.rectTransform.sizeDelta = new Vector2(235,54);
@@ -69,7 +70,6 @@ public static class LandingStrikeFeedbackSetup
         }
         else
         {
-            Text(stage,"Last Hit Sources Caption",new Rect(665,548,110,24),22).text = "SOURCES";
             Bind(data, "equation", phase.FindProperty("grade").objectReferenceValue);
             var old = (TMP_Text)phase.FindProperty("breakdown").objectReferenceValue;
             old.gameObject.SetActive(false);
@@ -86,6 +86,22 @@ public static class LandingStrikeFeedbackSetup
         }
         data.ApplyModifiedPropertiesWithoutUndo();
         LandingScoreRushSetup.Configure(root);
+    }
+
+    /// <summary>
+    /// Landing shows each hit's sources through the score rush (rams, floating numbers, the Strike panel), so it has no
+    /// separate SOURCES caption or portrait strip. Removes both from older prefabs and clears their bindings.
+    /// </summary>
+    private static void RemoveSourceStrip(GameObject root, SerializedObject feedback)
+    {
+        var stage = root.transform.Find("1920x1080 Stage");
+        foreach (string name in new[] { "Last Hit Sources Caption", "Last Strike Sources" })
+        {
+            var old = stage == null ? null : stage.Find(name);
+            if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+        }
+        feedback.FindProperty("chips").objectReferenceValue = null;
+        feedback.FindProperty("chipScroll").objectReferenceValue = null;
     }
 
     /// <summary>Creates reusable portrait targets and a non-intercepting activation outline once.</summary>

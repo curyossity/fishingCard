@@ -77,7 +77,9 @@ public static class LandingTrackSetup
         windowRect.localScale = Vector3.one; windowRect.localRotation = Quaternion.identity; windowRect.sizeDelta = WindowSize;
         windowRect.anchoredPosition = TopLeft(track) + WindowOffset;
         var window = windowRect.GetComponent<Image>(); window.sprite = windowSprite; window.raycastTarget = false; window.preserveAspect = false; window.type = Image.Type.Simple;
+        // Moving an existing window that already sits below the track shifts the track down one; place it again in that case.
         windowRect.SetSiblingIndex(track.GetSiblingIndex());
+        if (windowRect.GetSiblingIndex() > track.GetSiblingIndex()) windowRect.SetSiblingIndex(track.GetSiblingIndex());
 
         if (rush == null) return;
         var stage = track.parent;

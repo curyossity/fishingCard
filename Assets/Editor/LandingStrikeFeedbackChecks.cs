@@ -26,8 +26,13 @@ public static class LandingStrikeFeedbackChecks
         {
             var root=AssetDatabase.LoadAssetAtPath<GameObject>(path);var host=root.GetComponent<LandingStrikeFeedback>();
             Check(host!=null,"Missing phase feedback: "+path); var data=new SerializedObject(host);
-            foreach(string field in new[]{"chips","chipPrefab","rowPrefab","activationPrefab","pulseLayer","equation","attemptFeedback"})
+            foreach(string field in new[]{"chipPrefab","rowPrefab","activationPrefab","pulseLayer","equation","attemptFeedback"})
                 Check(data.FindProperty(field).objectReferenceValue!=null,"Missing feedback binding: "+field);
+            bool landing=path==LandingChallengeSetup.PrefabPath;var stage=root.transform.Find("1920x1080 Stage");
+            // Landing has no SOURCES caption or portrait strip; Build keeps its strip of the winning hit's sources.
+            Check(landing?data.FindProperty("chips").objectReferenceValue==null&&data.FindProperty("chipScroll").objectReferenceValue==null
+                &&stage.Find("Last Hit Sources Caption")==null&&stage.Find("Last Strike Sources")==null
+                :data.FindProperty("chips").objectReferenceValue!=null,"The source strip is "+(landing?"still on Landing.":"missing from Build."));
             var layer=(RectTransform)data.FindProperty("pulseLayer").objectReferenceValue;
             Check(!layer.GetComponent<CanvasGroup>().blocksRaycasts,"Activation layer blocks input.");
             Check(root.GetComponent<TackleCardTooltip>()!=null,"Contribution inspection has no overlay.");
@@ -71,8 +76,8 @@ public static class LandingStrikeFeedbackChecks
         decimal points=owner.Landing.Points;int attempts=owner.Landing.AttemptsRemaining;long revision=owner.Landing.Revision;
         var cards=landing.GetComponentsInChildren<TackleRigCardView>();
         Check(cards.First(c=>c.BoundInstance.Definition.DisplayName=="Cuttlefish").transform.position.y<cards.First().transform.position.y-500,"Fixture lacks an offscreen scorer.");
-        var chipContent=(RectTransform)data.FindProperty("chips").objectReferenceValue;
-        var chip=chipContent.GetComponentsInChildren<LandingContributionView>().First(v=>v.Title=="Sardine");
+        var rowContent=(RectTransform)data.FindProperty("rows").objectReferenceValue;
+        var chip=rowContent.GetComponentsInChildren<LandingContributionView>().First(v=>v.Title.StartsWith("Sardine"));
         EventSystem.current.SetSelectedGameObject(chip.gameObject);
         Check(landing.GetComponent<TackleCardTooltip>().IsVisible,"Source inspection missing.");
         var tooltip=new SerializedObject(landing.GetComponent<TackleCardTooltip>());var panel=(RectTransform)tooltip.FindProperty("panel").objectReferenceValue;

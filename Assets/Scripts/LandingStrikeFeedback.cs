@@ -8,7 +8,9 @@ using UnityEngine;
 /// <summary>Projects resolved strike receipts into persistent portrait attribution and bounded source pulses.</summary>
 public sealed class LandingStrikeFeedback : MonoBehaviour
 {
-    [SerializeField] private RectTransform rows, chips, assistance, pulseLayer;
+    [SerializeField] private RectTransform rows, assistance, pulseLayer;
+    /// <summary>Optional strip of source portraits for the last hit (Build only; Landing shows its sources through the score rush).</summary>
+    [SerializeField] private RectTransform chips;
     [SerializeField] private LandingContributionView rowPrefab, chipPrefab;
     [SerializeField] private LandingActivationView activationPrefab;
     [SerializeField] private TMP_Text equation, assistanceTotals, attemptFeedback;
@@ -34,7 +36,8 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
     private readonly HashSet<int> scoreSources = new HashSet<int>();
     private bool scoringFocus;
     public LandingStrikeReceipt Shown => shown;
-    public int ContributorCount => chipViews.Count(v => v.gameObject.activeSelf);
+    /// <summary>Score sources (bonuses and multipliers) attributed to the shown hit.</summary>
+    public int ContributorCount => shown == null ? 0 : items.Count;
     private sealed class HitItem
     {
         public CardInstance Member;
@@ -117,14 +120,17 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
             HideUnused(rowViews, row); rows.sizeDelta = new Vector2(rows.sizeDelta.x, row * 32);
             if (rowScroll != null) rowScroll.verticalNormalizedPosition = 1;
         }
-        for (int i = 0; i < items.Count; i++)
+        if (chips != null)
         {
-            var item = items[i]; var view = Pool(chipViews, chipPrefab, chips, i);
-            view.Bind(this, item.Member, item.Title, item.Amount, item.Reason, item.Context, item.Support);
-            view.Anchor.anchoredPosition = new Vector2(i * 132, 0);
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i]; var view = Pool(chipViews, chipPrefab, chips, i);
+                view.Bind(this, item.Member, item.Title, item.Amount, item.Reason, item.Context, item.Support);
+                view.Anchor.anchoredPosition = new Vector2(i * 132, 0);
+            }
+            HideUnused(chipViews, items.Count); chips.sizeDelta = new Vector2(Mathf.Max(1, items.Count * 132), 34);
+            if (chipScroll != null) chipScroll.horizontalNormalizedPosition = 0;
         }
-        HideUnused(chipViews, items.Count); chips.sizeDelta = new Vector2(Mathf.Max(1, items.Count * 132), 34);
-        if (chipScroll != null) chipScroll.horizontalNormalizedPosition = 0;
         attemptFeedback.text = string.Join(" / ", score.Contributions.Where(c => c.Attempts > 0).Select(c => "+" + c.Attempts + " attempt · " + Name(c.SourceId)))
             + (receipt.ProtectedMiss ? "  MISS PROTECTED" : "");
         if (attemptCount != null) attemptCount.rectTransform.anchoredPosition = attemptRest + (attemptFeedback.text.Length > 0 ? Vector2.up * 8 : Vector2.zero);
@@ -180,7 +186,7 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
     /// <summary>Clears pooled receipt views at a fresh encounter without retaining an old result.</summary>
     private void Clear()
     {
-        animate = false; badges.Clear(); attemptSources.Clear(); inspected = -1; supporting.Clear();
+        animate = false; items.Clear(); badges.Clear(); attemptSources.Clear(); inspected = -1; supporting.Clear();
         scoreSource = -1; scorePulse = 0; scoreSources.Clear(); scoringFocus = false;
         if (attemptCount != null) attemptCount.rectTransform.anchoredPosition = attemptRest;
         HideUnused(rowViews, 0); HideUnused(chipViews, 0); if (equation != null) equation.text = "LAST HIT · awaiting first hit"; if (attemptFeedback != null) attemptFeedback.text = "";

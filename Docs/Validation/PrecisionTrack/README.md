@@ -60,6 +60,8 @@ The other live suites (audio, damage numbers, damage feedback, outcome) passed a
 - `LandingCreatureRevealChecks.ValidateRules` and `ValidateAssets`: banner window and creature-card binding.
 - `LandingStrikeFeedbackChecks` live: the ongoing-assistance readout is hidden behind the creature card, a known deferred issue.
 
-**Known side effect:** the strike water, which fills the timing glass during scoring, is teal water over the window's teal water, so it is barely visible now.
+The SOURCES caption and its creature portraits above the track were removed from Landing (current captures): each source already shows as it rams during the score rush. Build keeps its own strip.
+
+**Not yet reviewed:** the strike water still fills the window as a bright teal glass during scoring (see Critical-Step); it predates the window and may need restyling to suit it.
 
 **Not yet verified:** human play feel; the critical share now that the fish's width makes critical hits easier; retuning of abilities that trigger only on critical hits.

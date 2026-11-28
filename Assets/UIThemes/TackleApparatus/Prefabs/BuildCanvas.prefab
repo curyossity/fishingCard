@@ -241,9 +241,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LandingStrikeFeedback
   rows: {fileID: 0}
-  chips: {fileID: 1659817951915340013}
   assistance: {fileID: 0}
   pulseLayer: {fileID: 7544026389403607519}
+  chips: {fileID: 1659817951915340013}
   rowPrefab: {fileID: 2619755291066297106, guid: b83e91a6e8f24e84d96eb656254f6a88, type: 3}
   chipPrefab: {fileID: 5235301091837451668, guid: ebe2c04783948244bade0ed1df24d36c, type: 3}
   activationPrefab: {fileID: 1030108186843055003, guid: ec595819d2c9b81419750bc1f523a6f5, type: 3}
