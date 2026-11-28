@@ -97,7 +97,8 @@ public static class BlackMarketChecks
                 && BlackMarketTracker.NoteFor(BlackMarketRuntime.Evaluate(predators, new[] { cod })) == "1/3"
                 && BlackMarketTracker.ProgressFor(BlackMarketRuntime.Evaluate(predators, new[] { cod, bass, garfish })) == "3 / 3  \u00b7  FULL +70%",
                 "The ear's count or the contract's progress line is wrong.");
-            Check(BlackMarketTracker.Ease(0) == 0 && BlackMarketTracker.Ease(1) == 1 && BlackMarketTracker.Ease(.5f) > .5f, "The slide does not ease out.");
+            Check(BlackMarketTracker.Ease(0) == 0 && BlackMarketTracker.Ease(1) == 1 && Mathf.Approximately(BlackMarketTracker.Ease(.5f), .5f) && BlackMarketTracker.Ease(.1f) < .1f,
+                "The drawer does not ease in and settle.");
             Check(TackleBlackMarketView.Need(predators, 2) == "2 Predator species" && TackleBlackMarketView.Need(distinct, 4) == "4 different tags"
                 && TackleBlackMarketView.Need(pair, 2) == "Anchored + Elusive", "Contract requirements are not phrased by unique species.");
         }
@@ -137,17 +138,23 @@ public static class BlackMarketChecks
             var data = tracker != null ? new SerializedObject(tracker) : null;
             var ear = data != null ? (UnityEngine.UI.Button)data.FindProperty("ear").objectReferenceValue : null;
             var card = data != null ? (RectTransform)data.FindProperty("cardRect").objectReferenceValue : null;
+            var drawer = data != null ? (RectTransform)data.FindProperty("drawer").objectReferenceValue : null;
             var host = (MonoBehaviour)root.GetComponentInChildren<SlotMachineView>(true) ?? (MonoBehaviour)root.GetComponentInChildren<LandingChallengeView>(true) ?? root.GetComponentInChildren<RigBuildingView>(true);
             var earRect = ear != null ? (RectTransform)ear.transform : null;
-            Check(tracker != null && tracker.transform.GetSiblingIndex() == stage.childCount - 1 && stage.Find("Contract Tracker") == null && ear != null && !ear.gameObject.activeSelf
-                && card != null && !card.gameObject.activeSelf && Mathf.Approximately(card.pivot.x, .5f)
+            Check(tracker != null && tracker.transform.GetSiblingIndex() == stage.childCount - 1 && stage.Find("Contract Tracker") == null && drawer != null && !drawer.gameObject.activeSelf
+                && ear != null && ear.transform.parent == drawer && card != null && card.parent == drawer && card.GetSiblingIndex() > ear.transform.GetSiblingIndex()
+                && data.FindProperty("shadow").objectReferenceValue != null && tracker.GetComponent<UnityEngine.UI.RectMask2D>() != null
                 && new[] { "earCount", "card", "cardGroup", "title", "buyer", "wanted", "counting", "partialNeed", "partialReward", "fullNeed", "fullReward", "progress", "emblem",
                     "partialRow", "noPartial", "partialMark", "fullMark" }.All(f => data.FindProperty(f).objectReferenceValue != null)
                 && new SerializedObject(host).FindProperty("contractTracker").objectReferenceValue == tracker, "The contract bookmark is missing, unbound or showing at rest on " + path);
             var earArt = earRect.Find("Visual").GetComponent<UnityEngine.UI.Image>();
+            float drawerX = drawer.anchoredPosition.x, travel = data.FindProperty("travel").floatValue;
             Check(AssetDatabase.GetAssetPath(earArt.sprite) == TackleBlackMarketSetup.ArtRoot + "contract-bookmark.png" && earRect.Find("Visual/Seal") != null
-                && Mathf.Approximately(earRect.anchoredPosition.x + earRect.sizeDelta.x, 1920) && card.anchoredPosition.x + card.sizeDelta.x * .5f < earRect.anchoredPosition.x,
-                "The bookmark ear is not on the right screen edge with its seal, or its contract would cover it, on " + path);
+                && drawerX + earRect.anchoredPosition.x + earRect.sizeDelta.x >= 1920 && drawerX + earRect.anchoredPosition.x <= 1920 - 56,
+                "The closed bookmark ear does not reach the right screen edge with its seal showing, on " + path);
+            float openRight = drawerX - travel + card.anchoredPosition.x + card.sizeDelta.x;
+            Check(drawerX + card.anchoredPosition.x >= 1920 && openRight > 1920 && openRight <= 1920 + 24 && drawerX - travel + card.anchoredPosition.x >= 0,
+                "Closed, the contract shows on screen, or slid in it is not glued to the right edge with its border just past it, on " + path);
         }
         var outcomeData = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameObject>(LandingChallengeSetup.PrefabPath).GetComponent<LandingOutcome>());
         var line = (CanvasGroup)outcomeData.FindProperty("contractLine").objectReferenceValue;
@@ -215,31 +222,45 @@ public static class BlackMarketChecks
             "The bookmark ear does not show the contract's secured share.");
         yield return new WaitForEndOfFrame(); Capture("Bookmark");
         // Pressing the ear slides the contract out of it: mid-way it is still small, tilted and on its way; then it rests open.
-        var cardRect = (RectTransform)new SerializedObject(tracker).FindProperty("cardRect").objectReferenceValue;
-        Vector2 rest = cardRect.anchoredPosition;
+        var cardRect = tracker.Contract; var drawer = tracker.Drawer;
+        Vector2 closed = drawer.anchoredPosition; Vector3 earStart = tracker.Ear.transform.position, cardStart = cardRect.position;
         tracker.Ear.onClick.Invoke(); yield return null;
-        Check(tracker.IsOpen && tracker.Openness > 0 && cardRect.gameObject.activeSelf, "Pressing the ear did not start sliding the contract out.");
-        tracker.HoldAt(.35f);
-        Check(cardRect.localScale.x < .99f && cardRect.localScale.x > .14f && Mathf.Abs(Mathf.DeltaAngle(0, cardRect.localEulerAngles.z)) > .5f
-            && cardRect.anchoredPosition.x > rest.x && cardRect.anchoredPosition.y > rest.y, "Mid-slide, the contract is not on its way out of the ear (smaller, tilted, nearer the ear).");
+        Check(tracker.IsOpen && tracker.Openness > 0, "Pressing the ear did not start sliding the drawer in.");
+        tracker.HoldAt(.5f);
+        Vector3 earMoved = tracker.Ear.transform.position - earStart, cardMoved = cardRect.position - cardStart;
+        Check(drawer.anchoredPosition.x < closed.x && drawer.anchoredPosition.x > closed.x - tracker.Travel && Mathf.Approximately(drawer.anchoredPosition.y, closed.y)
+            && Vector3.Distance(earMoved, cardMoved) < .01f && cardRect.localScale == Vector3.one && cardRect.localRotation == Quaternion.identity,
+            "Mid-slide, the ear and the contract do not travel together straight in from the edge.");
         yield return new WaitForEndOfFrame(); Capture("Bookmark-Sliding");
         tracker.Release();
-        double settled = Time.realtimeSinceStartupAsDouble + .5;
+        double settled = Time.realtimeSinceStartupAsDouble + .6;
         while (Time.realtimeSinceStartupAsDouble < settled) yield return null;
         var group = (CanvasGroup)new SerializedObject(tracker).FindProperty("cardGroup").objectReferenceValue;
-        Check(tracker.Openness == 1 && cardRect.anchoredPosition == rest && cardRect.localScale == Vector3.one && cardRect.localRotation == Quaternion.identity && group.alpha > .99f && group.blocksRaycasts,
-            "The open contract did not come to rest in place.");
+        Check(tracker.Openness == 1 && Mathf.Approximately(drawer.anchoredPosition.x, closed.x - tracker.Travel) && group.blocksRaycasts,
+            "The drawer did not come to rest slid in by exactly its travel.");
         var progressText = (TMPro.TMP_Text)new SerializedObject(tracker).FindProperty("progress").objectReferenceValue;
         Check(progressText.text == BlackMarketTracker.ProgressFor(progress), "The open contract does not show its progress.");
         yield return new WaitForEndOfFrame(); Capture("Bookmark-Open");
         ((UnityEngine.UI.Button)new SerializedObject(tracker).FindProperty("card").objectReferenceValue).onClick.Invoke();
         settled = Time.realtimeSinceStartupAsDouble + .5;
         while (Time.realtimeSinceStartupAsDouble < settled) yield return null;
-        Check(!tracker.IsOpen && !cardRect.gameObject.activeSelf && cardRect.anchoredPosition == rest, "Pressing the contract did not tuck it back into the ear.");
+        Check(!tracker.IsOpen && tracker.Openness == 0 && drawer.anchoredPosition == closed && !group.blocksRaycasts, "Pressing the contract did not slide the drawer back out.");
         // End the expedition with a failed Landing: the contract is settled on the rig as it stands and paid with the haul.
         typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature", Hidden).Invoke(null, new object[] { owner, Card("Cod") });
         yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Accept", Hidden).Invoke(null, new object[] { owner });
         owner.CompleteLandingReveal(); TacklePhaseTransitionChecks.Settle(); yield return null; yield return null;
+        // The Landing screen has its own drawer: slide it in and out during the challenge.
+        var landingDrawer = UnityEngine.Object.FindObjectsByType<BlackMarketTracker>(FindObjectsSortMode.None).FirstOrDefault(t => t.isActiveAndEnabled && t.Showing
+            && t.GetComponentInParent<LandingChallengeView>(true) != null);
+        Check(landingDrawer != null && !landingDrawer.IsOpen, "The Landing screen has no closed contract drawer.");
+        Vector2 landingClosed = landingDrawer.Drawer.anchoredPosition;
+        landingDrawer.Ear.onClick.Invoke();
+        double landingSettle = Time.realtimeSinceStartupAsDouble + .6; while (Time.realtimeSinceStartupAsDouble < landingSettle) yield return null;
+        Check(landingDrawer.Openness == 1 && Mathf.Approximately(landingDrawer.Drawer.anchoredPosition.x, landingClosed.x - landingDrawer.Travel), "The Landing drawer did not slide in.");
+        yield return new WaitForEndOfFrame(); Capture("Bookmark-Landing");
+        landingDrawer.Ear.onClick.Invoke();
+        landingSettle = Time.realtimeSinceStartupAsDouble + .6; while (Time.realtimeSinceStartupAsDouble < landingSettle) yield return null;
+        Check(landingDrawer.Openness == 0 && landingDrawer.Drawer.anchoredPosition == landingClosed, "The Landing drawer did not slide back out.");
         int goldBefore = owner.TotalGold;
         yield return Fail(owner);
         double wait = Time.realtimeSinceStartupAsDouble + 5;

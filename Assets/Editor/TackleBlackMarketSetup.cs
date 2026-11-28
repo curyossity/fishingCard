@@ -22,10 +22,18 @@ public static class TackleBlackMarketSetup
     public const string ContentRoot = "Assets/BlackMarket/";
     public const string PoolPath = ContentRoot + "BlackMarketContractPool.asset";
     public const string TrackerName = "Contract Bookmark";
-    /// <summary>The bookmark ear on the right screen edge, between the lantern and the spool (top-left reference pixels).</summary>
-    public static readonly Rect EarBounds = new Rect(1852, 236, 68, 132);
-    /// <summary>Where the contract rests once it has slid out of the ear.</summary>
-    public static readonly Rect ContractBounds = new Rect(1296, 198, 440, 540);
+    /// <summary>
+    /// The drawer when closed (top-left reference pixels): the bookmark ear on the right screen edge, between the lantern and the
+    /// spool (its fold just past the edge), with the contract attached to its right, entirely off-screen; the contract's edge
+    /// covers the ear's fold.
+    /// </summary>
+    public static readonly Rect DrawerBounds = new Rect(1860, 200, 62 + 440, 540);
+    /// <summary>The ear and the contract inside the drawer.</summary>
+    public static readonly Rect EarBounds = new Rect(0, 36, 68, 132), ContractBounds = new Rect(62, 0, 440, 540);
+    /// <summary>How far past the right screen edge the slid-in contract's right border sits, so it stays glued to the edge.</summary>
+    public const float OpenOverhang = 16;
+    /// <summary>How far the drawer slides in: until the contract sits against the right edge, its right border just past it.</summary>
+    public const float DrawerTravel = 1860 + 62 + 440 - (1920 + OpenOverhang);
     public static readonly float[] CardX = { 230, 740, 1250 };
     public const float CardY = 330, CardWidth = 440, CardHeight = 540;
     private static readonly string[] RigListNames = { "Rig Scroll", "CommittedRig", "Rig Viewport" };
@@ -231,21 +239,24 @@ public static class TackleBlackMarketSetup
         }
         // A full-stage layer above everything else on the stage; only the ear and the open contract take input.
         var holder = Rect(stage, TrackerName, new Rect(0, 0, 1920, 1080)); holder.SetAsLastSibling();
+        // Clip to the stage so the closed contract stays hidden past the right edge, even on ultrawide screens.
+        holder.gameObject.AddComponent<RectMask2D>();
         var tracker = holder.gameObject.AddComponent<BlackMarketTracker>();
 
-        var ear = Button(holder, "Ear", EarBounds, "contract-bookmark", out var earFace, out _);
+        // The drawer slides as one piece: its shadow, the ear, then the contract on top (its edge covers the ear's fold).
+        var drawer = Rect(holder, "Drawer", DrawerBounds);
+        var shadow = Image(drawer, "Shadow", "contract-glow", new Rect(ContractBounds.x - 40, -20, ContractBounds.width + 60, ContractBounds.height + 60));
+        shadow.color = new Color32(0, 0, 0, 160);
+        var ear = Button(drawer, "Ear", EarBounds, "contract-bookmark", out var earFace, out _);
         var earFocus = ear.transform.Find("Focus") as RectTransform;
         if (earFocus != null) { var marks = earFocus.GetComponent<Image>(); marks.sprite = Art("card-corners"); marks.type = UnityEngine.UI.Image.Type.Sliced; Place(earFocus, new Rect(-6, -6, EarBounds.width + 6, EarBounds.height + 12)); }
         Image(earFace, "Seal", "wax-seal", new Rect(8, 12, 48, 48));
         var count = Text(earFace, "Count", "0/3", new Rect(2, 68, 56, 30), 28, false, Cream);
-        ear.gameObject.SetActive(false);
 
-        var card = Rect(holder, "Contract", ContractBounds);
-        card.pivot = new Vector2(.5f, .5f); card.anchoredPosition = new Vector2(ContractBounds.x + ContractBounds.width * .5f, -(ContractBounds.y + ContractBounds.height * .5f));
-        var group = card.gameObject.AddComponent<CanvasGroup>(); group.alpha = 0; group.blocksRaycasts = group.interactable = false;
+        var card = Rect(drawer, "Contract", ContractBounds);
+        var group = card.gameObject.AddComponent<CanvasGroup>(); group.alpha = 1; group.blocksRaycasts = group.interactable = false;
         var hit = card.gameObject.AddComponent<Image>(); hit.color = Color.clear;
         var close = card.gameObject.AddComponent<UnityEngine.UI.Button>(); close.targetGraphic = hit; close.transition = Selectable.Transition.None;
-        Image(card, "Shadow", "contract-glow", new Rect(-34, -22, ContractBounds.width + 68, ContractBounds.height + 68)).color = new Color32(0, 0, 0, 150);
         Image(card, "Bill", "contract-card", new Rect(0, 0, ContractBounds.width, ContractBounds.height));
         var title = Text(card, "Name", "CONTRACT", new Rect(32, 26, 376, 40), 18, true, Cream); title.enableAutoSizing = true; title.fontSizeMin = 12; title.fontSizeMax = 18;
         var emblem = Image(card, "Emblem", "emblem-collector", new Rect(188, 84, 64, 64));
@@ -261,9 +272,10 @@ public static class TackleBlackMarketSetup
         var fullMark = Image(fullRow.transform, "Reached", "pip-full", new Rect(12, 17, 10, 10));
         Image(card, "Seal", "wax-seal", new Rect(336, 444, 72, 72));
         var progress = Text(card, "Progress", "", new Rect(34, 462, 296, 34), 26, false, Ink); progress.alignment = TextAlignmentOptions.MidlineLeft;
-        card.gameObject.SetActive(false);
+        drawer.gameObject.SetActive(false);
 
         var data = new SerializedObject(tracker);
+        Bind(data, "drawer", drawer); Bind(data, "shadow", shadow); data.FindProperty("travel").floatValue = DrawerTravel;
         Bind(data, "ear", ear); Bind(data, "earCount", count); Bind(data, "card", close); Bind(data, "cardRect", card); Bind(data, "cardGroup", group);
         Bind(data, "title", title); Bind(data, "buyer", buyer); Bind(data, "wanted", wanted); Bind(data, "counting", counting);
         Bind(data, "partialNeed", partialNeed); Bind(data, "partialReward", partialReward); Bind(data, "fullNeed", fullNeed); Bind(data, "fullReward", fullReward);
