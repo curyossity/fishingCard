@@ -50,7 +50,7 @@ MonoBehaviour:
   landingBaitEffects: []
   primaryAbility:
     name: 'Reliable Grip'
-    description: 'Good strikes gain +{amount} Landing Points.'
+    description: 'Non-critical hits gain +{amount} Landing Points.'
     effects:
     - kind: 0
       trigger: 0

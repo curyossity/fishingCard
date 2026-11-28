@@ -46,7 +46,7 @@ public static class LandingDamageFeedbackChecks
         var trailAtHit = LandingDamageFeedback.Trail(10, 30, 40, LandingHealthTrail.Delay + .02f, 0);
         Check(trailAtHit.y == .75f && trailAtHit.x < .75f && trailAtHit.x > .25f, "White trail does not hold the old Resistance while the red drains.");
         // Control waits for the whole drain on a damaging strike; a zero-point Miss keeps its short tail.
-        var damaging = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 0, 1, Array.Empty<LandingContribution>()));
+        var damaging = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 1, Array.Empty<LandingContribution>()));
         var miss = new LandingScoreSequence(new LandingScore(LandingAccuracy.Miss, 0, 0, 1, Array.Empty<LandingContribution>()));
         Check(damaging.Duration - damaging.PayoutAt >= LandingHealthTrail.End(damaging.Intensity) && miss.Duration - miss.PayoutAt < LandingHealthTrail.End(0),
             "Feedback releases control before the health bar settles, or delays a Miss.");
@@ -87,7 +87,7 @@ public static class LandingDamageFeedbackChecks
         try
         {
             // A real Perfect that does not finish the creature: points transfer as damage and the challenge continues.
-            yield return Strike(owner, LandingAccuracy.Perfect);
+            yield return Strike(owner, LandingAccuracy.Critical);
             var receipt = owner.LastLandingStrike;
             Check(owner.LandingFeedbackPending && owner.Landing.State == LandingChallengeState.Active && receipt.PointsAfter > receipt.PointsBefore, "Fixture strike did not deal non-finishing damage.");
             typeof(FishingRunController).GetField("landingFeedbackUntil", Field).SetValue(owner, double.MaxValue); // Hold the gate for frame capture.
@@ -175,7 +175,7 @@ public static class LandingDamageFeedbackChecks
         {
             if (!owner.LandingFeedbackPending) model.AdvanceTo(Time.realtimeSinceStartupAsDouble);
             double distance = Math.Abs(model.FishPosition - model.ZonePosition);
-            if (!owner.LandingFeedbackPending && model.CanStrike && (accuracy == LandingAccuracy.Perfect ? distance < model.PerfectWidth * .15 : distance > (model.GoodWidth + model.FishWidth) * .5 + .05))
+            if (!owner.LandingFeedbackPending && model.CanStrike && (accuracy == LandingAccuracy.Critical ? distance < model.CriticalWidth * .3 : distance > model.ZoneWidth * .5 + .05))
                 owner.TryStrikeLanding(model.Occurrence, model.Revision);
             if (model.Revision == revision) yield return null;
         }

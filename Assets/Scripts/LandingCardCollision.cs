@@ -52,8 +52,8 @@ public sealed class LandingCardCollision : MonoBehaviour
             return;
         }
         if (reduced) return;
-        float strength = step.SourceId < 0 ? (sequence.Score.Base > 0 ? .24f : 0) : step.Strength;
-        bool strikes = step.SourceId >= 0 || sequence.Score.Base > 0;
+        float strength = index == 0 ? (sequence.Score.Base > 0 ? .24f : 0) : step.Strength;
+        bool strikes = index > 0 || sequence.Score.Base > 0;
         if (strikes && elapsed >= step.Time && elapsed < step.EndAt)
         {
             float weight = .55f + strength * .45f;

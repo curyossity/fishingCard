@@ -90,8 +90,8 @@ public static class CreatureSpriteChecks
                 var compactImage = chain.Cards[i].transform.Find("Artwork Mask/Runtime Artwork").GetComponent<Image>();
                 check(compactImage.enabled && compactImage.sprite == expected && compactImage.preserveAspect, "Compact card reverted to old theme art: " + entry.id);
             }
-            var marker = (Image)typeof(TackleLandingPresentation).GetField("fishMarker", Fields).GetValue(landingView);
-            check(AssetDatabase.GetAssetPath(marker.sprite) == TackleLandingArtSetup.IndicatorPath, "Generic moving indicator changed.");
+            var marker = (Image)typeof(TackleLandingPresentation).GetField("needleMarker", Fields).GetValue(landingView);
+            check(AssetDatabase.GetAssetPath(marker.sprite) == LandingTrackSetup.NeedlePath, "The moving needle was replaced by a creature illustration.");
             journal.SetActive(false); chain.gameObject.SetActive(false);
             Canvas.ForceUpdateCanvases();
             Capture(canvas, preview, output);

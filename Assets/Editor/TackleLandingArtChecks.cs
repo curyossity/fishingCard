@@ -32,14 +32,17 @@ public static class TackleLandingArtChecks
         check(art != null && input.FindProperty("artwork").objectReferenceValue == art, "Landing art is not wired.");
         foreach (string name in new[] { "strike", "returnToHarbor" }) check(input.FindProperty(name).objectReferenceValue != null, "Input unbound: " + name);
         var data = new SerializedObject(art);
-        var marker = (UnityEngine.UI.Image)data.FindProperty("fishMarker").objectReferenceValue;
-        check(marker.sprite != null && AssetDatabase.GetAssetPath(marker.sprite) == TackleLandingArtSetup.IndicatorPath,
-            "Generic fish indicator was replaced by a species illustration.");
-        check(marker.transform.childCount == 0 && marker.rectTransform == data.FindProperty("fish").objectReferenceValue,
-            "Decorative fish body or separate hidden scoring marker remains.");
-        check(File.ReadAllBytes(TackleLandingArtSetup.IndicatorPath).SequenceEqual(File.ReadAllBytes("Docs/UIThemes/TackleApparatusConcept/LandingIndicator/generic-fish.png")),
-            "Generic marker differs from its original pixel source.");
-        foreach (string field in new[] { "phase", "haul", "creature", "tags", "points", "resistance", "attempts", "movement", "message", "grade", "breakdown", "emptyRig", "portrait", "fishMarker", "track", "fish", "goodZone", "perfectZone", "progressFill", "lampContent", "lampTemplate", "lampOn", "lampOff", "rigContent", "rigCardPrefab", "rigScroll", "scoreScroll" })
+        var marker = (UnityEngine.UI.Image)data.FindProperty("needleMarker").objectReferenceValue;
+        check(marker.sprite != null && AssetDatabase.GetAssetPath(marker.sprite) == LandingTrackSetup.NeedlePath,
+            "The moving indicator is not the strike needle.");
+        check(marker.transform.childCount == 0 && marker.rectTransform == data.FindProperty("needle").objectReferenceValue,
+            "Decorative body or a separate hidden scoring marker remains on the needle.");
+        var zoneRect = (RectTransform)data.FindProperty("zone").objectReferenceValue;
+        check(zoneRect != null && zoneRect.GetComponent<LandingZoneGraphic>() != null && zoneRect.childCount == 0, "The zone is not the single stepped gradient (or still draws a separate critical band).");
+        var trackRect = (RectTransform)data.FindProperty("track").objectReferenceValue;
+        foreach (string retired in new[] { "landing-zone", "perfect-band", "generic-fish", "Fish Indicator" })
+            check(trackRect.Find(retired) == null, "Retired track marker remains: " + retired);
+        foreach (string field in new[] { "phase", "haul", "creature", "tags", "points", "resistance", "attempts", "movement", "message", "grade", "breakdown", "emptyRig", "portrait", "needleMarker", "track", "needle", "zone", "progressFill", "lampContent", "lampTemplate", "lampOn", "lampOff", "rigContent", "rigCardPrefab", "rigScroll", "scoreScroll" })
             check(data.FindProperty(field).objectReferenceValue != null, "Presentation unbound: " + field);
         var scaler = prefab.GetComponent<UnityEngine.UI.CanvasScaler>();
         check(scaler.referenceResolution == new Vector2(1920, 1080) && scaler.screenMatchMode == UnityEngine.UI.CanvasScaler.ScreenMatchMode.Expand, "Incorrect stage scaling.");
@@ -126,13 +129,11 @@ public static class TackleLandingArtChecks
         check(!slot.gameObject.activeInHierarchy && art.gameObject.activeInHierarchy, "Discover overlaps Landing.");
         var data = new SerializedObject(art); var model = controller.Landing;
         var track = (RectTransform)data.FindProperty("track").objectReferenceValue;
-        check(Math.Abs(model.FishWidth / model.PerfectWidth - 2.0 / 3) < .00001, "Baseline fish is not two-thirds of the initial Perfect width.");
-        foreach (string name in new[] { "fish", "goodZone", "perfectZone" })
-        {
-            var rect = (RectTransform)data.FindProperty(name).objectReferenceValue;
-            double expected = name == "fish" ? model.FishWidth : name == "goodZone" ? model.GoodWidth : model.PerfectWidth;
-            check(Math.Abs(rect.rect.width - track.rect.width * expected) < .01, "Art changed the scoring width: " + name);
-        }
+        var zone = (RectTransform)data.FindProperty("zone").objectReferenceValue;
+        check(Math.Abs(zone.rect.width - track.rect.width * model.ZoneWidth) < .01, "Art changed the zone's scoring width.");
+        var needle = (RectTransform)data.FindProperty("needle").objectReferenceValue;
+        // The needle is narrow at its art's native size; scoring uses its center line.
+        check(needle.rect.width <= 16 && Math.Abs(needle.anchoredPosition.x - ((float)model.FishPosition - .5f) * track.rect.width) < .01, "The needle is wide or off its scoring line.");
         var rigScroll = (UnityEngine.UI.ScrollRect)data.FindProperty("rigScroll").objectReferenceValue;
         check(rigScroll.content.rect.height > rigScroll.viewport.rect.height, "Long rig does not scroll.");
         var cards = rigScroll.content.GetComponentsInChildren<TackleRigCardView>(); check(cards.Length == 8, "Rig was capped or duplicated.");

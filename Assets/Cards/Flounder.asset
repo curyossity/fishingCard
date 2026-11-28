@@ -50,7 +50,7 @@ MonoBehaviour:
   landingBaitEffects: []
   primaryAbility:
     name: 'Hidden Opening'
-    description: 'Widen the Perfect region by {percent}%, contained within Good.'
+    description: 'Widen the critical core by {percent}%, within the zone.'
     effects:
     - kind: 10
       trigger: 0

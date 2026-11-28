@@ -13,10 +13,10 @@ public sealed class LandingChallengeRuntime
     private int protectedMisses;
     private readonly Dictionary<LandingRigRule, int> triggerUses = new Dictionary<LandingRigRule, int>();
     private LandingAccuracy? previousAccuracy;
-    private int successfulStrikes, goodStrikes, perfectStrikes, misses;
+    private int successfulStrikes, hitStrikes, criticalStrikes, misses;
     private CardRarity encounterRarity;
     private string encounterTag;
-    private double goodWidth, perfectWidth, fishSlow, fishMotionTime, integratedTime;
+    private double zoneWidth, criticalWidth, fishSlow, fishMotionTime, integratedTime;
     private const double IntegrationStep = 1.0 / 240.0;
     public int ProtectedMissesRemaining => protectedMisses;
     public int InitialAttempts { get; private set; }
@@ -33,14 +33,17 @@ public sealed class LandingChallengeRuntime
     public string Error { get; private set; }
     public double FishPosition { get; private set; }
     public double ZonePosition { get; private set; }
+    /// <summary>Visual width of the moving needle; scoring uses its center line.</summary>
     public double FishWidth => settings?.FishWidth ?? 0;
-    /// <summary>Frozen accuracy bases for display (the Strike panel's legend); zero before the first challenge.</summary>
-    public decimal GoodPoints => settings?.GoodPoints ?? 0;
-    public decimal PerfectPoints => settings?.PerfectPoints ?? 0;
-    public double GoodWidth => goodWidth;
-    public double PerfectWidth => perfectWidth;
-    public double GoodZoneGrowth => settings == null ? 0 : goodWidth / settings.GoodWidth - 1;
-    public double PerfectZoneGrowth => settings == null ? 0 : perfectWidth / settings.PerfectWidth - 1;
+    /// <summary>Frozen accuracy bases at the zone's edge and center; zero before the first challenge.</summary>
+    public decimal MinimumPoints => settings?.MinimumPoints ?? 0;
+    public decimal MaximumPoints => settings?.MaximumPoints ?? 0;
+    public decimal CriticalMultiplier => settings?.CriticalMultiplier ?? 1;
+    /// <summary>Assisted zone width and its hidden centered critical core, both in track units.</summary>
+    public double ZoneWidth => zoneWidth;
+    public double CriticalWidth => criticalWidth;
+    public double ZoneGrowth => settings == null ? 0 : zoneWidth / settings.ZoneWidth - 1;
+    public double CriticalGrowth => settings == null ? 0 : criticalWidth / settings.CriticalWidth - 1;
     public double FishSlowFraction => fishSlow;
     public bool IsTelegraphingBurst { get; private set; }
     public bool CanStrike => State == LandingChallengeState.Active && feedbackRemaining <= 0 && Error == null;
@@ -60,18 +63,19 @@ public sealed class LandingChallengeRuntime
         settings = tuning; rig = Array.AsReadOnly(snapshot); Resistance = resistance;
         encounterRarity = encounter?.Rarity ?? CardRarity.Common;
         encounterTag = encounter?.Tags != null && encounter.Tags.Length == 1 ? encounter.Tags[0] : null;
-        double goodGrowth = 0, perfectGrowth = 0;
+        double zoneGrowth = 0, criticalGrowth = 0;
         foreach (var member in rig)
             foreach (var rule in member.Rules)
             {
                 if (rule.Ability == null) continue;
-                if (rule.Ability.Kind == RigAbilityKind.GoodWidth) goodGrowth += (double)rule.Amount;
-                if (rule.Ability.Kind == RigAbilityKind.PerfectWidth) perfectGrowth += (double)rule.Amount;
-                if (rule.Ability.Kind == RigAbilityKind.FishSlowInGood) fishSlow = Math.Max(fishSlow, (double)rule.Amount);
+                if (rule.Ability.Kind == RigAbilityKind.ZoneWidth) zoneGrowth += (double)rule.Amount;
+                if (rule.Ability.Kind == RigAbilityKind.CriticalWidth) criticalGrowth += (double)rule.Amount;
+                if (rule.Ability.Kind == RigAbilityKind.SlowInZone) fishSlow = Math.Max(fishSlow, (double)rule.Amount);
             }
         fishSlow = Math.Min(tuning.MaximumFishSlow, fishSlow);
-        goodWidth = Math.Min(Math.Max(tuning.MaximumAssistedGoodWidth, tuning.GoodWidth), tuning.GoodWidth * (1 + Math.Min(tuning.MaximumZoneGrowth, goodGrowth)));
-        perfectWidth = Math.Min(goodWidth, tuning.PerfectWidth * (1 + Math.Min(tuning.MaximumZoneGrowth, perfectGrowth)));
+        zoneWidth = Math.Min(Math.Max(tuning.MaximumAssistedZoneWidth, tuning.ZoneWidth), tuning.ZoneWidth * (1 + Math.Min(tuning.MaximumZoneGrowth, zoneGrowth)));
+        // The critical core keeps its authored size when the zone widens; only critical assistance grows it, never beyond the zone.
+        criticalWidth = Math.Min(zoneWidth, tuning.CriticalWidth * (1 + Math.Min(tuning.MaximumZoneGrowth, criticalGrowth)));
         EncounterRevision = encounterRevision; AttemptsRemaining = InitialAttempts = attempts; protectedMisses = missProtection;
         Pattern = (LandingMovementPattern)random.Next(3); fishPhase = random.NextDouble() * 4;
         lastClock = clock; State = LandingChallengeState.Active; UpdatePositions();
@@ -106,12 +110,13 @@ public sealed class LandingChallengeRuntime
         var used = new List<LandingRigRule>();
         var attemptContributions = new List<LandingContribution>();
         var context = new LandingStrikeContext { Points = Points, Resistance = Resistance, Attempts = AttemptsRemaining,
-            Successes = successfulStrikes, Goods = goodStrikes, Perfects = perfectStrikes, Misses = misses,
+            Successes = successfulStrikes, Hits = hitStrikes, Criticals = criticalStrikes, Misses = misses,
             Previous = previousAccuracy, EncounterRarity = encounterRarity, EncounterTag = encounterTag, Uses = triggerUses };
         try
         {
-            var accuracy = Grade(FishPosition, FishWidth, ZonePosition, GoodWidth, PerfectWidth);
-            score = LandingScoring.Resolve(accuracy, settings, rig, context); total = checked(Points + score.Points);
+            var accuracy = Grade(FishPosition, ZonePosition, ZoneWidth, CriticalWidth);
+            double precision = Precision(FishPosition, ZonePosition, ZoneWidth);
+            score = LandingScoring.Resolve(accuracy, precision, settings, rig, context); total = checked(Points + score.Points);
             foreach (var member in rig)
                 foreach (var rule in member.Rules)
                     if (rule.Ability != null && rule.IsEligible(accuracy, member, context))
@@ -127,7 +132,7 @@ public sealed class LandingChallengeRuntime
             if (attemptContributions.Count > 0)
             {
                 var contributions = new List<LandingContribution>(score.Contributions); contributions.AddRange(attemptContributions);
-                score = new LandingScore(score.Accuracy, score.Base, score.Bonuses, score.Multiplier, contributions.ToArray());
+                score = new LandingScore(score.Accuracy, score.Base, score.Bonuses, score.Multiplier, contributions.ToArray(), score.Precision, score.Critical);
             }
         }
         catch (OverflowException) { Error = "Landing scoring exceeds supported decimal precision. Check authored bonuses and multipliers."; return false; }
@@ -136,7 +141,7 @@ public sealed class LandingChallengeRuntime
         AttemptsRemaining += granted;
         foreach (var rule in used) triggerUses[rule] = triggerUses.TryGetValue(rule, out int uses) ? uses + 1 : 1;
         if (score.Accuracy == LandingAccuracy.Miss) misses++;
-        else { successfulStrikes++; if (score.Accuracy == LandingAccuracy.Good) goodStrikes++; else perfectStrikes++; }
+        else { successfulStrikes++; if (score.Accuracy == LandingAccuracy.Hit) hitStrikes++; else criticalStrikes++; }
         previousAccuracy = score.Accuracy;
         Revision++;
         feedbackRemaining = settings.FeedbackSeconds;
@@ -146,12 +151,22 @@ public sealed class LandingChallengeRuntime
         return true;
     }
 
-    /// <summary>Classifies inclusive interval overlap with Perfect priority; a Miss lies wholly outside the wider Good region.</summary>
-    public static LandingAccuracy Grade(double fish, double fishWidth, double zone, double goodWidth, double perfectWidth)
+    /// <summary>
+    /// Grades the needle's center line against the zone: inside its hidden centered critical core is Critical, anywhere else in
+    /// the zone (its edges included) is a Hit, and outside the zone is a Miss.
+    /// </summary>
+    public static LandingAccuracy Grade(double needle, double zone, double zoneWidth, double criticalWidth)
     {
-        double distance = Math.Abs(fish - zone);
-        if (distance <= (fishWidth + perfectWidth) * .5) return LandingAccuracy.Perfect;
-        return distance <= (fishWidth + goodWidth) * .5 ? LandingAccuracy.Good : LandingAccuracy.Miss;
+        double distance = Math.Abs(needle - zone);
+        if (distance <= criticalWidth * .5) return LandingAccuracy.Critical;
+        return distance <= zoneWidth * .5 ? LandingAccuracy.Hit : LandingAccuracy.Miss;
+    }
+
+    /// <summary>How close the needle is to the zone's center: 1 at the exact center, 0 at its edge and beyond.</summary>
+    public static double Precision(double needle, double zone, double zoneWidth)
+    {
+        if (zoneWidth <= 0) return 0;
+        return Math.Max(0, Math.Min(1, 1 - Math.Abs(needle - zone) / (zoneWidth * .5)));
     }
 
     /// <summary>Invalidates stale commands and clears all encounter-local points, effects and movement state.</summary>
@@ -162,9 +177,9 @@ public sealed class LandingChallengeRuntime
         AttemptsRemaining = InitialAttempts = protectedMisses = 0; LastMissProtected = false; LastScore = null; Error = null;
         motionTime = lastClock = feedbackRemaining = fishPhase = 0;
         FishPosition = ZonePosition = .5; IsTelegraphingBurst = false;
-        triggerUses.Clear(); previousAccuracy = null; successfulStrikes = goodStrikes = perfectStrikes = misses = 0;
+        triggerUses.Clear(); previousAccuracy = null; successfulStrikes = hitStrikes = criticalStrikes = misses = 0;
         encounterTag = null; encounterRarity = CardRarity.Common;
-        goodWidth = perfectWidth = fishSlow = fishMotionTime = integratedTime = 0;
+        zoneWidth = criticalWidth = fishSlow = fishMotionTime = integratedTime = 0;
     }
 
     /// <summary>Integrates conditional slowing on a fixed clock grid so results do not depend on render-frame subdivision.</summary>
@@ -175,12 +190,12 @@ public sealed class LandingChallengeRuntime
         while (integratedTime + IntegrationStep <= target)
         {
             SamplePositions(integratedTime, fishMotionTime);
-            bool inGood = Math.Abs(FishPosition - ZonePosition) <= (FishWidth + GoodWidth) * .5;
-            fishMotionTime += IntegrationStep * (inGood ? 1 - fishSlow : 1);
+            bool inZone = Math.Abs(FishPosition - ZonePosition) <= ZoneWidth * .5;
+            fishMotionTime += IntegrationStep * (inZone ? 1 - fishSlow : 1);
             integratedTime += IntegrationStep;
         }
         SamplePositions(integratedTime, fishMotionTime);
-        bool overlap = Math.Abs(FishPosition - ZonePosition) <= (FishWidth + GoodWidth) * .5;
+        bool overlap = Math.Abs(FishPosition - ZonePosition) <= ZoneWidth * .5;
         SamplePositions(target, fishMotionTime + (target - integratedTime) * (overlap ? 1 - fishSlow : 1));
     }
 
@@ -193,7 +208,7 @@ public sealed class LandingChallengeRuntime
     /// <summary>Samples separate fish and zone clocks while preserving each authored learnable movement pattern.</summary>
     private void SamplePositions(double zoneTime, double fishTime)
     {
-        ZonePosition = GoodWidth * .5 + (1 - GoodWidth)
+        ZonePosition = ZoneWidth * .5 + (1 - ZoneWidth)
             * (.5 + .5 * Math.Sin(zoneTime * 2 * Math.PI / settings.ZonePeriod));
         double t = fishTime + fishPhase;
         double position;

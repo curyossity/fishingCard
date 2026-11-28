@@ -8,6 +8,12 @@ public sealed class LandingScoreSequence
     public const float MaximumDuration = 7.5f;
     /// <summary>One Strike-panel turn: entering and leaving rig scoring take the same single turn as a change between contributors.</summary>
     public const float BoundaryTurnDuration = .14f;
+    /// <summary>Source of the accuracy-base step (the Strike card's own ram).</summary>
+    public const int StrikeSourceId = -1;
+    /// <summary>Source of a critical hit's final whole-strike multiplier step, also delivered by the Strike card.</summary>
+    public const int CriticalSourceId = -2;
+    /// <summary>Whether a step is delivered by the Strike card (the accuracy base or the critical multiplier) rather than a rig creature.</summary>
+    public static bool FromStrike(Step step) => step.SourceId < 0;
     public readonly struct Step
     {
         public readonly int SourceId;
@@ -51,7 +57,7 @@ public sealed class LandingScoreSequence
         var multipliers = score.Contributions.Where(c => c.Multiplier != 1).ToArray();
         OperationCount = additions.Length + multipliers.Length;
         bool scoring = score.Points > 0;
-        var steps = new List<Step> { new Step(-1, score.Base, score.Base, false, 0, scoring ? .52f : .28f) };
+        var steps = new List<Step> { new Step(StrikeSourceId, score.Base, score.Base, false, 0, scoring ? .52f : .28f) };
         decimal subtotal = score.Base, product = 1;
         float time = scoring ? .60f : .34f;
         // Uncapped rigs retain every operation, but present related operations together instead of unreadable rapid flashes.
@@ -79,6 +85,15 @@ public sealed class LandingScoreSequence
             float strength = StrengthFor(previous, value, score.Base);
             float span = .68f + strength * .22f;
             steps.Add(new Step(group[0].SourceId, value, amount, true, time, span, group.Select(c => c.SourceId).ToArray(), previous, strength));
+            time += span;
+        }
+        if (score.Critical != 1 && scoring)
+        {
+            // A critical hit's whole-strike multiplier is the last beat before the slam: the Strike card rams once more.
+            decimal previous = steps[steps.Count - 1].Value;
+            float strength = StrengthFor(previous, score.Points, score.Base);
+            float span = .68f + strength * .22f;
+            steps.Add(new Step(CriticalSourceId, score.Points, score.Critical, true, time, span, new[] { CriticalSourceId }, previous, strength));
             time += span;
         }
         // Compress only time above the readable per-beat floor, retaining arithmetic and every grouped identity.

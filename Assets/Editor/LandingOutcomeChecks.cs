@@ -169,7 +169,7 @@ public static class LandingOutcomeChecks
         {
             if (!owner.LandingFeedbackPending) model.AdvanceTo(Time.realtimeSinceStartupAsDouble);
             double distance = Math.Abs(model.FishPosition - model.ZonePosition);
-            bool aligned = succeed ? distance < model.PerfectWidth * .15 : distance > (model.GoodWidth + model.FishWidth) * .5 + .05;
+            bool aligned = succeed ? distance < model.CriticalWidth * .3 : distance > model.ZoneWidth * .5 + .05;
             if (model.CanStrike && aligned) owner.TryStrikeLanding(model.Occurrence, model.Revision);
             yield return null;
         }

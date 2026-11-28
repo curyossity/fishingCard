@@ -72,8 +72,8 @@ public static class LandingChallengeSceneChecks
                 {
                     model.AdvanceTo(Time.realtimeSinceStartupAsDouble);
                     double distance = Math.Abs(model.FishPosition - model.ZonePosition);
-                    aligned = model.CanStrike && (succeed ? distance < model.PerfectWidth * .2
-                        : distance > (model.GoodWidth + model.FishWidth) * .5 + .04);
+                    aligned = model.CanStrike && (succeed ? distance < model.CriticalWidth * .3
+                        : distance > model.ZoneWidth * .5 + .04);
                     if (aligned) break;
                     yield return null;
                 }
@@ -81,8 +81,8 @@ public static class LandingChallengeSceneChecks
                 yield return null;
                 model.AdvanceTo(Time.realtimeSinceStartupAsDouble);
                 double currentDistance = Math.Abs(model.FishPosition - model.ZonePosition);
-                if (succeed ? currentDistance >= (model.PerfectWidth + model.FishWidth) * .5
-                    : currentDistance <= (model.GoodWidth + model.FishWidth) * .5) { strike--; continue; }
+                if (succeed ? currentDistance >= model.CriticalWidth * .5
+                    : currentDistance <= model.ZoneWidth * .5) { strike--; continue; }
                 long revision = model.Revision;
                 var button = (UnityEngine.UI.Button)viewData.FindProperty("strike").objectReferenceValue;
                 button.onClick.Invoke();

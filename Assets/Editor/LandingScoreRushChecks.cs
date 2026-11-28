@@ -21,7 +21,7 @@ public static class LandingScoreRushChecks
     public static int ValidateRules()
     {
         checks = 0;
-        var score = new LandingScore(LandingAccuracy.Perfect, 20, 30, 12, new[] {
+        var score = new LandingScore(LandingAccuracy.Critical, 20, 30, 12, new[] {
             new LandingContribution(2,"Multiply first in rig",0,3), new LandingContribution(1,"Add",30,1),
             new LandingContribution(3,"Multiply",0,4), new LandingContribution(4,"Recovery",0,1,1) });
         var sequence = new LandingScoreSequence(score);
@@ -30,13 +30,13 @@ public static class LandingScoreRushChecks
         Check(sequence.Steps.Count == 4, "Attempt recovery became a scoring operation.");
         Check(sequence.StepAt(.01f) == 0 && sequence.StepAt(99) == 3, "Sequence time lookup failed.");
         Check(sequence.Duration < LandingScoreSequence.MaximumDuration && sequence.PayoutAt < sequence.Duration, "Combo feedback is not bounded.");
-        var ordinary = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect,20,6,1.3m,new[] {new LandingContribution(1,"Add",6,1),new LandingContribution(2,"Multiply",0,1.3m)}));
+        var ordinary = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical,20,6,1.3m,new[] {new LandingContribution(1,"Add",6,1),new LandingContribution(2,"Multiply",0,1.3m)}));
         Check(ordinary.Steps.Last().Value == 33.8m, "Fractional score lost precision.");
         Check(ordinary.Duration < sequence.Duration && ordinary.Intensity < sequence.Intensity, "Ordinary hits do not feel distinct.");
         var miss = new LandingScoreSequence(new LandingScore(LandingAccuracy.Miss,0,0,1,Array.Empty<LandingContribution>()));
         Check(miss.Steps.Count == 1 && miss.Intensity == 0 && miss.Duration < 1, "An ordinary Miss earned a score celebration.");
         var many = Enumerable.Range(0, 150).Select(i => new LandingContribution(i,"Add",1,1)).ToArray();
-        var longSequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Good,10,150,1,many));
+        var longSequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Hit,10,150,1,many));
         Check(longSequence.OperationCount == 150 && longSequence.Steps.Skip(1).Sum(s=>s.SourceIds.Count)==150 && longSequence.Steps.Last().Value == 160 && longSequence.Duration < LandingScoreSequence.MaximumDuration, "Long rigs truncate contributions or extend feedback indefinitely.");
         foreach (var step in sequence.Steps.Skip(1))
         {
@@ -45,12 +45,12 @@ public static class LandingScoreRushChecks
         }
         var decimalItems = Enumerable.Range(0,12).Select(i=>new LandingContribution(i,"Fraction",.03m,1.07m)).ToArray();
         decimal product = 1; foreach(var item in decimalItems) product *= item.Multiplier;
-        var precise = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect,20,.36m,product,decimalItems));
+        var precise = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical,20,.36m,product,decimalItems));
         Check(precise.Steps.Last().Value == precise.Score.Points,"Animation changed the authoritative decimal arithmetic order.");
         Check(LandingScoreRush.Format(600) == "600" && LandingScoreRush.Format(12000000) == "12M", "Large readout formatting failed.");
         var model = new LandingChallengeRuntime(); double clock = 0;
         model.Begin(1,100000,LandingChallengeChecks.Settings(),Array.Empty<LandingRigMember>(),new System.Random(1),clock);
-        LandingChallengeChecks.Strike(model,LandingAccuracy.Perfect,ref clock);
+        LandingChallengeChecks.Strike(model,LandingAccuracy.Critical,ref clock);
         double fish = model.FishPosition, zone = model.ZonePosition; long revision = model.Revision; decimal points = model.Points; int attempts = model.AttemptsRemaining;
         model.HoldPresentationClock(clock + 2); model.AdvanceTo(clock + 2);
         Check(model.FishPosition == fish && model.ZonePosition == zone,"Held presentation advanced motion.");
@@ -67,17 +67,17 @@ public static class LandingScoreRushChecks
     /// <summary>Checks gain-based visual hierarchy, exact delivery and the readable long-rig time budget.</summary>
     private static void ValidateModifierStrength()
     {
-        var small = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 2, 1,
+        var small = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 2, 1,
             new[] { new LandingContribution(1, "Small addition", 2, 1) }));
-        var large = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 100, 1,
+        var large = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 100, 1,
             new[] { new LandingContribution(1, "Large addition", 100, 1) }));
         Check(small.Steps[1].Strength < .1f && large.Steps[1].Strength > .4f, "Small and major bonuses share the same visual intensity.");
         Check(small.Steps[1].EndAt < large.Steps[1].EndAt, "Small bonuses do not resolve faster.");
-        var tinyMultiplier = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 0, 1.01m,
+        var tinyMultiplier = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 1.01m,
             new[] { new LandingContribution(1, "Tiny multiplier", 0, 1.01m) }));
-        var earlyMultiplier = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 0, 2,
+        var earlyMultiplier = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 2,
             new[] { new LandingContribution(1, "Early multiplier", 0, 2) }));
-        var lateMultiplier = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 100, 2,
+        var lateMultiplier = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 100, 2,
             new[] { new LandingContribution(1, "Foundation", 100, 1), new LandingContribution(2, "Late multiplier", 0, 2) }));
         var late = lateMultiplier.Steps.Last();
         Check(tinyMultiplier.Steps[1].Strength < small.Steps[1].Strength, "A nominal multiplier fakes a major gain.");
@@ -88,12 +88,12 @@ public static class LandingScoreRushChecks
         Check(Math.Abs(small.Steps[0].ImpactAt - .3016f) < .000001f && small.EntryAt == .60f && Math.Abs(small.Steps[1].Time - small.EntryAt - LandingScoreSequence.BoundaryTurnDuration) < .000001f, "Card collision lost its accuracy windup or entry transition.");
         var mixed = Enumerable.Range(0, 150).Select(i => new LandingContribution(i, "Grouped", 1, 1.02m)).ToArray();
         decimal product = 1; foreach (var item in mixed) product *= item.Multiplier;
-        var longSequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 150, product, mixed));
+        var longSequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 150, product, mixed));
         Check(longSequence.Duration < LandingScoreSequence.MaximumDuration && longSequence.Steps.Last().Value == longSequence.Score.Points, "Mixed long rigs break the bounded exact sequence.");
         Check(longSequence.Steps.Skip(1).Sum(s => s.SourceIds.Count) == 300, "Grouped delivery drops an operation/source identity.");
         Check(longSequence.Steps.Skip(1).All(s => s.EndAt - s.Time >= .49999f), "Tempo compression removes collision preparation or recovery.");
         Check(longSequence.Steps.Skip(1).All(s => s.Strength >= 0 && s.Strength <= 1 && s.Time < s.LaunchAt && s.LaunchAt < s.ImpactAt && s.ImpactAt < s.EndAt), "Weighted steps have invalid strength or event order.");
-        var repeat = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 5, 2,
+        var repeat = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 5, 2,
             new[] { new LandingContribution(4, "Same source", 5, 2) }));
         Check(LandingCardHandoff.DurationFor(repeat, 0) == 0 && LandingCardHandoff.DurationFor(repeat, 1) == 0, "Initial source repeats an ordinary turn after its boundary transition.");
         Check(LandingCardHandoff.DurationFor(repeat, 2) == 0, "Repeated source unnecessarily flips its card.");
@@ -103,7 +103,7 @@ public static class LandingScoreRushChecks
     /// <summary>Checks three-turn encounter boundaries, single-turn contributor changes and bounded dense-rig schedules.</summary>
     private static void ValidateBoundaryHandoffs()
     {
-        var sequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 5, 2,
+        var sequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 5, 2,
             new[] { new LandingContribution(4, "Add", 5, 1), new LandingContribution(8, "Multiply", 0, 2) }));
         float duration = LandingScoreSequence.BoundaryTurnDuration;
         foreach (float start in new[] { sequence.EntryAt, sequence.ReturnAt })
@@ -122,18 +122,18 @@ public static class LandingScoreRushChecks
         var between = LandingCardHandoff.Sample(sequence, sequence.Steps[2].Time + .03f);
         Check(between.Active && between.Turns == 1 && between.VisibleStep == 1 && LandingCardHandoff.DurationFor(sequence, 2) <= duration, "Contributor turns differ from the strike-to-rig turn.");
         Check(sequence.ReturnAt == sequence.Steps.Last().EndAt && sequence.PayoutAt >= sequence.ReturnAt + duration, "Return truncates the last rebound or overlaps payout.");
-        var ordinary = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 0, 1, Array.Empty<LandingContribution>()));
+        var ordinary = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 1, Array.Empty<LandingContribution>()));
         Check(!ordinary.HasContributors && !LandingCardHandoff.Sample(ordinary, ordinary.EntryAt).Active && ordinary.Duration < 2, "An empty rig receives encounter/attacker turns.");
         var uneven = new[] { new LandingContribution(20, "Foundation", 1, 1) }
             .Concat(Enumerable.Range(0, 15).Select(i => new LandingContribution(i, "Multiply", 0, 2))).ToArray();
-        var worst = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 1, 32768, uneven));
+        var worst = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 1, 32768, uneven));
         Check(worst.Steps.Count == 10 && worst.Intensity == 1 && worst.Duration < LandingScoreSequence.MaximumDuration
             && worst.Steps.Skip(1).All(s => s.EndAt - s.Time >= .49999f), "Nine grouped beats plus both three-turn boundaries exceed the timing budget.");
         for (int count = 1; count <= 150; count++)
         {
             var contributions = Enumerable.Range(0, count).Select(i => new LandingContribution(i, "Dense", 1, 1.01m)).ToArray();
             decimal product = 1; foreach (var item in contributions) product *= item.Multiplier;
-            var dense = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, count, product, contributions));
+            var dense = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, count, product, contributions));
             Check(dense.Duration < LandingScoreSequence.MaximumDuration && dense.Steps.Skip(1).All(s => s.EndAt - s.Time >= .49999f), "Boundary turns exceed the feedback bound or remove readable collisions.");
         }
     }
@@ -144,7 +144,7 @@ public static class LandingScoreRushChecks
         Check(LandingStrikeWater.DamageLevel(25, 100) == .5f && LandingStrikeWater.DamageLevel(50, 100) == 1 && LandingStrikeWater.DamageLevel(51, 100) == 1, "Glass does not fill at half Resistance.");
         Check(LandingStrikeWater.DamageLevel(decimal.MaxValue, 1) == 1 && LandingStrikeWater.DamageLevel(decimal.MaxValue, decimal.MaxValue) == 1, "Overkill overflows the visual ratio.");
         Check(LandingStrikeWater.DamageLevel(0, 100) == 0 && LandingStrikeWater.DamageLevel(-1, 100) == 0 && LandingStrikeWater.DamageLevel(20, 0) == 0, "Empty or invalid damage leaves water.");
-        var sequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 10, 2,
+        var sequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 10, 2,
             new[] { new LandingContribution(1, "Add", 10, 1), new LandingContribution(2, "Multiply", 0, 2) }));
         var first = sequence.Steps[0]; var add = sequence.Steps[1]; var last = sequence.Steps[2];
         Check(LandingStrikeWater.LevelAt(sequence, 100, first.ImpactAt - .0001f, false) == 0, "Water rises before contact.");
@@ -154,7 +154,7 @@ public static class LandingScoreRushChecks
         Check(Math.Abs(LandingStrikeWater.LevelAt(sequence, 100, last.ImpactAt + .08f + LandingStrikeWater.DrainSeconds * .5f, false) - .5f) < .00001f, "Water does not drain over two-thirds of a second.");
         Check(LandingStrikeWater.LevelAt(sequence, 100, last.ImpactAt + .08f + LandingStrikeWater.DrainSeconds + .001f, false) == 0, "Water persists after the drain.");
         Check(LandingStrikeWater.LevelAt(sequence, 100, last.ImpactAt, true) == 1, "Reduced motion loses the delivered result.");
-        var ordinary = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 0, 1, Array.Empty<LandingContribution>()));
+        var ordinary = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 1, Array.Empty<LandingContribution>()));
         Check(LandingStrikeWater.LevelAt(ordinary, 20, ordinary.Duration - .0001f, false) == 0, "Ordinary feedback ends before its drain can finish.");
         var miss = new LandingScoreSequence(new LandingScore(LandingAccuracy.Miss, 0, 0, 1, Array.Empty<LandingContribution>()));
         Check(LandingStrikeWater.LevelAt(miss, 100, .3f, false) == 0, "An ordinary Miss fills the glass.");
@@ -163,7 +163,7 @@ public static class LandingScoreRushChecks
     /// <summary>Checks final-only approach/contact/rebound slow motion, reversible clocks and the shared controller timeout bound.</summary>
     private static void ValidateImpactTiming()
     {
-        var score = new LandingScore(LandingAccuracy.Perfect, 20, 200, 50,
+        var score = new LandingScore(LandingAccuracy.Critical, 20, 200, 50,
             new[] { new LandingContribution(1, "Add", 200, 1), new LandingContribution(2, "Multiply", 0, 5), new LandingContribution(3, "Multiply", 0, 10) });
         var sequence = new LandingScoreSequence(score); var timing = new LandingImpactTiming(sequence);
         Check(timing.FocusCount == 1 && timing.Focuses(sequence.Steps.Count - 1) && !timing.Focuses(1) && !timing.Focuses(2) && timing.Duration > sequence.Duration && timing.Duration < LandingScoreSequence.MaximumDuration, "Major hits lack bounded emphasis.");
@@ -188,20 +188,20 @@ public static class LandingScoreRushChecks
             }
         }
         Check(Enumerable.Range(0, 301).All(i => Math.Abs(timing.ToSequence(timing.ToReal(sequence.Duration * i / 300f)) - sequence.Duration * i / 300f) < .00001f), "Presentation clocks cannot seek or skip reliably.");
-        var ordinary = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 2, 1, new[] { new LandingContribution(1, "Small", 2, 1) }));
+        var ordinary = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 2, 1, new[] { new LandingContribution(1, "Small", 2, 1) }));
         var plain = new LandingImpactTiming(ordinary);
         Check(plain.FocusCount == 0 && plain.Duration == ordinary.Duration && plain.ToSequence(1) == 1, "Ordinary hits receive cinematic pacing.");
-        var earlyMajor = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 10000, 1.0001m,
+        var earlyMajor = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 10000, 1.0001m,
             new[] { new LandingContribution(1, "Large earlier hit", 10000, 1), new LandingContribution(2, "Small final hit", 0, 1.0001m) }));
         Check(earlyMajor.Steps[1].Strength >= .75f && new LandingImpactTiming(earlyMajor).FocusCount == 0
             && new LandingImpactTiming(earlyMajor).Duration == earlyMajor.Duration, "An earlier major hit substitutes for a weak final impact.");
-        var singleMajor = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 2000, 1,
+        var singleMajor = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 2000, 1,
             new[] { new LandingContribution(1, "Only creature", 2000, 1) }));
         Check(new LandingImpactTiming(singleMajor).Focuses(1), "A single final creature cannot trigger the effect.");
-        var accuracyOnly = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 2000, 0, 1, Array.Empty<LandingContribution>()));
+        var accuracyOnly = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 2000, 0, 1, Array.Empty<LandingContribution>()));
         Check(new LandingImpactTiming(accuracyOnly).FocusCount == 0, "Accuracy-only damage triggers a creature close-up.");
         var uneven = new[] { new LandingContribution(20, "Foundation", 1, 1) }.Concat(Enumerable.Range(0, 15).Select(i => new LandingContribution(i, "Multiply", 0, 2))).ToArray();
-        var dense = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 1, 32768, uneven));
+        var dense = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 1, 32768, uneven));
         Check(new LandingImpactTiming(dense).Duration < LandingScoreSequence.MaximumDuration, "Slow motion exceeds the controller gate for dense rigs.");
     }
 
@@ -340,7 +340,7 @@ public static class LandingScoreRushChecks
         var reduced=(UnityEngine.UI.Toggle)data.FindProperty("reducedMotionToggle").objectReferenceValue;
         var sound=(UnityEngine.UI.Toggle)data.FindProperty("soundToggle").objectReferenceValue;
         reduced.SetIsOnWithoutNotify(false);sound.SetIsOnWithoutNotify(true);
-        yield return Strike(owner,LandingAccuracy.Perfect);
+        yield return Strike(owner,LandingAccuracy.Critical);
         var receipt=owner.LastLandingStrike;Check(owner.LandingFeedbackPending&&rush.IsPlaying,"Accepted strike did not start a sequence.");
         Check(rush.Sequence.Steps.Count>=3,"Fixture lacks an addition and multiplier.");
         decimal points=owner.Landing.Points;long revision=owner.Landing.Revision;int attempts=owner.Landing.AttemptsRemaining;
@@ -374,8 +374,10 @@ public static class LandingScoreRushChecks
         Check(owner.Landing.Points==points&&owner.Landing.Revision==revision&&owner.Landing.AttemptsRemaining==attempts,"Presentation reran scoring or attempts.");
         owner.CompleteLandingFeedback();yield return null;
         Check(!rush.IsPlaying,"Skip left animation running.");
-        // The Strike panel's label returns to its idle prompt once the strike ends; contributors never stay in the slot.
-        Check(!scoringPortrait.IsShowingContributors&&mainPortrait.sprite==targetPortrait&&(mainName.text==targetName||mainName.text==LandingStrikePanel.IdleLabel)&&mainTags.text==targetTags,"Skip left a contributor in the Strike panel.");
+        // The Strike panel's label returns to its idle prompt (or the line's verdict, if the strike ended the encounter) once the
+        // strike ends; contributors never stay in the slot.
+        var restLabels=new[]{targetName,LandingStrikePanel.IdleLabel,"CREATURE LANDED","NO ATTEMPTS LEFT"};
+        Check(!scoringPortrait.IsShowingContributors&&mainPortrait.sprite==targetPortrait&&restLabels.Contains(mainName.text)&&mainTags.text==targetTags,"Skip left a contributor in the Strike panel.");
         Check(landing.GetComponentsInChildren<AudioSource>().All(s=>!s.isPlaying),"Skip left audio playing.");
         Check(cards.All(c=>c.transform.localScale==Vector3.one&&c.transform.localRotation==Quaternion.identity),"Card transforms did not return to rest.");
         if(owner.Landing.State==LandingChallengeState.Active)yield return Land(owner,true);
@@ -386,7 +388,7 @@ public static class LandingScoreRushChecks
         foreach(string name in new[]{"Sardine","Cuttlefish","Stormjaw Tuna"})
             for(int i=0;i<29;i++) Check(owner.Rig.TryAcquire(owner.Rig.Revision,Card(name),owner.Rig.Members.Length,out _,out _),"Could not upgrade the big-score fixture.");
         Force(owner,Card("Sardine"));yield return Accept(owner);int priorLevel=owner.Rig.FindSpecies(Card("Sardine").UniqueId).Level;
-        reduced.SetIsOnWithoutNotify(false);yield return Strike(owner,LandingAccuracy.Perfect);
+        reduced.SetIsOnWithoutNotify(false);yield return Strike(owner,LandingAccuracy.Critical);
         Check(owner.Landing.State==LandingChallengeState.Succeeded&&owner.LandingFeedbackPending,"Winning strike did not resolve immediately with feedback pending.");
         Check(owner.Rig.FindSpecies(Card("Sardine").UniqueId).Level==priorLevel,"Duplicate upgraded before its score was presented.");
         Check(rush.Sequence.Intensity>.8f&&rush.Sequence.Score.Points>500,"Big-score fixture did not amplify the result.");
@@ -428,7 +430,7 @@ public static class LandingScoreRushChecks
             var model=owner.Landing;
             if(!owner.LandingFeedbackPending)model.AdvanceTo(Time.realtimeSinceStartupAsDouble);
             double distance=Math.Abs(model.FishPosition-model.ZonePosition);
-            if(!owner.LandingFeedbackPending&&model.CanStrike&&(accuracy==LandingAccuracy.Perfect?distance<(model.PerfectWidth+model.FishWidth)*.5-.01:distance>(model.GoodWidth+model.FishWidth)*.5+.05))owner.TryStrikeLanding(model.Occurrence,model.Revision);
+            if(!owner.LandingFeedbackPending&&model.CanStrike&&(accuracy==LandingAccuracy.Critical?distance<model.CriticalWidth*.3:distance>model.ZoneWidth*.5+.05))owner.TryStrikeLanding(model.Occurrence,model.Revision);
             if(owner.Landing.Revision==revision)yield return null;
         }
         Check(owner.Landing.Revision>revision,"Strike alignment timed out.");

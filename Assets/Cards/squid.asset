@@ -50,7 +50,7 @@ MonoBehaviour:
   landingBaitEffects: []
   primaryAbility:
     name: 'Patient Window'
-    description: 'The fish moves {percent}% slower while overlapping Good.'
+    description: 'The needle moves {percent}% slower inside the zone.'
     effects:
     - kind: 11
       trigger: 0

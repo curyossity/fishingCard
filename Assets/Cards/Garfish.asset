@@ -50,7 +50,7 @@ MonoBehaviour:
   landingBaitEffects: []
   primaryAbility:
     name: 'Ambush'
-    description: 'The first successful strike gains +{amount} Landing Points if Perfect.'
+    description: 'The first successful strike gains +{amount} Landing Points if critical.'
     effects:
     - kind: 0
       trigger: 0

@@ -23,7 +23,8 @@ public static class RigAbilityText
         {
             string number = Number(effect.Amount(level)), amount = Highlight("+" + number, richText);
             string count = Count(effect), sentence;
-            string strikes = effect.Accuracy == LandingAccuracyFilter.Successful ? "Successful strikes" : effect.Accuracy + " strikes";
+            string strikes = effect.Accuracy == LandingAccuracyFilter.Successful ? "Successful strikes" : effect.Accuracy == LandingAccuracyFilter.Critical ? "Critical hits"
+                : effect.Accuracy == LandingAccuracyFilter.Hit ? "Non-critical hits" : "Misses";
             switch (effect.Kind)
             {
                 case RigAbilityKind.LandingMultiplier:
@@ -42,14 +43,14 @@ public static class RigAbilityText
                     sentence = "Prevents insertion before this creature" + Condition(effect) + "."; break;
                 case RigAbilityKind.BlockInsertionAfter:
                     sentence = "Prevents insertion after this creature" + Condition(effect) + "."; break;
-                case RigAbilityKind.PerfectBase:
-                    sentence = strikes + " use " + number + "× the Perfect accuracy base."; break;
-                case RigAbilityKind.GoodWidth:
-                    sentence = "Widen Good by " + Number(effect.Amount(level) * 100) + "%."; break;
-                case RigAbilityKind.PerfectWidth:
-                    sentence = "Widen Perfect by " + Number(effect.Amount(level) * 100) + "% within Good."; break;
-                case RigAbilityKind.FishSlowInGood:
-                    sentence = "The fish moves " + Number(effect.Amount(level) * 100) + "% slower while overlapping Good."; break;
+                case RigAbilityKind.PeakBase:
+                    sentence = strikes + " use " + number + "× the top accuracy base."; break;
+                case RigAbilityKind.ZoneWidth:
+                    sentence = "Widen the zone by " + Number(effect.Amount(level) * 100) + "%."; break;
+                case RigAbilityKind.CriticalWidth:
+                    sentence = "Widen the critical core by " + Number(effect.Amount(level) * 100) + "%, within the zone."; break;
+                case RigAbilityKind.SlowInZone:
+                    sentence = "The needle moves " + Number(effect.Amount(level) * 100) + "% slower inside the zone."; break;
                 default: throw new ArgumentOutOfRangeException();
             }
             if (effect.Trigger != RigAbilityTrigger.Continuous) sentence = "On " + (effect.Trigger == RigAbilityTrigger.Acquired ? "acquisition: " : effect.Trigger == RigAbilityTrigger.Upgraded ? "upgrade: " : "strike: ") + sentence;

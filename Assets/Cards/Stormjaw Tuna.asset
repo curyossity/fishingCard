@@ -50,7 +50,7 @@ MonoBehaviour:
   landingBaitEffects: []
   primaryAbility:
     name: 'Lightning Strike'
-    description: 'Your first Perfect strike each encounter scores ×{multiplier}.'
+    description: 'Your first critical hit each encounter scores ×{multiplier}.'
     effects:
     - kind: 1
       trigger: 0

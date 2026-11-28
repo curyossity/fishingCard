@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 
-public enum LandingAccuracy { Miss, Good, Perfect }
-public enum LandingAccuracyFilter { Successful, Good, Perfect, Miss }
+public enum LandingAccuracy { Miss, Hit, Critical }
+public enum LandingAccuracyFilter { Successful, Hit, Critical, Miss }
 
 /// <summary>An explicitly authored role ability; empty current creature lists grant no new abilities.</summary>
 [Serializable]
@@ -72,14 +72,14 @@ public sealed class LandingRigRule
         switch (Ability.Condition)
         {
             case RigStrikeCondition.FirstSuccessful: return context.Successes == 0;
-            case RigStrikeCondition.FirstPerfect: return context.Perfects == 0;
-            case RigStrikeCondition.PreviousPerfect: return context.Previous == LandingAccuracy.Perfect;
+            case RigStrikeCondition.FirstCritical: return context.Criticals == 0;
+            case RigStrikeCondition.PreviousCritical: return context.Previous == LandingAccuracy.Critical;
             case RigStrikeCondition.PreviousMiss: return context.Previous == LandingAccuracy.Miss;
             case RigStrikeCondition.HalfResistance: return context.Points >= context.Resistance / 2;
             case RigStrikeCondition.FinalAttempt: return context.Attempts == 1;
             case RigStrikeCondition.HigherRarity: return context.EncounterRarity > source.Rarity;
             case RigStrikeCondition.EncounterTag: return string.Equals(Ability.EncounterTag, context.EncounterTag, StringComparison.OrdinalIgnoreCase);
-            case RigStrikeCondition.FirstGood: return context.Goods == 0;
+            case RigStrikeCondition.FirstHit: return context.Hits == 0;
             case RigStrikeCondition.FirstMiss: return context.Misses == 0;
             case RigStrikeCondition.TwoSuccessful: return context.Previous != null && context.Previous != LandingAccuracy.Miss;
             default: return true;
@@ -96,8 +96,8 @@ public sealed class LandingRigRule
     public bool Matches(LandingAccuracy result)
     {
         return Accuracy == LandingAccuracyFilter.Successful ? result != LandingAccuracy.Miss
-            : Accuracy == LandingAccuracyFilter.Good ? result == LandingAccuracy.Good
-            : Accuracy == LandingAccuracyFilter.Perfect ? result == LandingAccuracy.Perfect : result == LandingAccuracy.Miss;
+            : Accuracy == LandingAccuracyFilter.Hit ? result == LandingAccuracy.Hit
+            : Accuracy == LandingAccuracyFilter.Critical ? result == LandingAccuracy.Critical : result == LandingAccuracy.Miss;
     }
 }
 
@@ -132,7 +132,7 @@ public sealed class LandingRigMember
 public sealed class LandingStrikeContext
 {
     public decimal Points, Resistance;
-    public int Attempts, Successes, Goods, Perfects, Misses;
+    public int Attempts, Successes, Hits, Criticals, Misses;
     public LandingAccuracy? Previous;
     public CardRarity EncounterRarity;
     public string EncounterTag;
@@ -167,12 +167,17 @@ public sealed class LandingScore
     public decimal Bonuses { get; }
     public decimal Multiplier { get; }
     public decimal Points { get; }
+    /// <summary>Needle closeness to the zone center at the strike: 1 at the center, 0 at the edge or outside.</summary>
+    public double Precision { get; }
+    /// <summary>Final whole-strike critical multiplier: 1 unless the strike was Critical.</summary>
+    public decimal Critical { get; }
     public IReadOnlyList<LandingContribution> Contributions { get; }
-    /// <summary>Captures all score components without rounding away fractional multipliers.</summary>
-    public LandingScore(LandingAccuracy accuracy, decimal basis, decimal bonuses, decimal multiplier, LandingContribution[] contributions)
+    /// <summary>Captures all score components without rounding away fractional multipliers; a critical multiplier applies last, to the whole strike.</summary>
+    public LandingScore(LandingAccuracy accuracy, decimal basis, decimal bonuses, decimal multiplier, LandingContribution[] contributions, double precision = 0, decimal critical = 1)
     {
-        Accuracy = accuracy; Base = basis; Bonuses = bonuses; Multiplier = multiplier;
-        Points = checked((basis + bonuses) * multiplier);
+        if (critical < 1) throw new ArgumentException("A critical multiplier cannot reduce a strike.");
+        Accuracy = accuracy; Base = basis; Bonuses = bonuses; Multiplier = multiplier; Precision = precision; Critical = critical;
+        Points = checked((basis + bonuses) * multiplier * critical);
         Contributions = Array.AsReadOnly((LandingContribution[])(contributions ?? Array.Empty<LandingContribution>()).Clone());
     }
 }
@@ -180,10 +185,21 @@ public sealed class LandingScore
 /// <summary>Pure positional scoring over an encounter snapshot; the encountered creature is never part of that snapshot.</summary>
 public static class LandingScoring
 {
-    /// <summary>Applies flat bonuses first and multiplies eligible multipliers in committed rig/effect order.</summary>
-    public static LandingScore Resolve(LandingAccuracy accuracy, LandingSettings settings, IReadOnlyList<LandingRigMember> rig, LandingStrikeContext context = null)
+    /// <summary>
+    /// Whole-point accuracy base for a successful strike: the minimum at the zone's edge rising linearly to the maximum at its
+    /// center (rounded half away from zero); a Miss has no base.
+    /// </summary>
+    public static decimal AccuracyBase(LandingAccuracy accuracy, double precision, LandingSettings settings)
     {
-        decimal basis = accuracy == LandingAccuracy.Perfect ? settings.PerfectPoints : accuracy == LandingAccuracy.Good ? settings.GoodPoints : 0;
+        if (accuracy == LandingAccuracy.Miss) return 0;
+        decimal share = (decimal)Math.Max(0, Math.Min(1, precision));
+        return Math.Round(settings.MinimumPoints + (settings.MaximumPoints - settings.MinimumPoints) * share, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>Applies flat bonuses first, multiplies eligible multipliers in committed rig/effect order, then a critical hit's final multiplier.</summary>
+    public static LandingScore Resolve(LandingAccuracy accuracy, double precision, LandingSettings settings, IReadOnlyList<LandingRigMember> rig, LandingStrikeContext context = null)
+    {
+        decimal basis = AccuracyBase(accuracy, precision, settings);
         decimal bonus = 0, multiplier = 1;
         decimal substitutedBase = basis;
         var contributions = new List<LandingContribution>();
@@ -194,7 +210,7 @@ public static class LandingScoring
             {
                 if (!rule.IsEligible(accuracy, member, context)) continue;
                 if (rule.Ability != null && rule.Ability.Kind != RigAbilityKind.LandingBonus && rule.Ability.Kind != RigAbilityKind.LandingMultiplier
-                    && rule.Ability.Kind != RigAbilityKind.PerfectBase) continue;
+                    && rule.Ability.Kind != RigAbilityKind.PeakBase) continue;
                 if (!string.IsNullOrWhiteSpace(rule.AdjacentTag)
                     && !(i > 0 && rig[i - 1].HasTag(rule.AdjacentTag))
                     && !(i + 1 < rig.Count && rig[i + 1].HasTag(rule.AdjacentTag))) continue;
@@ -210,9 +226,9 @@ public static class LandingScoring
                     if (count == 0) continue;
                 }
                 decimal amount = checked(rule.Bonus * count);
-                if (rule.Ability?.Kind == RigAbilityKind.PerfectBase)
+                if (rule.Ability?.Kind == RigAbilityKind.PeakBase)
                 {
-                    decimal nextBase = Math.Max(substitutedBase, checked(settings.PerfectPoints * rule.Amount));
+                    decimal nextBase = Math.Max(substitutedBase, checked(settings.MaximumPoints * rule.Amount));
                     amount = checked(nextBase - substitutedBase); substitutedBase = nextBase;
                 }
                 bonus = checked(bonus + amount); multiplier = checked(multiplier * rule.Multiplier);
@@ -220,6 +236,7 @@ public static class LandingScoring
                     contributions.Add(new LandingContribution(member.Id, member.Name + ": " + rule.Label, amount, rule.Multiplier, 0, rule.Explanation, rule.SupportingIds));
             }
         }
-        return new LandingScore(accuracy, basis, bonus, multiplier, contributions.ToArray());
+        decimal critical = accuracy == LandingAccuracy.Critical ? settings.CriticalMultiplier : 1;
+        return new LandingScore(accuracy, basis, bonus, multiplier, contributions.ToArray(), precision, critical);
     }
 }

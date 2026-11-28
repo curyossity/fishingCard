@@ -52,8 +52,8 @@ public sealed class RigBuildChange
         {
             case RigAbilityKind.LandingBonus:return "Bonus";case RigAbilityKind.LandingMultiplier:return "Multiplier";
             case RigAbilityKind.ExtraAttempts:return "Attempts";case RigAbilityKind.MissProtection:return "Miss guards";
-            case RigAbilityKind.GoodWidth:return "Good width";case RigAbilityKind.PerfectWidth:return "Perfect width";
-            case RigAbilityKind.FishSlowInGood:return "Slow in Good";case RigAbilityKind.PerfectBase:return "Perfect base";
+            case RigAbilityKind.ZoneWidth:return "Zone width";case RigAbilityKind.CriticalWidth:return "Critical core";
+            case RigAbilityKind.SlowInZone:return "Slow in zone";case RigAbilityKind.PeakBase:return "Top base";
             case RigAbilityKind.ValueBonus:return "Sale bonus";case RigAbilityKind.ValueMultiplier:return "Sale multiplier";
             default:return "Insertion guard";
         }
@@ -62,7 +62,7 @@ public sealed class RigBuildChange
     private static string Amount(RigAbilityKind kind,decimal value)
     {
         bool multiplier=kind==RigAbilityKind.LandingMultiplier||kind==RigAbilityKind.ValueMultiplier;
-        bool percent=kind==RigAbilityKind.GoodWidth||kind==RigAbilityKind.PerfectWidth||kind==RigAbilityKind.FishSlowInGood;
+        bool percent=kind==RigAbilityKind.ZoneWidth||kind==RigAbilityKind.CriticalWidth||kind==RigAbilityKind.SlowInZone;
         return (multiplier?"×":"")+(multiplier?1+value:percent?value*100:value).ToString("0.##",CultureInfo.InvariantCulture)+(percent?"%":"");
     }
 }

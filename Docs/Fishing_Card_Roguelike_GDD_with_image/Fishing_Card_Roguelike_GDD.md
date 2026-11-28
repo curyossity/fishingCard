@@ -76,9 +76,9 @@ The 13 November 2026 [Landing Challenge specification](../Landing%20Challenge%20
 
 ### Interaction and outcome
 
-- A horizontal track contains an independently moving fish indicator and landing zone. The player controls neither element.
+- A horizontal track contains an independently moving narrow needle and landing zone. The player controls neither element.
 - Press **Space** or **STRIKE**. Evaluate overlap at the strike timestamp.
-- A smaller centered **Perfect** region has priority over the wider **Good** region. A fish outside Good is a **Miss**. The supplied Miss wording is being clarified; the implementation uses no overlap with Good.
+- The zone is one gradient (28 November 2026): a strike scores more the closer the needle is to the zone's center. A hidden centered critical core (10% of the zone) scores a **critical hit**, which multiplies the whole strike by ×1.5. A needle outside the zone is a **Miss**.
 - Every strike consumes an attempt, including Miss. Initially use **four attempts**, configurable for balancing.
 - Accumulate encounter-local Landing Points. Reach Resistance to succeed immediately, including on the final attempt; exhaust attempts below Resistance to fail immediately and end the expedition.
 - Briefly freeze both indicators for accuracy/scoring feedback. Presentation does not delay authoritative success/failure or allow a duplicate strike.
@@ -103,7 +103,7 @@ The initial model is:
 
 `Strike Landing Points = (Accuracy Base + Applicable Rig Bonuses) × Product of Applicable Rig Multipliers`
 
-Prototype bases are **Miss 0 / Good 10 / Perfect 20**. Apply eligible flat bonuses before multiplying eligible multipliers. A normal Miss receives no ordinary successful-strike bonuses or multipliers; an explicit Miss scoring ability is required to change that behavior. Retain fractional scores in the current prototype rather than assigning a final integer-rounding policy. Each strike resolves and adds its score once, with source attribution for feedback. Points reset at the next encounter and are not sale value, Gold or permanent progression.
+The prototype accuracy base is **0 on a Miss, and 1 at the zone's edge rising linearly to 20 at its center** (whole points); a critical hit then multiplies the whole strike by **×1.5**, applied after the rig's multipliers. Apply eligible flat bonuses before multiplying eligible multipliers. A normal Miss receives no ordinary successful-strike bonuses or multipliers; an explicit Miss scoring ability is required to change that behavior. Retain fractional scores in the current prototype rather than assigning a final integer-rounding policy. Each strike resolves and adds its score once, with source attribution for feedback. Points reset at the next encounter and are not sale value, Gold or permanent progression.
 
 These numbers and the final numeric precision/rounding/special interactions remain open to balancing. Existing creature lists do not gain illustrative scoring abilities automatically. Primary abilities and their level/positional conditions must be explicitly authored. Upgraded species still supply one qualifying position.
 
@@ -143,7 +143,7 @@ Every creature species, including Apex species, has exactly one gameplay tag and
 | Predator | Exploitation and decisive payoff | Capitalize on favorable build or encounter conditions; precision itself belongs primarily to Elusive. |
 | Anchored | Structure and foundations | Placement is the central decision; establish positions that organize and strengthen the rig. |
 | Armored | Dependability and resilience | Reliable performance and recovery; remain useful even when the player makes no mistakes. |
-| Elusive | Finesse and mastery | Timing assistance and rewards for skillful execution; broader than Perfect-score multipliers alone. |
+| Elusive | Finesse and mastery | Timing assistance and rewards for skillful execution; broader than critical-hit multipliers alone. |
 
 Each philosophy may influence Landing Points, attempts, accuracy assistance or haul value. Outcomes are not exclusive to particular tags. Preserve different conditions and player decisions while supporting same-tag synergies, cross-tag support and independently useful abilities. Do not make every tag depend on collecting more of itself. Adaptability, efficiency and concentrated power remain available across the five philosophies.
 
@@ -228,7 +228,7 @@ A focused playtest can evaluate proposed controls, attempt counts or formulas wi
 | Area | Decisions still required |
 | --- | --- |
 | Slot machine | Exact rarity probability tables; no secondary-tag preference or extra landing connection. Four-of-five preparation and match rules are specified in the Slot Machine Mechanic supplement. |
-| Landing | Confirm the supplied Miss wording; final zone widths, boundary policy, attempts, movement tuning and feedback balance. Space/button strikes, graded overlap and immediate terminal outcomes are specified. |
+| Landing | Final gradient range, critical core share and multiplier, zone width, attempts, movement tuning and feedback balance. Space/button strikes, the gradient zone with a hidden critical core, and immediate terminal outcomes are specified. |
 | Scoring | Final base values, numeric precision/rounding/limits and special interactions. Initial flat-before-product model, ordinary Miss-zero rule and source attribution are specified. |
 | Difficulty | Resistance curves, rarity/characteristic influence and skill/build balance. |
 | Rig | Orientation, restriction combinations, no-legal-position handling and effect order. |

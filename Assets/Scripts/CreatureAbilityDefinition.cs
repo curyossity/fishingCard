@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum RigAbilityKind { LandingBonus, LandingMultiplier, ValueBonus, ValueMultiplier, ExtraAttempts, MissProtection, BlockInsertionBefore, BlockInsertionAfter, PerfectBase, GoodWidth, PerfectWidth, FishSlowInGood }
+public enum RigAbilityKind { LandingBonus, LandingMultiplier, ValueBonus, ValueMultiplier, ExtraAttempts, MissProtection, BlockInsertionBefore, BlockInsertionAfter, PeakBase, ZoneWidth, CriticalWidth, SlowInZone }
 public enum RigAbilityTrigger { Continuous, Acquired, Upgraded, Strike }
 public enum RigPositionCount { Once, Adjacent, ContiguousOther, Before, After, Other, DifferentNeighbors, Center, LineTip, DistinctTagsBefore, DistinctOtherTags }
 public enum RigValueTarget { Self, Adjacent, Before, After, All, UntilNextSameTag }
-public enum RigStrikeCondition { Always, FirstSuccessful, FirstPerfect, PreviousPerfect, PreviousMiss, HalfResistance, FinalAttempt, HigherRarity, EncounterTag, FirstGood, FirstMiss, TwoSuccessful }
+public enum RigStrikeCondition { Always, FirstSuccessful, FirstCritical, PreviousCritical, PreviousMiss, HalfResistance, FinalAttempt, HigherRarity, EncounterTag, FirstHit, FirstMiss, TwoSuccessful }
 
 /// <summary>One authored creature ability with related components, stepped level progression and optional coefficient caps.</summary>
 [Serializable]
@@ -104,7 +104,7 @@ public sealed class RigAbilityEffect
             throw new ArgumentException("Strike grants support additional attempts only.");
         if (trigger == RigAbilityTrigger.Strike && triggerLimit < 1)
             throw new ArgumentException("Strike attempt grants require a finite per-encounter trigger limit.");
-        bool scoring = kind == RigAbilityKind.LandingBonus || kind == RigAbilityKind.LandingMultiplier || kind == RigAbilityKind.PerfectBase;
+        bool scoring = kind == RigAbilityKind.LandingBonus || kind == RigAbilityKind.LandingMultiplier || kind == RigAbilityKind.PeakBase;
         if ((condition != RigStrikeCondition.Always || triggerLimit > 0) && !scoring && trigger != RigAbilityTrigger.Strike)
             throw new ArgumentException("Encounter conditions and trigger limits require a scoring rule or strike grant.");
         if (scoring && trigger != RigAbilityTrigger.Continuous)
@@ -115,7 +115,7 @@ public sealed class RigAbilityEffect
             throw new ArgumentException("Value, attempt and restriction components require whole-unit scaling; no rounding rule is implied.");
         if (kind == RigAbilityKind.ValueMultiplier && (amount % 1 != 0 || perLevel % 1 != 0))
             throw new ArgumentException("Fractional sale multipliers need an explicit economy rounding policy.");
-        if ((kind == RigAbilityKind.GoodWidth || kind == RigAbilityKind.PerfectWidth || kind == RigAbilityKind.FishSlowInGood)
+        if ((kind == RigAbilityKind.ZoneWidth || kind == RigAbilityKind.CriticalWidth || kind == RigAbilityKind.SlowInZone)
             && (trigger != RigAbilityTrigger.Continuous || maximumAmount <= 0 || maximumAmount > .95f))
             throw new ArgumentException("Motion and zone assistance require a continuous rule capped at 95% or less.");
         if (condition == RigStrikeCondition.EncounterTag && !Array.Exists(CreatureTagVocabulary.All, t => string.Equals(t, encounterTag, StringComparison.OrdinalIgnoreCase)))

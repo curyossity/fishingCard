@@ -25,28 +25,28 @@ The Line Tip is the final occupied position. Exactly at the center means equal n
 ## Shared encounter and trigger contracts
 
 - Only committed members at encounter start contribute; the encountered creature and Build previews never assist their own acquisition. Capture their current-level ability rules and positional conditions for the encounter.
-- Successful means Good or Perfect. Ordinary Misses still score zero and consume an attempt unless an explicitly authored rule changes that behavior.
+- Successful means a Hit or a critical hit. A "Hit" condition means a non-critical hit; abilities written for the former Good and Perfect grades read as non-critical and critical hits. Ordinary Misses still score zero and consume an attempt unless an explicitly authored rule changes that behavior.
 - Consecutive-strike conditions refer to immediately successive strikes in the same encounter. An intervening nonqualifying strike breaks the sequence. First-strike flags, sequences and once-per-encounter limits reset for each encounter.
-- Substituting an accuracy base changes scoring only; it does not reclassify a Good strike as Perfect for other triggers. Bonuses remain before multiplier products.
+- Substituting an accuracy base changes scoring only; it does not reclassify a non-critical hit as critical for other triggers. The substituted base is a multiple of the top (center) accuracy base. Bonuses remain before multiplier products.
 - A condition expressed as points already accumulated is evaluated before the current strike adds its score. A final-attempt condition uses attempts available before that strike is consumed or any resulting attempt grant occurs.
 - Resolve strike-triggered attempt grants once before checking exhaustion. Reaching Resistance still succeeds immediately; an extra attempt cannot revive an already failed encounter or extend a successful one.
 - Acquired and Upgraded are separate events. Continuous recalculation cannot repeat a grant, and expedition cleanup cannot fire gameplay removal triggers.
 
 Every effect must specify its trigger, recipients, condition, duration, limits and level progression. Flat score bonuses add before eligible multiplier products. Multiple scoring-base substitutions use the strongest replacement, without changing the actual accuracy grade. Attempt grants add across qualifying sources, with a separate per-rule encounter limit; strike attempt grants require a finite limit. Value bonuses add before value multiplier products. Continuous value derivation never compounds on its prior result.
 
-Good/Perfect width-growth contributions add within each family and respect the Landing profile's maximum growth. Perfect stays centered and contained within Good. Good assistance respects an authored maximum width without shrinking a larger authored baseline. Fish slowing uses the strongest active source, bounded by the profile's maximum slowing; movement remains positive. Conditional slowing advances on a fixed simulation grid independent of render cadence, while the zone keeps its original clock. Assistance caps and level coefficients are initial balancing values stored in game data, not finalized balance.
+Zone and critical-core width-growth contributions add within each family and respect the Landing profile's maximum growth. The critical core stays centered and contained within the zone, and keeps its authored size when only the zone widens. Zone assistance respects an authored maximum width without shrinking a larger authored baseline. Fish slowing uses the strongest active source, bounded by the profile's maximum slowing; movement remains positive. Conditional slowing advances on a fixed simulation grid independent of render cadence, while the zone keeps its original clock. Assistance caps and level coefficients are initial balancing values stored in game data, not finalized balance.
 
 ## Current implementation support
 
-- Landing bonus or additive multiplier growth above ×1, conditioned on successful/Good/Perfect/explicit-Miss accuracy.
+- Landing bonus or additive multiplier growth above ×1, conditioned on successful/Hit/Critical/explicit-Miss accuracy.
 - Additional encounter attempts or a count of protected Misses.
 - Whole-unit sale-value bonuses and multipliers applied to self, adjacent, before, after or all matching positions.
 - Continuous before/after insertion restrictions.
 - Explicit self-value grants triggered only by Acquired or only by Upgraded.
-- First-success/Good/Perfect/Miss conditions, previous-strike sequences, half-Resistance and final-attempt conditions, and encountered-tag/rarity filters.
+- First-success/Hit/Critical/Miss conditions, previous-strike sequences, half-Resistance and final-attempt conditions, and encountered-tag/rarity filters.
 - Per-rule limited strike-triggered attempts and scoring-base substitution, with source attribution retained for feedback.
 - Center, Line Tip, different-neighbor and distinct-tag conditions; bounded downstream value recipients stop before the next member sharing the source tag.
-- Good/Perfect width assistance and fish slowing while overlapping Good.
+- Zone and critical-core width assistance, and needle slowing inside the zone.
 
 All continuous flat value bonuses resolve before multiplier products. They use accumulated base value for all copies. Completed trigger grants are stored separately. Recalculation never repeats a trigger. Landing receives immutable current-level rules and source IDs from already committed members only.
 

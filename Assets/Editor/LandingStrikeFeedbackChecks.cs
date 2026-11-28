@@ -64,7 +64,7 @@ public static class LandingStrikeFeedbackChecks
         var data=new SerializedObject(feedback);
         string assistanceText=((TMP_Text)data.FindProperty("assistanceTotals").objectReferenceValue).text;
         Check(assistanceText.Contains("GOOD +")&&assistanceText.Contains("PERFECT +")&&assistanceText.Contains("SLOWER"),"Active assistance is not visible.");
-        yield return Strike(owner,LandingAccuracy.Perfect);
+        yield return Strike(owner,LandingAccuracy.Critical);
         var receipt=owner.LastLandingStrike;Check(receipt!=null&&receipt.Score==owner.Landing.LastScore,"Strike receipt missing.");
         Check(receipt.Score.Contributions.Any(c=>c.Bonus>0)&&receipt.Score.Contributions.Any(c=>c.Multiplier>1),"Fixture lacks additions and multipliers.");
         Check(feedback.Shown==receipt&&feedback.ContributorCount==receipt.Score.Contributions.Count(c=>c.Bonus!=0||c.Multiplier!=1),"Score sources were omitted or assistance was counted as score.");
@@ -139,7 +139,7 @@ public static class LandingStrikeFeedbackChecks
         while(model.Revision==revision&&Time.realtimeSinceStartupAsDouble<until)
         {
             model.AdvanceTo(Time.realtimeSinceStartupAsDouble);double distance=Math.Abs(model.FishPosition-model.ZonePosition);
-            if(model.CanStrike&&(accuracy==LandingAccuracy.Perfect?distance<model.PerfectWidth*.15:distance>(model.GoodWidth+model.FishWidth)*.5+.05))owner.TryStrikeLanding(model.Occurrence,model.Revision);
+            if(model.CanStrike&&(accuracy==LandingAccuracy.Critical?distance<model.CriticalWidth*.3:distance>model.ZoneWidth*.5+.05))owner.TryStrikeLanding(model.Occurrence,model.Revision);
             if(model.Revision==revision)yield return null;
         }
         Check(model.Revision>revision,"Timed out waiting for strike.");

@@ -67,7 +67,8 @@ public sealed partial class FishingRunController
             foreach (var member in preparedLandingRig) if (!ids.Add(member.Id)) throw new ArgumentException("Duplicate rig instance identity.");
             foreach (LandingAccuracy accuracy in Enum.GetValues(typeof(LandingAccuracy)))
             {
-                decimal maximumTotal = checked(LandingScoring.Resolve(accuracy, landingSettings, preparedLandingRig).Points * checked(landingSettings.Attempts + preparedExtraAttempts));
+                // Precision 1 (the zone's center) gives each grade's largest accuracy base, so this bounds every possible strike.
+                decimal maximumTotal = checked(LandingScoring.Resolve(accuracy, 1, landingSettings, preparedLandingRig).Points * checked(landingSettings.Attempts + preparedExtraAttempts));
                 if (maximumTotal < 0) throw new ArgumentException("Landing totals must be nonnegative.");
             }
             landingConfigurationError = null; return true;

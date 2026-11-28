@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// The player's side of the Landing machine, showing only who is attacking. At rest the Strike gauge shows a hook, READY and the
-/// accuracy bases. During a strike it shows the hook and the grade for the accuracy hit, and each contributing rig creature alone
+/// accuracy range. During a strike it shows the hook and the grade (HIT or CRITICAL), and each contributing rig creature alone
 /// (portrait, with its name and level in the label slot). The numbers themselves float off the creature card at each ram
 /// (LandingDamageNumbers), and the encounter creature lives on the opposite card, so the two sides never swap identities.
 /// </summary>
@@ -41,7 +41,7 @@ public sealed class LandingStrikePanel : MonoBehaviour
         {
             var accuracy = model.LastScore.Accuracy;
             grade.text = accuracy.ToString().ToUpperInvariant();
-            grade.color = accuracy == LandingAccuracy.Perfect ? new Color32(243, 210, 126, 255) : accuracy == LandingAccuracy.Good ? new Color32(242, 230, 200, 255) : new Color32(143, 131, 110, 255);
+            grade.color = accuracy == LandingAccuracy.Critical ? new Color32(243, 210, 126, 255) : accuracy == LandingAccuracy.Hit ? new Color32(242, 230, 200, 255) : new Color32(143, 131, 110, 255);
         }
         // At rest the gauge mirrors the challenge: ready while it runs, then the line's verdict once it has ended.
         var state = model != null ? model.State : LandingChallengeState.Active;
@@ -56,6 +56,6 @@ public sealed class LandingStrikePanel : MonoBehaviour
         if (!beside && label != null)
             label.text = striking ? StrikeLabel : open ? IdleLabel : state == LandingChallengeState.Succeeded ? "CREATURE LANDED" : "NO ATTEMPTS LEFT";
         if (!striking && legend != null && model != null)
-            legend.text = open ? "GOOD " + LandingScoreRush.Format(model.GoodPoints) + "   ·   PERFECT " + LandingScoreRush.Format(model.PerfectPoints) : "";
+            legend.text = open ? "HIT " + LandingScoreRush.Format(model.MinimumPoints) + "-" + LandingScoreRush.Format(model.MaximumPoints) + "   ·   CENTER SCORES MOST" : "";
     }
 }

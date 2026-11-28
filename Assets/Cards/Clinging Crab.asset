@@ -50,7 +50,7 @@ MonoBehaviour:
   landingBaitEffects: []
   primaryAbility:
     name: 'Sure Grip'
-    description: 'Your first Good each encounter uses {amount}× the Perfect accuracy base.'
+    description: 'Your first non-critical hit each encounter uses {amount}× the top accuracy base.'
     effects:
     - kind: 8
       trigger: 0

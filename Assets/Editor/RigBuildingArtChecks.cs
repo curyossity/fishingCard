@@ -220,7 +220,7 @@ public static class RigBuildingArtChecks
         while(model.State==LandingChallengeState.Active&&Time.realtimeSinceStartupAsDouble<deadline)
         {
             model.AdvanceTo(Time.realtimeSinceStartupAsDouble);double distance=Math.Abs(model.FishPosition-model.ZonePosition);
-            if(model.CanStrike&&(succeed?distance<model.PerfectWidth*.15:distance>(model.GoodWidth+model.FishWidth)*.5+.05)) owner.TryStrikeLanding(model.Occurrence,model.Revision);
+            if(model.CanStrike&&(succeed?distance<model.CriticalWidth*.3:distance>model.ZoneWidth*.5+.05)) owner.TryStrikeLanding(model.Occurrence,model.Revision);
             yield return null;
         }
         owner.CompleteLandingFeedback();owner.CompleteLandingOutcome(); // Score feedback and outcome beat have their own checks.

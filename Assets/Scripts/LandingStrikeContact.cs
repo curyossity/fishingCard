@@ -50,7 +50,7 @@ public sealed class LandingStrikeContact : MaskableGraphic
         if (strikeButton != null) strikeButton.SetActionPress(reduced ? 0 : press * press);
         float impactAge = age - contactAt;
         float kick = impactAge < 0 || impactAge > .23f ? 0 : Mathf.Exp(-impactAge * 24) * Mathf.Cos(impactAge * 35);
-        float force = accuracy == LandingAccuracy.Perfect ? 5 : accuracy == LandingAccuracy.Good ? 2.5f : -.65f;
+        float force = accuracy == LandingAccuracy.Critical ? 5 : accuracy == LandingAccuracy.Hit ? 2.5f : -.65f;
         RecoilOffset = reduced ? Vector2.zero : Vector2.up * (kick * force);
         RenderStamp(impactAge);
         SetVerticesDirty();
@@ -73,11 +73,11 @@ public sealed class LandingStrikeContact : MaskableGraphic
     private void RenderStamp(float time)
     {
         if (stamp == null) return;
-        float duration = accuracy == LandingAccuracy.Perfect ? .54f : accuracy == LandingAccuracy.Good ? .46f : .25f;
+        float duration = accuracy == LandingAccuracy.Critical ? .54f : accuracy == LandingAccuracy.Hit ? .46f : .25f;
         stamp.alpha = time < 0 ? 0 : 1 - Mathf.Clamp01((time - duration + .13f) / .13f);
         Rect bounds = rectTransform.rect;
         float enter = 1 - Mathf.Pow(1 - Mathf.Clamp01(time / .065f), 3);
-        float fullScale = accuracy == LandingAccuracy.Perfect ? 1 : accuracy == LandingAccuracy.Good ? .82f : .68f;
+        float fullScale = accuracy == LandingAccuracy.Critical ? 1 : accuracy == LandingAccuracy.Hit ? .82f : .68f;
         float scale = fullScale * (time < .065f ? Mathf.Lerp(.72f, 1.08f, enter) : 1 + .08f * Mathf.Exp(-(time - .065f) * 28) * Mathf.Cos((time - .065f) * 36));
         var stampRect = (RectTransform)stamp.transform;
         var parent = (RectTransform)stampRect.parent;
@@ -106,7 +106,7 @@ public sealed class LandingStrikeContact : MaskableGraphic
         if (!active) return;
         Rect bounds = rectTransform.rect;
         Vector2 center = new Vector2(Mathf.Lerp(bounds.xMin, bounds.xMax, position), bounds.center.y);
-        bool perfect = accuracy == LandingAccuracy.Perfect, miss = accuracy == LandingAccuracy.Miss;
+        bool critical = accuracy == LandingAccuracy.Critical, miss = accuracy == LandingAccuracy.Miss;
         float t = age - contactAt;
         Color tint = Tint();
         if (reduced)
@@ -114,11 +114,11 @@ public sealed class LandingStrikeContact : MaskableGraphic
             if (t < 0 || t > .25f) return;
             tint.a = .85f * (1 - Mathf.Clamp01((t - .16f) / .09f));
             // A fixed shape retains grade distinction without the flash, travelling fronts or stamped motion.
-            if (!miss) Line(mesh, center + Vector2.down * 30, center + Vector2.up * 30, perfect ? 4 : 2, tint);
+            if (!miss) Line(mesh, center + Vector2.down * 30, center + Vector2.up * 30, critical ? 4 : 2, tint);
             for (int side = -1; side <= 1; side += 2)
             {
                 Line(mesh, center + new Vector2(side * 18, -10), center + new Vector2(side * 29, -5), 2, tint);
-                if (perfect) Line(mesh, center + new Vector2(side * 18, 10), center + new Vector2(side * 29, 5), 2, tint);
+                if (critical) Line(mesh, center + new Vector2(side * 18, 10), center + new Vector2(side * 29, 5), 2, tint);
             }
             return;
         }
@@ -135,7 +135,7 @@ public sealed class LandingStrikeContact : MaskableGraphic
             }
             return;
         }
-        float duration = perfect ? .29f : miss ? .22f : .24f;
+        float duration = critical ? .29f : miss ? .22f : .24f;
         if (t >= duration) return;
         float progress = Mathf.Clamp01(t / duration);
         float fade = (1 - progress) * (1 - progress);
@@ -152,20 +152,20 @@ public sealed class LandingStrikeContact : MaskableGraphic
             return;
         }
         float flash = Mathf.Pow(1 - Mathf.Clamp01(t / .085f), 2);
-        if (perfect) tint = new Color(.42f, .90f, 1);
+        if (critical) tint = new Color(.42f, .90f, 1);
         // A broad reflection makes the whole glass acknowledge impact, while the hot core marks the true position.
-        Glow(mesh, center, new Vector2(perfect ? 200 : 130, bounds.height * 1.5f), Alpha(tint, flash * (perfect ? .40f : .26f)));
-        Glow(mesh, center, new Vector2(perfect ? 48 : 30, bounds.height), Alpha(tint, flash * .65f));
-        Line(mesh, center + Vector2.down * height, center + Vector2.up * height, perfect ? 5 : 3, new Color(1, .98f, .84f, flash));
+        Glow(mesh, center, new Vector2(critical ? 200 : 130, bounds.height * 1.5f), Alpha(tint, flash * (critical ? .40f : .26f)));
+        Glow(mesh, center, new Vector2(critical ? 48 : 30, bounds.height), Alpha(tint, flash * .65f));
+        Line(mesh, center + Vector2.down * height, center + Vector2.up * height, critical ? 5 : 3, new Color(1, .98f, .84f, flash));
         Line(mesh, center + Vector2.left * 20, center + Vector2.right * 20, 3, new Color(1, .98f, .84f, flash * .8f));
-        float distance = 12 + travel * (perfect ? 175 : 115);
+        float distance = 12 + travel * (critical ? 175 : 115);
         for (int side = -1; side <= 1; side += 2)
         {
             Vector2 at = center + Vector2.right * (side * distance);
             Glow(mesh, center + Vector2.right * (side * distance * .5f), new Vector2(distance, height * 1.8f), Alpha(tint, fade * .16f));
             Glow(mesh, at, new Vector2(24, height * 2.1f), Alpha(tint, fade * .30f));
-            Line(mesh, at + new Vector2(-side * 8, -height * .75f), at, perfect ? 3 : 2, Alpha(tint, fade * .85f));
-            Line(mesh, at, at + new Vector2(-side * 8, height * .75f), perfect ? 3 : 2, Alpha(tint, fade * .85f));
+            Line(mesh, at + new Vector2(-side * 8, -height * .75f), at, critical ? 3 : 2, Alpha(tint, fade * .85f));
+            Line(mesh, at, at + new Vector2(-side * 8, height * .75f), critical ? 3 : 2, Alpha(tint, fade * .85f));
             // Reflections run along the upper and lower glass edge rather than across any printed fields.
             for (int edge = -1; edge <= 1; edge += 2)
                 Line(mesh, at + new Vector2(-side * 18, edge * height), at + new Vector2(side * 10, edge * height), 2, Alpha(tint, fade * .6f));
@@ -173,7 +173,7 @@ public sealed class LandingStrikeContact : MaskableGraphic
     }
 
     /// <summary>Returns the grade's material accent; shape and motion also distinguish outcomes.</summary>
-    private Color Tint() => accuracy == LandingAccuracy.Perfect ? new Color(1, .84f, .47f) : accuracy == LandingAccuracy.Miss ? new Color(.78f, .57f, .45f) : new Color(.65f, .86f, .76f);
+    private Color Tint() => accuracy == LandingAccuracy.Critical ? new Color(1, .84f, .47f) : accuracy == LandingAccuracy.Miss ? new Color(.78f, .57f, .45f) : new Color(.65f, .86f, .76f);
 
     /// <summary>Preserves an accent's RGB while assigning an independent reflection envelope.</summary>
     private static Color Alpha(Color tint, float alpha) { tint.a = alpha; return tint; }

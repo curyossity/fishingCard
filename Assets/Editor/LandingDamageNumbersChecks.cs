@@ -23,7 +23,7 @@ public static class LandingDamageNumbersChecks
     public static int ValidateTiming()
     {
         checks = 0;
-        var sequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Perfect, 20, 5, 2,
+        var sequence = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 5, 2,
             new[] { new LandingContribution(4, "Add", 5, 1), new LandingContribution(8, "Multiply", 0, 2) }));
         Check(LandingDamageNumbers.Label(sequence, 0) == "+20" && LandingDamageNumbers.Label(sequence, 1) == "+5" && LandingDamageNumbers.Label(sequence, 2) == "×2", "Floating numbers do not name the hit's own effect.");
         Check(LandingDamageNumbers.ColorFor(sequence, 0) != LandingDamageNumbers.ColorFor(sequence, 1) && LandingDamageNumbers.ColorFor(sequence, 1) != LandingDamageNumbers.ColorFor(sequence, 2), "Base, addition and multiplier numbers share a colour.");
@@ -98,7 +98,9 @@ public static class LandingDamageNumbersChecks
             {
                 var step = sequence.Steps[i];
                 yield return Seek(rush, step.ImpactAt + .05f);
-                Check(!face.activeSelf && ContributorShown(presentation), "A contributor ram does not show only the rig creature.");
+                // A critical hit's final step is the Strike card's own second ram (hook and grade), not a rig creature.
+                if (LandingScoreSequence.FromStrike(step)) Check(face.activeSelf && !ContributorShown(presentation), "The critical step does not show the Strike card.");
+                else Check(!face.activeSelf && ContributorShown(presentation), "A contributor ram does not show only the rig creature.");
                 Check(Visible(layer).Contains(LandingDamageNumbers.Label(sequence, i)), "Contributor ram " + i + " did not float its effect.");
                 Check(slam.alpha == 0, "The final slam shows during the rams.");
             }
@@ -158,7 +160,7 @@ public static class LandingDamageNumbersChecks
         while (model.Revision == revision && Time.realtimeSinceStartupAsDouble < until)
         {
             if (!owner.LandingFeedbackPending) model.AdvanceTo(Time.realtimeSinceStartupAsDouble);
-            if (!owner.LandingFeedbackPending && model.CanStrike && Math.Abs(model.FishPosition - model.ZonePosition) < model.PerfectWidth * .15) owner.TryStrikeLanding(model.Occurrence, model.Revision);
+            if (!owner.LandingFeedbackPending && model.CanStrike && Math.Abs(model.FishPosition - model.ZonePosition) < model.CriticalWidth * .3) owner.TryStrikeLanding(model.Occurrence, model.Revision);
             if (model.Revision == revision) yield return null;
         }
         Check(model.Revision > revision, "Timed out waiting for a Perfect strike.");

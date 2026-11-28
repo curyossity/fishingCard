@@ -50,7 +50,7 @@ MonoBehaviour:
   landingBaitEffects: []
   primaryAbility:
     name: 'Graceful Glide'
-    description: 'Widen the Good region by {percent}%, without changing Perfect.'
+    description: 'Widen the zone by {percent}%, without changing the critical core.'
     effects:
     - kind: 9
       trigger: 0

@@ -11,7 +11,6 @@ public static class TackleLandingArtSetup
 {
     private const string Root = TackleDiscoverArtSetup.Root;
     private const string Source = "Docs/UIThemes/TackleApparatusConcept/AssetLibrary/";
-    public const string IndicatorPath = Root + "Art/Landing/Indicators/generic-fish.png";
     public const string HousingPath = Root + "Art/Landing/Integrated/landing-machine.png";
     public const string HousingSource = "Docs/UIThemes/TackleApparatusConcept/LandingIntegrated/landing-machine.png";
     private static readonly Color Cream = new Color32(222, 211, 165, 255), Ink = new Color32(55, 59, 44, 255);
@@ -44,7 +43,6 @@ public static class TackleLandingArtSetup
             var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings); settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings); importer.SaveAndReimport(); sprites.Add(asset.name, AssetDatabase.LoadAssetAtPath<Sprite>(path));
         }
-        ImportIndicator();
         ImportHousing();
         displayFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Root + "Fonts/PressStart2P.asset");
         bodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Root + "Fonts/VT323.asset");
@@ -93,13 +91,8 @@ public static class TackleLandingArtSetup
             fill.anchorMin = Vector2.zero; fill.anchorMax = Vector2.one; fill.offsetMin = fill.offsetMax = Vector2.zero;
             Bind(data, "progressFill", fill);
             var track = Rect("Track Interior", stage, new Rect(652, 614, 965, 84));
+            // The gradient zone, strike needle and critical marker are authored by LandingTrackSetup (chained from the score rush).
             track.gameObject.AddComponent<UnityEngine.UI.RectMask2D>(); Bind(data, "track", track);
-            var good = Motion(track, "landing-zone", 84); var perfect = Motion(track, "perfect-band", 84);
-            Bind(data, "goodZone", good); Bind(data, "perfectZone", perfect);
-            var marker = Art(track, "generic-fish", new Rect(0, 0, 53, 35));
-            var fish = marker.rectTransform; fish.name = "Fish Indicator";
-            fish.anchorMin = fish.anchorMax = fish.pivot = new Vector2(.5f, .5f); fish.anchoredPosition = Vector2.zero;
-            Bind(data, "fish", fish); Bind(data, "fishMarker", marker);
             var lampContent = Rect("Attempt Lamps", stage, new Rect(655, 734, 252, 55)); Bind(data, "lampContent", lampContent);
             var lamp = Art(lampContent, "lamp-off", new Rect(0, 0, 55, 55), 0, true); lamp.gameObject.SetActive(false);
             Bind(data, "lampTemplate", lamp); Bind(data, "lampOn", sprites["lamp-on"]); Bind(data, "lampOff", sprites["lamp-off"]);
@@ -133,29 +126,6 @@ public static class TackleLandingArtSetup
         finally { UnityEngine.Object.DestroyImmediate(root); }
     }
 
-    /// <summary>Creates centered independent zone layers so normalized model widths match the visible regions exactly.</summary>
-    private static RectTransform Motion(Transform track, string sprite, float height)
-    {
-        var image = Art(track, sprite, new Rect(0, 0, 120, height)); var rect = image.rectTransform;
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = Vector2.zero; return rect;
-    }
-    /// <summary>Imports the original generic pixel marker separately from the preserved Penpot exports.</summary>
-    private static void ImportIndicator()
-    {
-        const string original = "Docs/UIThemes/TackleApparatusConcept/LandingIndicator/generic-fish.png";
-        Folder(Root + "Art/Landing/Indicators");
-        if (!File.Exists(IndicatorPath) || !File.ReadAllBytes(IndicatorPath).SequenceEqual(File.ReadAllBytes(original))) File.Copy(original, IndicatorPath, true);
-        AssetDatabase.ImportAsset(IndicatorPath, ImportAssetOptions.ForceSynchronousImport);
-        var importer = (TextureImporter)AssetImporter.GetAtPath(IndicatorPath);
-        importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
-        importer.spritePixelsPerUnit = 100; importer.spritePivot = new Vector2(.5f, .5f); importer.spriteBorder = Vector4.zero;
-        importer.filterMode = FilterMode.Point; importer.wrapMode = TextureWrapMode.Clamp;
-        importer.mipmapEnabled = false; importer.isReadable = false; importer.alphaIsTransparency = true;
-        importer.npotScale = TextureImporterNPOTScale.None; importer.textureCompression = TextureImporterCompression.Uncompressed;
-        var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings); settings.spriteMeshType = SpriteMeshType.FullRect;
-        importer.SetTextureSettings(settings); importer.SaveAndReimport();
-        sprites.Add("generic-fish", AssetDatabase.LoadAssetAtPath<Sprite>(IndicatorPath));
-    }
 
     /// <summary>Imports the complete normalized Landing housing without cropping, slicing or altering the shared exterior.</summary>
     private static void ImportHousing()

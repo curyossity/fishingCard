@@ -111,7 +111,7 @@ public static class RigBuildingChecks
                     for (int step = 0; step < 10000 && !struck; step++)
                     {
                         clock += .01; model.AdvanceTo(clock);
-                        if (model.CanStrike && LandingChallengeRuntime.Grade(model.FishPosition, model.FishWidth, model.ZonePosition, model.GoodWidth, model.PerfectWidth) == LandingAccuracy.Miss)
+                        if (model.CanStrike && LandingChallengeRuntime.Grade(model.FishPosition, model.ZonePosition, model.ZoneWidth, model.CriticalWidth) == LandingAccuracy.Miss)
                             struck = model.TryStrike(model.Occurrence, model.Revision, clock);
                     }
                     Check(struck && model.Points == 0 && model.AttemptsRemaining == (miss == 0 ? 6 : 5), "Miss protection did not expire after exactly one Miss.");
@@ -148,11 +148,11 @@ public static class RigBuildingChecks
         effect.FindPropertyRelative("count").enumValueIndex = (int)count; effect.FindPropertyRelative("tag").stringValue = tag;
         effect.FindPropertyRelative("perPosition").boolValue = true; data.ApplyModifiedPropertiesWithoutUndo();
     }
-    /// <summary>Measures actual resolved Perfect points with current upgrade/position snapshots.</summary>
+    /// <summary>Measures actual resolved points for a dead-center critical with current upgrade/position snapshots, excluding the critical multiplier so only rig arithmetic is measured.</summary>
     private static decimal Score(RigRuntime rig)
     {
         var profile = ScriptableObject.CreateInstance<LandingChallengeProfile>();
-        try { return LandingScoring.Resolve(LandingAccuracy.Perfect, profile.CreateSettings(), rig.SnapshotForLanding(out _, out _)).Points; }
+        try { var score = LandingScoring.Resolve(LandingAccuracy.Critical, 1, profile.CreateSettings(), rig.SnapshotForLanding(out _, out _)); return score.Points / score.Critical; }
         finally { UnityEngine.Object.DestroyImmediate(profile); }
     }
     /// <summary>Fails immediately if a fixture acquisition is rejected.</summary>

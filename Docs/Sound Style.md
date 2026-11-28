@@ -30,7 +30,7 @@ Times below are file durations, not gameplay delays. Immediate cues are requeste
 | Pair / triple | 230 / 440 ms acknowledgment or fuller release at final settlement, aligned with the result lamps. No artificial post-settlement delay and no match cue for three different symbols. |
 | Encounter reveal | 200 ms card/air transition, once per new Landing occurrence. |
 | Accepted strike | 80 ms firm contact at time zero. Rejected input and Finish add no strike cue. |
-| Good / Perfect | 160 / 210 ms weight/contact versus a clearer electrical accent at the base-points impact, normally 76 ms after strike. |
+| Good / Perfect | The Strike card's rams (card body-check family): "Good" is the plain slap at the accuracy-base impact; "Perfect" is the slap with a charged accent on a critical hit's final ×1.5 ram. The cue names predate the gradient zone. |
 | Miss | One 140 ms damped low contact at time zero. Zero points produce no payout cue; a scoring/protected Miss retains actual rig-operation cues. |
 | Creature launch | Quiet 120 ms approach, with bounded playback pitch fitted to the actual projectile flight. |
 | Addition / multiplier | 180 / 250 ms pulse/contact versus a more substantial electrical impact at the frozen step's exact ImpactAt. Three takes each. |

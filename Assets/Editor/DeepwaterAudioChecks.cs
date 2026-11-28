@@ -79,7 +79,7 @@ public static class DeepwaterAudioChecks
             GameAudioPreferences.SetSoundEnabled(true);
             var player = root.GetComponent<DeepwaterSoundPlayer>(); var rush = root.GetComponent<LandingScoreRush>();
             ((UnityEngine.UI.Toggle)new SerializedObject(rush).FindProperty("soundToggle").objectReferenceValue).SetIsOnWithoutNotify(true);
-            foreach (var item in new[] { (LandingAccuracy.Miss, 0, "RuntimeMiss"), (LandingAccuracy.Good, 0, "RuntimeOrdinary"), (LandingAccuracy.Perfect, 7, "RuntimeStrong"), (LandingAccuracy.Perfect, 30, "RuntimeExceptional") })
+            foreach (var item in new[] { (LandingAccuracy.Miss, 0, "RuntimeMiss"), (LandingAccuracy.Hit, 0, "RuntimeOrdinary"), (LandingAccuracy.Critical, 7, "RuntimeStrong"), (LandingAccuracy.Critical, 30, "RuntimeExceptional") })
             {
                 var receipt = Receipt(item.Item1, item.Item2); int played = player.PlayedCount; rush.Present(receipt, Array.Empty<TackleRigCardView>(), true);
                 Check(player.PlayedCount > played, "Accepted receipt did not request its initial sound.");
@@ -97,10 +97,13 @@ public static class DeepwaterAudioChecks
                     // The Resistance drain is silent until its sound is revised.
                     Check(events.All(e => e.Cue != DeepwaterSoundCue.HealthDrain), "Disabled health-drain sound is still scheduled.");
                     // Ram contacts (the Strike card's own and each rig card's) land on their visible impacts.
-                    Check(events.Count(e => Math.Abs(Contact(e, player) - rush.Timing.ToReal(sequence.Steps[0].ImpactAt)) < .002f && e.Cue == (item.Item1 == LandingAccuracy.Perfect ? DeepwaterSoundCue.Perfect : DeepwaterSoundCue.Good)) == 1, "Accuracy quality lacks distinct impact sound.");
+                    // The Strike card's base ram is the plain slap; a critical's final x1.5 ram is the slap with its charged accent.
+                    Check(events.Count(e => Math.Abs(Contact(e, player) - rush.Timing.ToReal(sequence.Steps[0].ImpactAt)) < .002f && e.Cue == DeepwaterSoundCue.Good) == 1, "The Strike card's ram lacks its impact sound.");
+                    Check((item.Item1 == LandingAccuracy.Critical) == sequence.Steps.Any(s => s.SourceId == LandingScoreSequence.CriticalSourceId), "Critical step missing from a critical, or present on a hit.");
                     foreach (var step in sequence.Steps.Skip(1))
                     {
-                        Check(events.Count(e => Math.Abs(Contact(e, player) - rush.Timing.ToReal(step.ImpactAt)) < .002f && e.Cue == (step.Multiply ? DeepwaterSoundCue.Multiplier : DeepwaterSoundCue.Addition)) == 1, "Rig operation misses or duplicates its exact impact.");
+                        var cue = step.SourceId == LandingScoreSequence.CriticalSourceId ? DeepwaterSoundCue.Perfect : step.Multiply ? DeepwaterSoundCue.Multiplier : DeepwaterSoundCue.Addition;
+                        Check(events.Count(e => Math.Abs(Contact(e, player) - rush.Timing.ToReal(step.ImpactAt)) < .002f && e.Cue == cue) == 1, "Rig or critical ram misses or duplicates its exact impact.");
                         var travel = events.Single(e => Math.Abs(e.Time - rush.Timing.ToReal(step.LaunchAt)) < .00001f && e.Cue == DeepwaterSoundCue.Travel);
                         Check(Math.Abs(travel.Time + travel.Clip.length / travel.Pitch - rush.Timing.ToReal(step.ImpactAt)) <= .012, "Projectile approach tail does not meet its arrival.");
                     }

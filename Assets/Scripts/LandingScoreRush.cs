@@ -22,6 +22,7 @@ public sealed class LandingScoreRush : MonoBehaviour
     [SerializeField] private LandingRushGraphic particles;
     [SerializeField] private LandingStrikeFeedback feedback;
     [SerializeField] private LandingStrikeContact strikeContact;
+    [SerializeField] private LandingCriticalMarker criticalMarker;
     [SerializeField] private LandingDamageFeedback damage;
     [SerializeField] private LandingDamageNumbers numbers;
     // Serialized aliases retain older prefab/review compatibility; SoundEvents select active takes from the library.
@@ -97,13 +98,19 @@ public sealed class LandingScoreRush : MonoBehaviour
             var item = sequence.Steps[i];
             if (i == 0)
             {
-                // The Strike card's own ram: the same card body-check family as the rig rams, accented on a Perfect.
-                if (!missed) AddContact(item.ImpactAt, strike.Score.Accuracy == LandingAccuracy.Perfect ? DeepwaterSoundCue.Perfect : DeepwaterSoundCue.Good);
+                // The Strike card's own ram: the same card body-check family as the rig rams.
+                if (!missed) AddContact(item.ImpactAt, DeepwaterSoundCue.Good);
                 continue;
             }
             float flight = timing.ToReal(item.ImpactAt) - timing.ToReal(item.LaunchAt);
             float travelPitch = Mathf.Clamp(sound.Library.Find(DeepwaterSoundCue.Travel).Takes[0].length / flight, .5f, 2);
             AddSound(item.LaunchAt, DeepwaterSoundCue.Travel, travelPitch);
+            if (item.SourceId == LandingScoreSequence.CriticalSourceId)
+            {
+                // The critical hit's final ram: the slap with its charged accent ("Perfect" take).
+                AddContact(item.ImpactAt, DeepwaterSoundCue.Perfect);
+                continue;
+            }
             var impactCue = item.Multiply ? DeepwaterSoundCue.Multiplier : DeepwaterSoundCue.Addition;
             AddContact(item.ImpactAt, impactCue, LandingScoreSequence.NotePitch(i - 1), sequence.Intensity * sound.CueIntensityGainDb(impactCue));
         }
@@ -138,10 +145,12 @@ public sealed class LandingScoreRush : MonoBehaviour
         if (visible != shownStep)
         {
             shownStep = visible; var face = sequence.Steps[visible];
-            if (visible == 0) scoringPortrait.RestoreEncounter();
+            bool critical = face.SourceId == LandingScoreSequence.CriticalSourceId;
+            if (LandingScoreSequence.FromStrike(face)) scoringPortrait.RestoreEncounter();
             else scoringPortrait.ShowContributors(receipt.Members.Where(m => face.SourceIds.Contains(m.InstanceId)).ToArray());
-            operation.text = visible == 0 ? "" : (face.Multiply ? "×" + FormatMultiplier(face.Amount) : "+" + Format(face.Amount));
-            operation.color = face.Multiply ? new Color32(167, 220, 194, 255) : new Color32(240, 205, 133, 255);
+            operation.text = visible == 0 ? "" : critical ? "CRIT ×" + FormatMultiplier(face.Amount)
+                : face.Multiply ? "×" + FormatMultiplier(face.Amount) : "+" + Format(face.Amount);
+            operation.color = critical ? LandingDamageNumbers.CriticalColor : face.Multiply ? new Color32(167, 220, 194, 255) : new Color32(240, 205, 133, 255);
         }
         float handoffAlpha = LandingCardHandoff.CaptionOpacity(handoff.Progress);
         scoringPortrait.SetHandoffOpacity(handoffAlpha); operation.alpha = handoffAlpha;
@@ -162,12 +171,13 @@ public sealed class LandingScoreRush : MonoBehaviour
         caption.text = payout ? (receipt.Score.Points == 0 ? "MISS" : "LANDING POINTS") : receipt.Score.Accuracy.ToString().ToUpperInvariant();
         if (payout) operation.text = "+" + Format(receipt.Score.Points);
         readout.alpha = payout ? 1 - Mathf.Clamp01((payoutAge - .3f) / .24f) : 1;
-        feedback.SetScoreSources(payout || visible == 0 ? null : sequence.Steps[visible].SourceIds, 0);
+        feedback.SetScoreSources(payout || LandingScoreSequence.FromStrike(sequence.Steps[visible]) ? null : sequence.Steps[visible].SourceIds, 0);
         feedback.SetScoringFocus(!payout);
         value.rectTransform.localScale = Vector3.one;
         scoringPortrait.SetPulse(0); operation.rectTransform.localScale = operationRest; totalLabel.localScale = totalRest;
         machine.anchoredPosition = machineRest; glow.color = Color.clear;
         collision.Render(sequence, timing, elapsed, ReducedMotion);
+        if (criticalMarker != null) criticalMarker.Render(receipt, realElapsed, ReducedMotion);
         if (damage != null) damage.Render(sequence, receipt, elapsed, ReducedMotion);
         waterImpact.Render(sequence, elapsed, ReducedMotion);
         // After the water layer, so the slam owns its own number's scale.
@@ -196,6 +206,7 @@ public sealed class LandingScoreRush : MonoBehaviour
     {
         bool wasRunning = running; running = false; if (receipt != null) DisplayedTotal = receipt.PointsAfter;
         if (strikeContact != null) strikeContact.Clear();
+        if (criticalMarker != null) criticalMarker.Clear();
         RestoreMotion(); if (wasRunning) StopVoices();
         if (collision != null) collision.Clear();
         if (damage != null) damage.Clear();

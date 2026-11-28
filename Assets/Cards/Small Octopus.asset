@@ -50,7 +50,7 @@ MonoBehaviour:
   landingBaitEffects: []
   primaryAbility:
     name: 'Measured Rhythm'
-    description: 'Perfect strikes gain +{amount} Landing Points if the previous strike was also Perfect.'
+    description: 'Critical hits gain +{amount} Landing Points if the previous strike was also critical.'
     effects:
     - kind: 0
       trigger: 0

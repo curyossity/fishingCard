@@ -10,8 +10,12 @@ public sealed class TackleLandingPresentation : MonoBehaviour
 {
     [SerializeField] private DeepwaterSoundPlayer sound;
     [SerializeField] private TMP_Text phase, haul, creature, tags, points, resistance, attempts, movement, message, grade, breakdown, emptyRig;
-    [SerializeField] private UnityEngine.UI.Image portrait, fishMarker;
-    [SerializeField] private RectTransform track, fish, goodZone, perfectZone, progressFill, lampContent, rigContent;
+    [SerializeField] private UnityEngine.UI.Image portrait;
+    /// <summary>The moving needle (its art keeps its native pixel size) and the stepped zone it is graded against.</summary>
+    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("fishMarker")] private UnityEngine.UI.Image needleMarker;
+    [SerializeField] private RectTransform track, progressFill, lampContent, rigContent;
+    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("fish")] private RectTransform needle;
+    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("goodZone")] private RectTransform zone;
     [SerializeField] private UnityEngine.UI.Image lampTemplate;
     [SerializeField] private Sprite lampOn, lampOff;
     [SerializeField] private TackleRigCardView rigCardPrefab;
@@ -63,10 +67,9 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         // The banner may linger briefly into play, but a strike's scoring motion or an ended expedition takes the card back.
         if (reveal != null && reveal.Banner != null && reveal.Banner.IsShowing)
         { if (controller.LandingFeedbackPending || failure) reveal.Banner.Clear(); else reveal.Banner.Tick(); }
-        Position(fish, model.FishPosition, model.FishWidth);
-        Position(goodZone, model.ZonePosition, model.GoodWidth);
-        Position(perfectZone, model.ZonePosition, model.PerfectWidth);
-        fishMarker.color = model.IsTelegraphingBurst ? new Color32(255, 169, 76, 255) : Color.white;
+        PositionNeedle(model.FishPosition);
+        PositionZone(model.ZonePosition, model.ZoneWidth);
+        needleMarker.color = model.IsTelegraphingBurst ? new Color32(255, 169, 76, 255) : Color.white;
         movement.text = model.IsTelegraphingBurst ? "BURST SOON" : model.Pattern.ToString().ToUpperInvariant();
         if (revision != model.Revision || failed != failure || feedbackPending != controller.LandingFeedbackPending || revealPending != controller.LandingRevealPending
             || outcomePending != controller.LandingOutcomePending)
@@ -83,8 +86,8 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             for (int i = 0; i < lamps.Count; i++) lamps[i].sprite = i < model.AttemptsRemaining ? lampOn : lampOff;
             message.text = model.Error ?? (failure ? "Full haul paid: " + controller.LastHaulValue + ". Rig and upgrades cleared."
                 : controller.AwaitingRigPlacement ? "LANDED! Ready for rig placement."
-                : "Strike when the fish marker and zone align.  SPACE / STRIKE");
-            grade.text = model.LastScore == null ? "READY TO LAND" : model.LastScore.Accuracy.ToString().ToUpperInvariant() + "  +" + LandingScoreRush.Format(model.LastScore.Points)
+                : "Strike while the needle is in the zone: the closer to its center, the more it scores.  SPACE / STRIKE");
+            grade.text = model.LastScore == null ? "READY TO LAND" : model.LastScore.Accuracy.ToString().ToUpperInvariant()
                 + (model.LastMissProtected ? " / PROTECTED" : "");
             breakdown.text = Breakdown(model.LastScore, failure);
             scoreScroll.verticalNormalizedPosition = 1;
@@ -131,13 +134,17 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         if (outcomeOccurrence == model.Occurrence) creature.text = outcome.Header;
     }
 
-    /// <summary>Sizes the generic fish to exactly its scoring interval, preserving the icon's pixel aspect ratio.</summary>
-    private void Position(RectTransform rectangle, double center, double width)
+    /// <summary>Centers the needle on its scoring line at its art's native pixel size, so it stays narrow at any zone width.</summary>
+    private void PositionNeedle(double center)
     {
-        float pixels = (float)width * track.rect.width;
-        float height = rectangle == fish ? pixels * fishMarker.sprite.rect.height / fishMarker.sprite.rect.width : rectangle.sizeDelta.y;
-        rectangle.sizeDelta = new Vector2(pixels, height);
-        rectangle.anchoredPosition = new Vector2(((float)center - .5f) * track.rect.width, 0);
+        if (needleMarker.sprite != null) needle.sizeDelta = needleMarker.sprite.rect.size;
+        needle.anchoredPosition = new Vector2(((float)center - .5f) * track.rect.width, 0);
+    }
+    /// <summary>Sizes the zone to exactly its scoring width on the track.</summary>
+    private void PositionZone(double center, double width)
+    {
+        zone.sizeDelta = new Vector2((float)width * track.rect.width, zone.sizeDelta.y);
+        zone.anchoredPosition = new Vector2(((float)center - .5f) * track.rect.width, 0);
     }
     /// <summary>Displays the definition's species portrait independently of the generic moving fish marker.</summary>
     private void BindCreature()
@@ -185,7 +192,7 @@ public sealed class TackleLandingPresentation : MonoBehaviour
     /// <summary>Provides a short scrollable attribution sequence, retaining every source without truncating scoring data.</summary>
     private static string Breakdown(LandingScore score, bool failure)
     {
-        if (score == null) return "Good / Perfect timing\nCurrent rig amplifies each strike";
+        if (score == null) return "Closer to the center scores more\nCurrent rig amplifies each strike";
         var text = new StringBuilder("BASE ").Append(Number(score.Base));
         foreach (var item in score.Contributions)
         {
@@ -194,6 +201,7 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             if (item.Multiplier != 1) text.Append(" x").Append(Number(item.Multiplier));
             if (item.Attempts > 0) text.Append(" +").Append(item.Attempts).Append(" attempts");
         }
+        if (score.Critical != 1) text.Append("\nCRITICAL x").Append(Number(score.Critical));
         text.Append("\nTOTAL +").Append(LandingScoreRush.Format(score.Points));
         if (failure) text.Append("\nFailed creature not acquired");
         return text.ToString();

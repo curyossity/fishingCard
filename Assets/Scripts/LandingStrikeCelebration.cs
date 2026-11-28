@@ -24,13 +24,13 @@ public sealed class LandingStrikeCelebration : MaskableGraphic
     protected override void OnPopulateMesh(VertexHelper mesh)
     {
         mesh.Clear(); if (!visible) return;
-        bool perfect = accuracy == LandingAccuracy.Perfect, miss = accuracy == LandingAccuracy.Miss;
-        if (!reduced && !miss) Water(mesh, perfect);
-        Ribbon(mesh, miss, perfect);
+        bool critical = accuracy == LandingAccuracy.Critical, miss = accuracy == LandingAccuracy.Miss;
+        if (!reduced && !miss) Water(mesh, critical);
+        Ribbon(mesh, miss, critical);
     }
 
     /// <summary>Builds a warm enamel face with stepped brass bevels, inset corner studs and folded ribbon tails.</summary>
-    private static void Ribbon(VertexHelper mesh, bool miss, bool perfect)
+    private static void Ribbon(VertexHelper mesh, bool miss, bool critical)
     {
         Color shadow = new Color32(39, 27, 18, 235), dark = new Color32(102, 63, 26, 255);
         Color gold = miss ? (Color)new Color32(132, 111, 78, 255) : new Color32(236, 179, 62, 255);
@@ -65,18 +65,18 @@ public sealed class LandingStrikeCelebration : MaskableGraphic
                 Vector2 at = new Vector2(x * 288, y * 30);
                 Plate(mesh, at + Vector2.down, new Vector2(7, 7), 2, dark);
                 Plate(mesh, at, new Vector2(5, 5), 1, gold);
-                if (perfect) Quad(mesh, at + new Vector2(-1, 1), new Vector2(2, 2), light);
+                if (critical) Quad(mesh, at + new Vector2(-1, 1), new Vector2(2, 2), light);
             }
     }
 
     /// <summary>Emits an asymmetric cyan flash, faceted drops, rising bubbles and a few warm glints around the true contact.</summary>
-    private void Water(VertexHelper mesh, bool perfect)
+    private void Water(VertexHelper mesh, bool critical)
     {
-        float strength = perfect ? 1 : .65f;
+        float strength = critical ? 1 : .65f;
         float flash = Mathf.Pow(1 - Mathf.Clamp01((time - .055f) / .28f), 1.4f);
         Glow(mesh, origin + Vector2.up * 55, new Vector2(230, 205) * strength, new Color(.28f, .88f, 1, flash * .60f));
         Glow(mesh, origin, new Vector2(125, 105) * strength, new Color(.88f, 1, 1, flash * .98f));
-        for (int i = 0; i < (perfect ? 9 : 5); i++)
+        for (int i = 0; i < (critical ? 9 : 5); i++)
         {
             float angle = (i * 137.5f + 12) * Mathf.Deg2Rad;
             Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
@@ -85,7 +85,7 @@ public sealed class LandingStrikeCelebration : MaskableGraphic
             Vector2 normal = new Vector2(-direction.y, direction.x);
             Ray(mesh, origin + direction * 14, origin + direction * length * expansion, normal * (13 + i % 3 * 5), new Color(.60f, .96f, 1, flash * .42f));
         }
-        int count = perfect ? 14 : 7;
+        int count = critical ? 14 : 7;
         for (int i = 0; i < count; i++)
         {
             float delay = (i % 3) * .012f, life = .35f + i % 4 * .055f;
@@ -97,7 +97,7 @@ public sealed class LandingStrikeCelebration : MaskableGraphic
             float alpha = 1 - Mathf.Clamp01((p - .45f) / .55f);
             Drop(mesh, at, velocity.normalized, (12 + i % 4 * 5) * strength * (1 - .25f * p), alpha);
         }
-        for (int i = 0; i < (perfect ? 6 : 3); i++)
+        for (int i = 0; i < (critical ? 6 : 3); i++)
         {
             float delay = .045f + i % 3 * .023f, t = time - delay;
             if (t < 0 || t >= .5f) continue;
@@ -105,7 +105,7 @@ public sealed class LandingStrikeCelebration : MaskableGraphic
             Vector2 at = origin + new Vector2(side * (28 + i * 19) * strength, 30 + t * (300 + i * 65));
             Bubble(mesh, at, (8 + i % 3 * 8) * strength, Mathf.Min(1, t / .04f) * (1 - t / .5f));
         }
-        for (int i = 0; i < (perfect ? 5 : 2); i++)
+        for (int i = 0; i < (critical ? 5 : 2); i++)
         {
             float t = time - .035f * (i % 3);
             if (t < 0 || t > .32f) continue;

@@ -42,7 +42,7 @@ public static class LandingScoreShowcase
         }
         var model = new LandingChallengeRuntime(); var rules = rig.SnapshotForLanding(out int extra, out int protect); double clock = 0;
         model.Begin(1, 2000, LandingChallengeChecks.Settings(), rules, new System.Random(12), clock, extra, protect);
-        LandingChallengeChecks.Strike(model, LandingAccuracy.Perfect, ref clock);
+        LandingChallengeChecks.Strike(model, LandingAccuracy.Critical, ref clock);
         var receipt = new LandingStrikeReceipt(model, rig.Members);
         var view = root.GetComponent<TackleLandingPresentation>(); view.enabled = false;
         var viewData = new SerializedObject(view);

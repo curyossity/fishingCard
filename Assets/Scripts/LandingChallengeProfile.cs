@@ -8,14 +8,25 @@ public sealed class LandingChallengeProfile : ScriptableObject
     [SerializeField, Min(1)] private int attempts = 4;
     [SerializeField, Min(1)] private int defaultResistance = 40;
     [SerializeField, Min(0)] private int resistancePerDepth = 10;
-    [SerializeField, Min(0)] private float goodPoints = 10, perfectPoints = 20;
-    [SerializeField, Range(.01f, 1)] private float goodWidth = .24f, perfectWidth = .08f, fishWidth = .08f * (2f / 3f);
+    [Header("Precision Scoring")]
+    [Tooltip("Accuracy base for a hit at the very edge of the zone; it grows linearly to the maximum at the center.")]
+    [SerializeField, Min(0)] private float minimumPoints = 1;
+    [Tooltip("Accuracy base for a hit at the exact center of the zone.")]
+    [SerializeField, Min(0)] private float maximumPoints = 20;
+    [Tooltip("Share of the zone's width, centered, that scores a critical hit. Not drawn on the track.")]
+    [SerializeField, Range(.01f, 1)] private float criticalShare = .10f;
+    [Tooltip("Final multiplier on the whole strike (after the rig) for a critical hit.")]
+    [SerializeField, Min(1)] private float criticalMultiplier = 1.5f;
+    [Header("Track")]
+    [SerializeField, Range(.01f, .99f), UnityEngine.Serialization.FormerlySerializedAs("goodWidth")] private float zoneWidth = .24f;
+    [Tooltip("Width of the moving needle; scoring uses its center line, the width only keeps it on the track.")]
+    [SerializeField, Range(.001f, .1f)] private float indicatorWidth = .012f;
     [SerializeField, Min(.1f)] private float zonePeriod = 3.4f;
     [SerializeField, Min(.01f)] private float fishSpeed = .26f;
     [SerializeField, Min(.1f)] private float feedbackSeconds = .22f;
     [Header("Ability Assistance Limits")]
     [SerializeField, Range(0, .95f)] private float maximumZoneGrowth = .75f;
-    [SerializeField, Range(.01f, .99f)] private float maximumAssistedGoodWidth = .9f;
+    [SerializeField, Range(.01f, .99f), UnityEngine.Serialization.FormerlySerializedAs("maximumAssistedGoodWidth")] private float maximumAssistedZoneWidth = .9f;
     [SerializeField, Range(0, .95f)] private float maximumFishSlow = .75f;
     [Header("Movement Prototype")]
     [SerializeField, Min(.01f)] private float burstNormalSeconds = 1.8f, burstWarningSeconds = .35f, burstSeconds = .45f;
@@ -26,11 +37,11 @@ public sealed class LandingChallengeProfile : ScriptableObject
     /// <summary>Rejects invalid authoring before a run can change its current state.</summary>
     public LandingSettings CreateSettings()
     {
-        return new LandingSettings(attempts, defaultResistance, resistancePerDepth, goodPoints, perfectPoints,
-            goodWidth, perfectWidth, fishWidth, zonePeriod, fishSpeed, feedbackSeconds,
+        return new LandingSettings(attempts, defaultResistance, resistancePerDepth, minimumPoints, maximumPoints, criticalMultiplier,
+            zoneWidth, criticalShare, indicatorWidth, zonePeriod, fishSpeed, feedbackSeconds,
             new LandingMotionSettings(burstNormalSeconds, burstWarningSeconds, burstSeconds, warningSpeedMultiplier,
                 burstSpeedMultiplier, erraticStepSeconds, Array.ConvertAll(erraticPositions, value => (double)value)),
-            maximumZoneGrowth, maximumAssistedGoodWidth, maximumFishSlow);
+            maximumZoneGrowth, maximumAssistedZoneWidth, maximumFishSlow);
     }
 }
 
@@ -40,40 +51,48 @@ public sealed class LandingSettings
     public int Attempts { get; }
     public int DefaultResistance { get; }
     public int ResistancePerDepth { get; }
-    public decimal GoodPoints { get; }
-    public decimal PerfectPoints { get; }
-    public double GoodWidth { get; }
-    public double PerfectWidth { get; }
+    /// <summary>Accuracy base at the zone's edge and at its exact center; hits between them scale linearly with precision.</summary>
+    public decimal MinimumPoints { get; }
+    public decimal MaximumPoints { get; }
+    /// <summary>Final whole-strike multiplier for a critical hit.</summary>
+    public decimal CriticalMultiplier { get; }
+    /// <summary>Zone width as a share of the track.</summary>
+    public double ZoneWidth { get; }
+    /// <summary>Centered share of the zone's width that scores a critical hit.</summary>
+    public double CriticalShare { get; }
+    /// <summary>Absolute critical core width on the track before assistance.</summary>
+    public double CriticalWidth => ZoneWidth * CriticalShare;
+    /// <summary>Visual width of the needle; scoring uses its center line.</summary>
     public double FishWidth { get; }
     public double ZonePeriod { get; }
     public double FishSpeed { get; }
     public double FeedbackSeconds { get; }
     public LandingMotionSettings Motion { get; }
     public double MaximumZoneGrowth { get; }
-    public double MaximumAssistedGoodWidth { get; }
+    public double MaximumAssistedZoneWidth { get; }
     public double MaximumFishSlow { get; }
 
-    /// <summary>Creates an immutable configuration and validates nested zones, finite motion and nonnegative scoring.</summary>
-    public LandingSettings(int attempts, int resistance, int resistancePerDepth, float goodPoints, float perfectPoints,
-        double goodWidth, double perfectWidth, double fishWidth, double zonePeriod, double fishSpeed, double feedbackSeconds, LandingMotionSettings motion = null,
-        double maximumZoneGrowth = .75, double maximumAssistedGoodWidth = .9, double maximumFishSlow = .75)
+    /// <summary>Creates an immutable configuration and validates the zone, its critical core, finite motion and nonnegative scoring.</summary>
+    public LandingSettings(int attempts, int resistance, int resistancePerDepth, float minimumPoints, float maximumPoints, float criticalMultiplier,
+        double zoneWidth, double criticalShare, double indicatorWidth, double zonePeriod, double fishSpeed, double feedbackSeconds, LandingMotionSettings motion = null,
+        double maximumZoneGrowth = .75, double maximumAssistedZoneWidth = .9, double maximumFishSlow = .75)
     {
-        if (attempts < 1 || resistance < 1 || resistancePerDepth < 0 || !Finite(goodPoints) || !Finite(perfectPoints)
-            || goodPoints < 0 || perfectPoints < goodPoints || !Finite(goodWidth) || !Finite(perfectWidth) || !Finite(fishWidth)
-            || perfectWidth <= 0 || perfectWidth > goodWidth || goodWidth >= 1 || fishWidth <= 0 || fishWidth >= 1
+        if (attempts < 1 || resistance < 1 || resistancePerDepth < 0 || !Finite(minimumPoints) || !Finite(maximumPoints) || !Finite(criticalMultiplier)
+            || minimumPoints < 0 || maximumPoints < minimumPoints || criticalMultiplier < 1 || !Finite(zoneWidth) || !Finite(criticalShare) || !Finite(indicatorWidth)
+            || zoneWidth <= 0 || zoneWidth >= 1 || criticalShare <= 0 || criticalShare > 1 || indicatorWidth <= 0 || indicatorWidth >= 1
             || !Finite(zonePeriod) || zonePeriod <= 0 || !Finite(fishSpeed) || fishSpeed <= 0
             || !Finite(feedbackSeconds) || feedbackSeconds < 0)
-            throw new ArgumentException("Landing tuning requires finite positive movement, nested zones, attempts and Resistance.");
+            throw new ArgumentException("Landing tuning requires finite positive movement, a zone with a critical core, attempts and Resistance.");
         if (!Finite(maximumZoneGrowth) || maximumZoneGrowth < 0 || maximumZoneGrowth > .95
-            || !Finite(maximumAssistedGoodWidth) || maximumAssistedGoodWidth <= 0 || maximumAssistedGoodWidth >= 1
+            || !Finite(maximumAssistedZoneWidth) || maximumAssistedZoneWidth <= 0 || maximumAssistedZoneWidth >= 1
             || !Finite(maximumFishSlow) || maximumFishSlow < 0 || maximumFishSlow > .95)
             throw new ArgumentException("Ability assistance limits must preserve a bounded zone and positive fish movement.");
         Attempts = attempts; DefaultResistance = resistance; ResistancePerDepth = resistancePerDepth;
-        GoodPoints = (decimal)goodPoints; PerfectPoints = (decimal)perfectPoints;
-        GoodWidth = goodWidth; PerfectWidth = perfectWidth; FishWidth = fishWidth;
+        MinimumPoints = (decimal)minimumPoints; MaximumPoints = (decimal)maximumPoints; CriticalMultiplier = (decimal)criticalMultiplier;
+        ZoneWidth = zoneWidth; CriticalShare = criticalShare; FishWidth = indicatorWidth;
         ZonePeriod = zonePeriod; FishSpeed = fishSpeed; FeedbackSeconds = feedbackSeconds;
         Motion = motion ?? LandingMotionSettings.Prototype();
-        MaximumZoneGrowth = maximumZoneGrowth; MaximumAssistedGoodWidth = maximumAssistedGoodWidth; MaximumFishSlow = maximumFishSlow;
+        MaximumZoneGrowth = maximumZoneGrowth; MaximumAssistedZoneWidth = maximumAssistedZoneWidth; MaximumFishSlow = maximumFishSlow;
     }
 
     /// <summary>Resolves an optional creature-specific base independently of Weight, using editable prototype depth growth.</summary>

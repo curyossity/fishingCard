@@ -61,9 +61,9 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
             foreach (var rule in member.Rules)
             {
                 var kind = rule.Ability?.Kind;
-                if (kind != RigAbilityKind.GoodWidth && kind != RigAbilityKind.PerfectWidth && kind != RigAbilityKind.FishSlowInGood
+                if (kind != RigAbilityKind.ZoneWidth && kind != RigAbilityKind.CriticalWidth && kind != RigAbilityKind.SlowInZone
                     && !(kind == RigAbilityKind.ExtraAttempts && rule.Ability.Trigger == RigAbilityTrigger.Continuous) && kind != RigAbilityKind.MissProtection) continue;
-                string label = kind == RigAbilityKind.GoodWidth ? "GOOD" : kind == RigAbilityKind.PerfectWidth ? "PERFECT" : kind == RigAbilityKind.FishSlowInGood ? "SLOW" : kind == RigAbilityKind.ExtraAttempts ? "ATTEMPTS" : "PROTECT";
+                string label = kind == RigAbilityKind.ZoneWidth ? "ZONE" : kind == RigAbilityKind.CriticalWidth ? "CRITICAL" : kind == RigAbilityKind.SlowInZone ? "SLOW" : kind == RigAbilityKind.ExtraAttempts ? "ATTEMPTS" : "PROTECT";
                 var card = members.FirstOrDefault(m => m.InstanceId == member.Id);
                 var view = Pool(assistViews, chipPrefab, assistance, count++);
                 view.Bind(this, card, "ONGOING ASSISTANCE", label, rule.Explanation,
@@ -72,9 +72,9 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
             }
         HideUnused(assistViews, count); assistance.sizeDelta = new Vector2(Mathf.Max(1, count * 128), 28);
         assistanceTotals.text = string.Join("  ", new[] {
-            model.GoodZoneGrowth > .00001 ? "GOOD +" + Percent(model.GoodZoneGrowth) + "%" : "",
-            model.PerfectZoneGrowth > .00001 ? "PERFECT +" + Percent(model.PerfectZoneGrowth) + "%" : "",
-            model.FishSlowFraction > 0 ? "IN GOOD: " + Percent(model.FishSlowFraction) + "% SLOWER" : "" }.Where(s => s.Length > 0));
+            model.ZoneGrowth > .00001 ? "ZONE +" + Percent(model.ZoneGrowth) + "%" : "",
+            model.CriticalGrowth > .00001 ? "CRITICAL +" + Percent(model.CriticalGrowth) + "%" : "",
+            model.FishSlowFraction > 0 ? "IN ZONE: " + Percent(model.FishSlowFraction) + "% SLOWER" : "" }.Where(s => s.Length > 0));
     }
 
     /// <summary>Publishes a receipt once; repeated view refreshes cannot replay activation or change attribution.</summary>
@@ -105,9 +105,12 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
         int row = 0;
         if (rows != null)
         {
-            BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "Accuracy base", Number(score.Base), "The " + score.Accuracy + " accuracy base for this strike.", "", null);
+            BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "Accuracy base", Number(score.Base), "The accuracy base for this strike: the closer to the zone's center, the higher (" + Number(score.Base) + ").", "", null);
             foreach (var item in items) BindRow(Pool(rowViews, rowPrefab, rows, row++), item.Member, item.Title, item.Amount, item.Reason, item.Context, item.Support);
-            BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "TOTAL", LandingScoreRush.Format(score.Points) + " points", "(" + Number(score.Base) + " + " + Number(score.Bonuses) + ") × " + Number(score.Multiplier) + " = " + Number(score.Points), "Accuracy base plus flat bonuses, then the product of multipliers.", null);
+            if (score.Critical != 1)
+                BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "Critical hit", "×" + Number(score.Critical), "The strike landed in the zone's critical core: the whole strike is multiplied last.", "", null);
+            string critical = score.Critical != 1 ? " × " + Number(score.Critical) : "";
+            BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "TOTAL", LandingScoreRush.Format(score.Points) + " points", "(" + Number(score.Base) + " + " + Number(score.Bonuses) + ") × " + Number(score.Multiplier) + critical + " = " + Number(score.Points), "Accuracy base plus flat bonuses, then the product of multipliers, then a critical hit's multiplier.", null);
             foreach (var recovery in score.Contributions.Where(c => c.Attempts > 0))
                 BindRow(Pool(rowViews, rowPrefab, rows, row++), shown.Members.FirstOrDefault(m => m.InstanceId == recovery.SourceId), recovery.Label,
                     "+" + recovery.Attempts + " attempt", recovery.Explanation, "Recovery is separate from Landing Points.", recovery.SupportingIds.ToArray());

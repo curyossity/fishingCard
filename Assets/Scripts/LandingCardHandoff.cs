@@ -26,15 +26,22 @@ public static class LandingCardHandoff
         }
     }
 
-    /// <summary>One turn to enter or leave rig scoring and between different contributors; none for unchanged identities.</summary>
+    /// <summary>
+    /// One turn to enter or leave rig scoring and between different contributors; none for unchanged identities. A critical
+    /// hit's final step is delivered by the Strike card itself, so entering it from the base or leaving it adds no turn.
+    /// </summary>
     public static Frame Sample(LandingScoreSequence sequence, float elapsed)
     {
         if (sequence.HasContributors)
         {
-            if (elapsed >= sequence.EntryAt && elapsed < sequence.Steps[1].Time)
+            bool entryTurns = !LandingScoreSequence.FromStrike(sequence.Steps[1]);
+            if (entryTurns && elapsed >= sequence.EntryAt && elapsed < sequence.Steps[1].Time)
                 return new Frame(sequence.EntryAt, LandingScoreSequence.BoundaryTurnDuration, elapsed, Turns, 0, 1);
             if (elapsed >= sequence.ReturnAt)
-                return new Frame(sequence.ReturnAt, LandingScoreSequence.BoundaryTurnDuration, elapsed, Turns, sequence.Steps.Count - 1, 0);
+            {
+                bool returnTurns = !LandingScoreSequence.FromStrike(sequence.Steps[sequence.Steps.Count - 1]);
+                return new Frame(sequence.ReturnAt, returnTurns ? LandingScoreSequence.BoundaryTurnDuration : 0, elapsed, Turns, sequence.Steps.Count - 1, 0);
+            }
         }
         int index = sequence.StepAt(elapsed);
         return new Frame(sequence.Steps[index].Time, DurationFor(sequence, index), elapsed, Turns, index - 1, index);
@@ -45,6 +52,7 @@ public static class LandingCardHandoff
     {
         if (index <= 1) return 0;
         var incoming = sequence.Steps[index]; var outgoing = sequence.Steps[index - 1];
+        if (LandingScoreSequence.FromStrike(incoming) && LandingScoreSequence.FromStrike(outgoing)) return 0;
         bool same = incoming.SourceIds.Count == outgoing.SourceIds.Count;
         for (int i = 0; same && i < incoming.SourceIds.Count; i++) same = incoming.SourceIds[i] == outgoing.SourceIds[i];
         return same ? 0 : Mathf.Min(LandingScoreSequence.BoundaryTurnDuration, (incoming.LaunchAt - incoming.Time) * .60f);

@@ -129,8 +129,8 @@ public sealed class RigRuntime
                 if (amount == 0) continue;
                 string label = member.PrimaryAbility.Name + " (Lv " + member.Level + ")";
                 if (effect.Kind == RigAbilityKind.LandingBonus || effect.Kind == RigAbilityKind.LandingMultiplier
-                    || effect.Kind == RigAbilityKind.PerfectBase || effect.Kind == RigAbilityKind.GoodWidth
-                    || effect.Kind == RigAbilityKind.PerfectWidth || effect.Kind == RigAbilityKind.FishSlowInGood
+                    || effect.Kind == RigAbilityKind.PeakBase || effect.Kind == RigAbilityKind.ZoneWidth
+                    || effect.Kind == RigAbilityKind.CriticalWidth || effect.Kind == RigAbilityKind.SlowInZone
                     || effect.Kind == RigAbilityKind.ExtraAttempts || effect.Kind == RigAbilityKind.MissProtection)
                     rules.Add(LandingRigRule.FromAbility(label, effect, amount,
                         RigAbilityText.Describe(member.PrimaryAbility, member.Level, false)
