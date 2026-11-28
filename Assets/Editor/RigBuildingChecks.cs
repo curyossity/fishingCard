@@ -111,7 +111,7 @@ public static class RigBuildingChecks
                     for (int step = 0; step < 10000 && !struck; step++)
                     {
                         clock += .01; model.AdvanceTo(clock);
-                        if (model.CanStrike && LandingChallengeRuntime.Grade(model.FishPosition, model.ZonePosition, model.ZoneWidth, model.CriticalWidth) == LandingAccuracy.Miss)
+                        if (model.CanStrike && LandingChallengeRuntime.Grade(model.FishPosition, model.FishWidth, model.ZonePosition, model.ZoneWidth, model.CriticalWidth) == LandingAccuracy.Miss)
                             struck = model.TryStrike(model.Occurrence, model.Revision, clock);
                     }
                     Check(struck && model.Points == 0 && model.AttemptsRemaining == (miss == 0 ? 6 : 5), "Miss protection did not expire after exactly one Miss.");

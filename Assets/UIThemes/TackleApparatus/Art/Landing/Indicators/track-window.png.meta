@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 0a144a56344fd58409cf35872e999bbf
+guid: 1a0d36465fb82d542aef13b916304443
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8505522770985552097
-    second: strike-needle_0
+      213: 4490559699698610772
+    second: track-window_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: strike-needle_0
+      name: track-window_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 14
-        height: 84
+        width: 994
+        height: 120
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1e8079165efa90670800000000000000
-      internalID: 8505522770985552097
+      spriteID: 452783f314ca15e30800000000000000
+      internalID: 4490559699698610772
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      strike-needle_0: 8505522770985552097
+      track-window_0: 4490559699698610772
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -33,7 +33,7 @@ public sealed class LandingChallengeRuntime
     public string Error { get; private set; }
     public double FishPosition { get; private set; }
     public double ZonePosition { get; private set; }
-    /// <summary>Visual width of the moving needle; scoring uses its center line.</summary>
+    /// <summary>Width of the moving fish; its whole covered interval counts, by its best-placed point.</summary>
     public double FishWidth => settings?.FishWidth ?? 0;
     /// <summary>Frozen accuracy bases at the zone's edge and center; zero before the first challenge.</summary>
     public decimal MinimumPoints => settings?.MinimumPoints ?? 0;
@@ -114,8 +114,8 @@ public sealed class LandingChallengeRuntime
             Previous = previousAccuracy, EncounterRarity = encounterRarity, EncounterTag = encounterTag, Uses = triggerUses };
         try
         {
-            var accuracy = Grade(FishPosition, ZonePosition, ZoneWidth, CriticalWidth);
-            double precision = Precision(FishPosition, ZonePosition, ZoneWidth);
+            var accuracy = Grade(FishPosition, FishWidth, ZonePosition, ZoneWidth, CriticalWidth);
+            double precision = Precision(FishPosition, FishWidth, ZonePosition, ZoneWidth);
             score = LandingScoring.Resolve(accuracy, precision, settings, rig, context); total = checked(Points + score.Points);
             foreach (var member in rig)
                 foreach (var rule in member.Rules)
@@ -152,21 +152,27 @@ public sealed class LandingChallengeRuntime
     }
 
     /// <summary>
-    /// Grades the needle's center line against the zone: inside its hidden centered critical core is Critical, anywhere else in
-    /// the zone (its edges included) is a Hit, and outside the zone is a Miss.
+    /// Distance from the zone's center to the closest point the fish covers: 0 whenever any part of the fish is over the
+    /// center. A strike always counts the fish's best-placed point.
     /// </summary>
-    public static LandingAccuracy Grade(double needle, double zone, double zoneWidth, double criticalWidth)
+    public static double Reach(double fish, double fishWidth, double zone) => Math.Max(0, Math.Abs(fish - zone) - fishWidth * .5);
+
+    /// <summary>
+    /// Grades the fish's covered interval against the zone by its best point: any overlap with the hidden centered critical
+    /// core is Critical, any other overlap with the zone (its edges included) is a Hit, and no overlap is a Miss.
+    /// </summary>
+    public static LandingAccuracy Grade(double fish, double fishWidth, double zone, double zoneWidth, double criticalWidth)
     {
-        double distance = Math.Abs(needle - zone);
-        if (distance <= criticalWidth * .5) return LandingAccuracy.Critical;
-        return distance <= zoneWidth * .5 ? LandingAccuracy.Hit : LandingAccuracy.Miss;
+        double reach = Reach(fish, fishWidth, zone);
+        if (reach <= criticalWidth * .5) return LandingAccuracy.Critical;
+        return reach <= zoneWidth * .5 ? LandingAccuracy.Hit : LandingAccuracy.Miss;
     }
 
-    /// <summary>How close the needle is to the zone's center: 1 at the exact center, 0 at its edge and beyond.</summary>
-    public static double Precision(double needle, double zone, double zoneWidth)
+    /// <summary>How close the fish's best point is to the zone's center: 1 at the exact center, 0 at its edge and beyond.</summary>
+    public static double Precision(double fish, double fishWidth, double zone, double zoneWidth)
     {
         if (zoneWidth <= 0) return 0;
-        return Math.Max(0, Math.Min(1, 1 - Math.Abs(needle - zone) / (zoneWidth * .5)));
+        return Math.Max(0, Math.Min(1, 1 - Reach(fish, fishWidth, zone) / (zoneWidth * .5)));
     }
 
     /// <summary>Invalidates stale commands and clears all encounter-local points, effects and movement state.</summary>

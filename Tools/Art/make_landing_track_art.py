@@ -1,15 +1,19 @@
-"""Draws the Landing timing-track indicators as true pixel art on a native grid, scaled 2x with nearest neighbour.
+"""Draws the Landing timing-track art as true pixel art on a native grid, scaled 2x with nearest neighbour.
 
 Outputs (transparent PNG) into Assets/UIThemes/TackleApparatus/Art/Landing/Indicators:
-  strike-needle.png   - the moving needle: a one-pixel ivory line in a dark outline with brass pointer caps top and bottom.
-                        Scoring uses its center line; its narrow body replaces the old fish marker.
-  critical-burst.png  - the critical-hit marker: an eight-ray gold starburst with a white-hot core, shown where the needle
-                        struck when it landed in the zone's hidden critical core.
-  preview.png         - (scratch) the needle, burst and a stepped zone over the real track crop, for review only.
+  track-window.png    - the timing bar: an underwater window set into teal-painted iron like the machine housing, with
+                        brass trim at its outer edge and around the opening, worn chips exposing rusty brass, and rivets
+                        along the bottom rail. Inside: deep water darkening with depth, a rippled surface, a sandy floor,
+                        a few weed fronds and bubbles. It covers the painted trough of the machine art; its opening matches
+                        the Track Interior exactly, so the zone, fish and strike water sit inside it.
+  critical-burst.png  - the critical-hit marker: an eight-ray gold starburst with a white-hot core, shown where the fish
+                        struck when it reached the zone's hidden critical core.
+  preview.png         - (optional, scratch) the window, a sunbeam zone and the fish over a real capture, for review only.
 
-The zone itself is drawn in Unity by LandingZoneGraphic (stepped bands, brass end brackets) so it stays pixel-crisp at every
-assisted width; ZONE_BANDS below mirrors its default palette for the preview.
-Palette ramps match Tools/Art/make_combat_cards.py (sampled from the painted Tackle Apparatus assets). Light from the top left.
+The moving fish is the original generic marker (Docs/UIThemes/TackleApparatusConcept/LandingIndicator), copied by
+LandingTrackSetup. The zone is drawn in Unity by LandingZoneGraphic (a smooth sunbeam) so it has no visible sections at any
+assisted width; zone_preview below approximates it. Palette ramps match Tools/Art/make_combat_cards.py and the machine
+housing (sampled from the painted Tackle Apparatus assets). Light from the top left. Deterministic (seeded).
 
 Run: .local-tools/earshot/venv/Scripts/python.exe -I Tools/Art/make_landing_track_art.py [preview_dir]
 """
@@ -22,6 +26,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "Assets/UIThemes/TackleApparatus/Art/Landing/Indicators"
+FISH = ROOT / "Docs/UIThemes/TackleApparatusConcept/LandingIndicator/generic-fish.png"
 SCALE = 2
 
 
@@ -30,9 +35,18 @@ def hexes(*values):
 
 
 BRASS = hexes("#3A2A16", "#5D4627", "#9C6A2D", "#C9A358", "#DDB969", "#F1D98C")
-IVORY = hexes("#B9A77E", "#E4D3A8", "#F6ECCB", "#FFF9E6")
 FIRE = hexes("#7A2E10", "#B4501A", "#E08A2A", "#F5BE45", "#FFE07A", "#FFF6C8", "#FFFFFF")
+PAINT = hexes("#0E1210", "#1A221E", "#26322C", "#34443B", "#425449", "#566A5C")
+RUST = hexes("#4A2C14", "#84542A", "#9C6030")
+WATER = hexes("#071A20", "#0B2830", "#11373D", "#18484B", "#23605E")
 OUTLINE = (20, 12, 8)
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+
+# Window geometry in native pixels (one native pixel = two 1080p reference pixels).
+# The window covers reference (636, 600)-(1630, 720); its opening is the Track Interior (652, 614, 965 x 84).
+W, H = 497, 60
+OX0, OX1, OY0, OY1 = 8, 491, 7, 49
+WINDOW_REF = (636, 600, W * SCALE, H * SCALE)
 
 
 def save(rgba, path):
@@ -42,35 +56,93 @@ def save(rgba, path):
     return img
 
 
-def needle():
-    """7 x 42 native: brass pointer caps (pointing at the water line) joined by an outlined ivory core."""
-    w, h = 7, 42
-    px = np.zeros((h, w, 4), np.uint8)
+def _clusters(seed, h, w):
+    """Low-frequency noise (a 5 x 5 box blur of seeded white noise) for clustered paint wear."""
+    r = np.random.default_rng(seed).random((h + 4, w + 4))
+    out = np.zeros((h, w))
+    for j in range(5):
+        for i in range(5):
+            out += r[j:j + h, i:i + w]
+    return out / 25
+
+
+def window():
+    """The underwater window: painted iron frame with brass trim, rivets and wear around a recessed pane of deep water."""
+    px = np.zeros((H, W, 4), np.uint8)
+    grain = np.random.default_rng(7).random((H, W))
+    wear = _clusters(11, H, W)
 
     def put(x, y, rgb):
-        px[y, x, :3] = rgb
-        px[y, x, 3] = 255
+        if 0 <= x < W and 0 <= y < H:
+            px[y, x, :3] = rgb
+            px[y, x, 3] = 255
 
-    # Core line with a dark outline either side; a slightly warmer lower half reads as depth in the water.
-    for y in range(4, h - 4):
-        put(2, y, OUTLINE); put(4, y, OUTLINE)
-        put(3, y, IVORY[3] if y < h // 2 else IVORY[2])
-    for top in (True, False):
-        rows = range(0, 5)
-        for i in rows:
-            y = i if top else h - 1 - i
-            if i == 0:
-                for x in range(0, 7): put(x, y, OUTLINE)
-            elif i == 1:
-                put(0, y, OUTLINE); put(6, y, OUTLINE)
-                for x in range(1, 6): put(x, y, BRASS[5] if (top and x <= 2) else BRASS[4])
-            elif i == 2:
-                put(1, y, OUTLINE); put(5, y, OUTLINE)
-                for x in range(2, 5): put(x, y, BRASS[4] if x == 2 else BRASS[3])
-            elif i == 3:
-                put(2, y, OUTLINE); put(4, y, OUTLINE); put(3, y, BRASS[3] if top else BRASS[2])
-            else:
-                put(2, y, OUTLINE); put(4, y, OUTLINE); put(3, y, IVORY[3])
+    chamfer = 3
+    for y in range(H):
+        for x in range(W):
+            cx, cy = min(x, W - 1 - x), min(y, H - 1 - y)
+            if cx + cy < chamfer or (OX0 <= x < OX1 and OY0 <= y < OY1):
+                continue
+            if cx == 0 or cy == 0 or cx + cy == chamfer or (OX0 - 1 <= x <= OX1 and OY0 - 1 <= y <= OY1):
+                put(x, y, OUTLINE)
+                continue
+            inner_trim = OX0 - 3 <= x <= OX1 + 2 and OY0 - 3 <= y <= OY1 + 2
+            outer_trim = cx in (1, 2) or cy in (1, 2) or cx + cy in (chamfer + 1, chamfer + 2)
+            lit = y < H / 2 and (y < OY0 or x < W / 2)
+            if outer_trim or inner_trim:
+                if outer_trim:
+                    first = cx == 1 or cy == 1 or cx + cy == chamfer + 1
+                else:
+                    first = x == OX0 - 3 or y == OY0 - 3 or x == OX1 + 2 or y == OY1 + 2
+                c = BRASS[4 if lit else 3] if first else BRASS[2 if lit else 1]
+                if wear[y, x] < .44:
+                    c = BRASS[1]
+                put(x, y, c)
+                continue
+            shade = 4 if y == 3 and x > 3 else 2 if y >= H - 5 else 3
+            if grain[y, x] < .12: shade -= 1
+            elif grain[y, x] > .94: shade += 1
+            c = PAINT[max(0, min(5, shade))]
+            near_edge = min(cx, cy, abs(y - OY0), abs(y - OY1)) <= 4
+            if wear[y, x] > (.6 if near_edge else .64):
+                c = RUST[2] if wear[y, x] > .66 else RUST[1]
+            put(x, y, c)
+    for rx in (14, 128, 248, 368, W - 15):
+        ry = OY1 + 6
+        for dx, dy, c in ((0, 0, BRASS[3]), (-1, 0, BRASS[5]), (0, -1, BRASS[5]), (-1, -1, BRASS[4]), (1, 0, BRASS[1]),
+                          (0, 1, BRASS[1]), (1, 1, OUTLINE), (-1, 1, BRASS[2]), (1, -1, BRASS[2])):
+            put(rx + dx, ry + dy, c)
+
+    # Water: lighter near the surface, ordered-dithered between ramp steps so depth reads without hard bands.
+    depth = OY1 - OY0
+    for y in range(OY0, OY1):
+        for x in range(OX0, OX1):
+            v = (1 - (y - OY0) / depth) * 3.6 + .2
+            i = int(v)
+            i = min(len(WATER) - 1, i + (1 if v - i > BAYER[y % 4, x % 4] else 0))
+            put(x, y, WATER[i])
+    for x in range(OX0, OX1):  # rippled surface with occasional glints
+        y = OY0 + 2 + (1 if math.sin(x * .19) + .5 * math.sin(x * .07 + 1) > .6 else 0)
+        put(x, y, (58, 132, 126)); put(x, OY0, (16, 40, 42))
+        if (x * 7) % 23 == 0:
+            put(x, y - 1, (110, 178, 164))
+    for x in range(OX0, OX1):  # sandy floor
+        h = 2 + (1 if math.sin(x * .11) > .3 else 0)
+        for y in range(OY1 - h, OY1):
+            put(x, y, (52, 46, 30) if y > OY1 - h else (74, 64, 40))
+    for sx in (30, 75, 200, 330, 430, 470):  # weed fronds
+        for k in range(10 + sx % 7):
+            put(sx + int(1.5 * math.sin(k * .6 + sx)), OY1 - 3 - k, (24, 70, 50) if k % 3 else (34, 92, 62))
+    for bx, by in ((60, 30), (62, 24), (150, 36), (260, 20), (262, 14), (380, 33), (452, 26)):  # bubbles
+        put(bx, by, (96, 160, 150))
+
+    # Recess: shadow under the top lip and down the left side, a faint light catch along the floor.
+    for x in range(OX0, OX1):
+        px[OY0, x, :3] = (px[OY0, x, :3] * .35).astype(np.uint8)
+        px[OY0 + 1, x, :3] = (px[OY0 + 1, x, :3] * .65).astype(np.uint8)
+        px[OY1 - 1, x, :3] = np.minimum(255, px[OY1 - 1, x, :3].astype(int) + 18).astype(np.uint8)
+    for y in range(OY0, OY1):
+        px[y, OX0, :3] = (px[y, OX0, :3] * .45).astype(np.uint8)
     return px
 
 
@@ -116,56 +188,36 @@ def burst():
     return px
 
 
-# Stepped zone palette (edge -> center), mirrored by LandingZoneGraphic's serialized defaults.
-ZONE_BANDS = 9
-ZONE_EDGE, ZONE_CENTER = (74, 168, 160, 46), (255, 226, 150, 150)
-
-
 def zone_preview(width, height):
-    """Renders the stepped zone as LandingZoneGraphic draws it (bands, rims, brass brackets) for the review composite."""
-    img = np.zeros((height, width, 4), np.uint8)
-    half = width / 2
+    """Approximates LandingZoneGraphic's default sunbeam at reference resolution for the review composite."""
+    edge, center = np.array((104, 196, 186, 40), float), np.array((255, 228, 150, 178), float)
+    img = np.zeros((height, width, 4), float)
     for x in range(width):
-        d = abs(x + .5 - half) / half
-        band = min(ZONE_BANDS - 1, int((1 - d) * ZONE_BANDS))
-        t = band / (ZONE_BANDS - 1)
-        col = [round(ZONE_EDGE[i] + (ZONE_CENTER[i] - ZONE_EDGE[i]) * t) for i in range(4)]
-        img[:, x] = col
-        rim = [min(255, round(v * 1.15)) for v in col[:3]] + [min(255, col[3] + 70)]
-        img[0:4, x] = rim; img[height - 4:height, x] = rim
-    for side in (0, width - 8):
-        img[:, side:side + 8] = (*OUTLINE, 255)
-        img[2:height - 2, side + 2:side + 6] = (*BRASS[3], 255)
-        img[2:height - 2, side + 2:side + 3] = (*BRASS[5], 255)
-    return Image.fromarray(img, "RGBA")
+        t = (1 - abs(x + .5 - width / 2) / (width / 2)) ** 1.4
+        col = edge + (center - edge) * t
+        for y in range(height):
+            img[y, x] = (*col[:3], col[3] * (1 - (1 - .42) * y / height))
+    img[:, :2] = img[:, -2:] = (168, 228, 212, 150)
+    return Image.fromarray(img.clip(0, 255).astype(np.uint8), "RGBA")
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    needle_img = save(needle(), OUT / "strike-needle.png")
+    window_img = save(window(), OUT / "track-window.png")
     burst_img = save(burst(), OUT / "critical-burst.png")
-    print("wrote", OUT / "strike-needle.png", needle_img.size, OUT / "critical-burst.png", burst_img.size)
+    print("wrote", OUT / "track-window.png", window_img.size, OUT / "critical-burst.png", burst_img.size)
     if len(sys.argv) > 1:
-        preview_dir = Path(sys.argv[1])
-        track = Image.open(ROOT / "Docs/Validation/DamageFeedback/Strike-1.png").convert("RGBA").crop((1220, 1180, 3320, 1460))
-        # The capture is 4K (2x the 1080p reference), so every reference pixel is two capture pixels.
-        track = track.copy()
-        # Hide the old zone/fish by sampling clean water from the left of the track over them.
-        clean = track.crop((300, 40, 640, 210)).resize((460, 170))
-        track.paste(clean, (870, 40))
-        zone_w, zone_h = 2 * 232, 2 * 84 - 8
-        zone = zone_preview(zone_w // 2, zone_h // 2).resize((zone_w, zone_h), Image.NEAREST)
-        track.alpha_composite(zone, (880, 44))
-        n = needle_img.resize((needle_img.width * 2, needle_img.height * 2), Image.NEAREST)
-        track.alpha_composite(n, (880 + zone_w // 2 + 40, 44 + (zone_h - n.height) // 2))
-        b = burst_img.resize((burst_img.width * 3, burst_img.height * 3), Image.NEAREST)
-        track.alpha_composite(b, (1600, 140 - b.height // 2))
-        big = Image.new("RGBA", (track.width, track.height + 260), (20, 24, 26, 255))
-        big.alpha_composite(track, (0, 0))
-        big.alpha_composite(needle_img.resize((needle_img.width * 6, needle_img.height * 6), Image.NEAREST), (80, track.height + 10))
-        big.alpha_composite(burst_img.resize((burst_img.width * 5, burst_img.height * 5), Image.NEAREST), (260, track.height + 15))
-        big.save(preview_dir / "landing-track-preview.png")
-        print("preview", preview_dir / "landing-track-preview.png")
+        # Compose at 1080p reference scale over the committed 4K Track capture (downscaled by two).
+        base = Image.open(ROOT / "Docs/Validation/PrecisionTrack/Track.png").convert("RGBA").resize((1920, 1080), Image.NEAREST)
+        base.alpha_composite(window_img, WINDOW_REF[:2])
+        base.alpha_composite(zone_preview(232, 84), (652 + 500, 614))
+        fish = Image.open(FISH).convert("RGBA")
+        fish = fish.resize((fish.width * 2, fish.height * 2), Image.NEAREST)
+        base.alpha_composite(fish, (652 + 600, 614 + (84 - fish.height) // 2))
+        crop = base.crop((600, 570, 1680, 760))
+        crop = crop.resize((crop.width * 2, crop.height * 2), Image.NEAREST)
+        crop.save(Path(sys.argv[1]) / "landing-track-preview.png")
+        print("preview", Path(sys.argv[1]) / "landing-track-preview.png")
 
 
 if __name__ == "__main__":

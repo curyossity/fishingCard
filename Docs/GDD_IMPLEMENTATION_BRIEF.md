@@ -16,7 +16,7 @@ Every expedition starts with an empty rig. Collected creatures are temporary: al
 
 ## Landing and scoring
 
-Landing uses a horizontal track with an independently moving narrow needle and zone. Strike with **Space** or the UI button. The zone is one gradient: the closer the needle is to its center, the higher the accuracy base. A hidden centered critical core (10% of the zone) scores a critical hit; a needle outside the zone is a Miss. Scoring uses the needle's center line.
+Landing uses a horizontal track with an independently moving fish and zone. Strike with **Space** or the UI button. The zone is one gradient: the closer the fish's best point (the part of it nearest the zone's center) is to the center, the higher the accuracy base. A hidden centered critical core (10% of the zone) scores a critical hit when any part of the fish reaches it; a fish that does not overlap the zone is a Miss.
 
 Choose Steady, telegraphed Burst or learnable Erratic movement uniformly once per encounter for now. The zone oscillates predictably. Every strike consumes an attempt, including Miss; **four attempts is prototype tuning**. Reaching Resistance succeeds immediately, including on the final attempt; otherwise exhausting attempts fails immediately. Brief feedback freezes both indicators without delaying the outcome or allowing another strike.
 

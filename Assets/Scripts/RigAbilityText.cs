@@ -50,7 +50,7 @@ public static class RigAbilityText
                 case RigAbilityKind.CriticalWidth:
                     sentence = "Widen the critical core by " + Number(effect.Amount(level) * 100) + "%, within the zone."; break;
                 case RigAbilityKind.SlowInZone:
-                    sentence = "The needle moves " + Number(effect.Amount(level) * 100) + "% slower inside the zone."; break;
+                    sentence = "The fish moves " + Number(effect.Amount(level) * 100) + "% slower inside the zone."; break;
                 default: throw new ArgumentOutOfRangeException();
             }
             if (effect.Trigger != RigAbilityTrigger.Continuous) sentence = "On " + (effect.Trigger == RigAbilityTrigger.Acquired ? "acquisition: " : effect.Trigger == RigAbilityTrigger.Upgraded ? "upgrade: " : "strike: ") + sentence;

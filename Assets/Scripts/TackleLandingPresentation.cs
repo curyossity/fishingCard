@@ -11,10 +11,10 @@ public sealed class TackleLandingPresentation : MonoBehaviour
     [SerializeField] private DeepwaterSoundPlayer sound;
     [SerializeField] private TMP_Text phase, haul, creature, tags, points, resistance, attempts, movement, message, grade, breakdown, emptyRig;
     [SerializeField] private UnityEngine.UI.Image portrait;
-    /// <summary>The moving needle (its art keeps its native pixel size) and the stepped zone it is graded against.</summary>
-    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("fishMarker")] private UnityEngine.UI.Image needleMarker;
+    /// <summary>The moving fish (drawn at exactly its scoring width) and the zone it is graded against.</summary>
+    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("needleMarker")] private UnityEngine.UI.Image fishMarker;
     [SerializeField] private RectTransform track, progressFill, lampContent, rigContent;
-    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("fish")] private RectTransform needle;
+    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("needle")] private RectTransform fish;
     [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("goodZone")] private RectTransform zone;
     [SerializeField] private UnityEngine.UI.Image lampTemplate;
     [SerializeField] private Sprite lampOn, lampOff;
@@ -67,9 +67,9 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         // The banner may linger briefly into play, but a strike's scoring motion or an ended expedition takes the card back.
         if (reveal != null && reveal.Banner != null && reveal.Banner.IsShowing)
         { if (controller.LandingFeedbackPending || failure) reveal.Banner.Clear(); else reveal.Banner.Tick(); }
-        PositionNeedle(model.FishPosition);
+        PositionFish(model.FishPosition, model.FishWidth);
         PositionZone(model.ZonePosition, model.ZoneWidth);
-        needleMarker.color = model.IsTelegraphingBurst ? new Color32(255, 169, 76, 255) : Color.white;
+        fishMarker.color = model.IsTelegraphingBurst ? new Color32(255, 169, 76, 255) : Color.white;
         movement.text = model.IsTelegraphingBurst ? "BURST SOON" : model.Pattern.ToString().ToUpperInvariant();
         if (revision != model.Revision || failed != failure || feedbackPending != controller.LandingFeedbackPending || revealPending != controller.LandingRevealPending
             || outcomePending != controller.LandingOutcomePending)
@@ -86,7 +86,7 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             for (int i = 0; i < lamps.Count; i++) lamps[i].sprite = i < model.AttemptsRemaining ? lampOn : lampOff;
             message.text = model.Error ?? (failure ? "Full haul paid: " + controller.LastHaulValue + ". Rig and upgrades cleared."
                 : controller.AwaitingRigPlacement ? "LANDED! Ready for rig placement."
-                : "Strike while the needle is in the zone: the closer to its center, the more it scores.  SPACE / STRIKE");
+                : "Strike while the fish is in the zone: the closer to its center, the more it scores.  SPACE / STRIKE");
             grade.text = model.LastScore == null ? "READY TO LAND" : model.LastScore.Accuracy.ToString().ToUpperInvariant()
                 + (model.LastMissProtected ? " / PROTECTED" : "");
             breakdown.text = Breakdown(model.LastScore, failure);
@@ -134,11 +134,13 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         if (outcomeOccurrence == model.Occurrence) creature.text = outcome.Header;
     }
 
-    /// <summary>Centers the needle on its scoring line at its art's native pixel size, so it stays narrow at any zone width.</summary>
-    private void PositionNeedle(double center)
+    /// <summary>Sizes the fish to exactly its scoring interval, preserving the art's pixel aspect ratio.</summary>
+    private void PositionFish(double center, double width)
     {
-        if (needleMarker.sprite != null) needle.sizeDelta = needleMarker.sprite.rect.size;
-        needle.anchoredPosition = new Vector2(((float)center - .5f) * track.rect.width, 0);
+        float pixels = (float)width * track.rect.width;
+        float height = fishMarker.sprite == null ? fish.sizeDelta.y : pixels * fishMarker.sprite.rect.height / fishMarker.sprite.rect.width;
+        fish.sizeDelta = new Vector2(pixels, height);
+        fish.anchoredPosition = new Vector2(((float)center - .5f) * track.rect.width, 0);
     }
     /// <summary>Sizes the zone to exactly its scoring width on the track.</summary>
     private void PositionZone(double center, double width)

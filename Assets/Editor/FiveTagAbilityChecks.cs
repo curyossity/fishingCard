@@ -163,7 +163,7 @@ public static class FiveTagAbilityChecks
         for (int i = 0; i < 30000; i++)
         {
             clock += .005; model.AdvanceTo(clock);
-            if (LandingChallengeRuntime.Grade(model.FishPosition, model.ZonePosition, model.ZoneWidth, model.CriticalWidth) != accuracy) continue;
+            if (LandingChallengeRuntime.Grade(model.FishPosition, model.FishWidth, model.ZonePosition, model.ZoneWidth, model.CriticalWidth) != accuracy) continue;
             Check(model.TryStrike(model.Occurrence, model.Revision, clock), "Real strike rejected."); return;
         }
         throw new InvalidOperationException("Could not find " + accuracy + " overlap.");

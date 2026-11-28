@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The critical-hit marker: when a strike lands in the zone's hidden critical core, a gold starburst and a CRITICAL label pop at
-/// the exact point the needle struck, then fade. It samples the score presentation's clock, owns only its own transforms and
+/// the point the fish struck, then fade. It samples the score presentation's clock, owns only its own transforms and
 /// opacity, and clears on skip, interruption and phase exit. Reduced motion keeps the marker but drops the pop.
 /// </summary>
 public sealed class LandingCriticalMarker : MonoBehaviour
@@ -30,14 +30,14 @@ public sealed class LandingCriticalMarker : MonoBehaviour
     /// <summary>Marker opacity: full from the strike until it fades out.</summary>
     public static float Opacity(float age) => age < 0 ? 0 : 1 - Mathf.Clamp01((age - FadeAt) / FadeSeconds);
 
-    /// <summary>Shows the marker for a critical strike at its frozen needle position; hides it for any other strike.</summary>
+    /// <summary>Shows the marker for a critical strike at its frozen fish position; hides it for any other strike.</summary>
     public void Render(LandingStrikeReceipt receipt, float age, bool reduced)
     {
         if (root == null || track == null) return;
         bool show = receipt?.Score != null && receipt.Score.Accuracy == LandingAccuracy.Critical && Opacity(age) > 0;
         root.gameObject.SetActive(show);
         if (!show) return;
-        // The marker sits on the track's parent (so the track's mask cannot clip it) at the needle's track position.
+        // The marker sits on the track's parent (so the track's mask cannot clip it) at the fish's track position.
         Rect bounds = track.rect;
         Vector3 local = track.localPosition + new Vector3(Mathf.Lerp(bounds.xMin, bounds.xMax, Mathf.Clamp01((float)receipt.FishPosition)), bounds.center.y);
         root.localPosition = local;

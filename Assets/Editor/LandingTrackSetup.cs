@@ -5,18 +5,23 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Authors the precision timing track on the Landing prefab: the stepped gradient zone, the narrow strike needle (replacing the
-/// fish marker and the separate Good/Perfect layers) and the critical-hit marker. Idempotent; chained from the score-rush setup
-/// so a full Landing regeneration keeps it.
+/// Authors the precision timing track on the Landing prefab: the underwater window bar over the machine's painted trough, the
+/// sunbeam zone, the moving fish (drawn at its scoring width) and the critical-hit marker. Retires the needle and the old
+/// Good/Perfect layers. Idempotent; chained from the score-rush setup so a full Landing regeneration keeps it.
 /// </summary>
 public static class LandingTrackSetup
 {
     public const string Folder = TackleDiscoverArtSetup.Root + "Art/Landing/Indicators/";
-    public const string NeedlePath = Folder + "strike-needle.png", BurstPath = Folder + "critical-burst.png";
-    public const string ZoneName = "Strike Zone", NeedleName = "Strike Needle", MarkerName = "Critical Marker";
+    public const string FishPath = Folder + "generic-fish.png", WindowPath = Folder + "track-window.png", BurstPath = Folder + "critical-burst.png";
+    public const string FishSource = "Docs/UIThemes/TackleApparatusConcept/LandingIndicator/generic-fish.png";
+    public const string ZoneName = "Strike Zone", FishName = "Fish Indicator", MarkerName = "Critical Marker", WindowName = "Track Window";
+    /// <summary>The window's top-left relative to the Track Interior's top-left, in reference pixels (it overhangs the opening by its frame).</summary>
+    public static readonly Vector2 WindowOffset = new Vector2(-16, 14);
+    /// <summary>The window art's native pixels are two reference pixels, so its sprite is drawn at its exported size.</summary>
+    public static readonly Vector2 WindowSize = new Vector2(994, 120);
     /// <summary>The crit burst is drawn at 2x its 2x-scaled art (its native pixels read as 4 reference pixels), so it marks the hit without hiding the zone.</summary>
     public const float BurstScale = 2;
-    private static readonly string[] Retired = { "landing-zone", "perfect-band", "generic-fish", "Fish Indicator" };
+    private static readonly string[] Retired = { "landing-zone", "perfect-band", "generic-fish", "Strike Needle" };
 
     /// <summary>Updates the existing Landing prefab in place.</summary>
     [MenuItem("Fishing Cards/Landing Feedback/Install Precision Track")]
@@ -29,7 +34,7 @@ public static class LandingTrackSetup
         AssetDatabase.SaveAssets();
     }
 
-    /// <summary>Replaces the retired track markers and binds the needle, zone and critical marker to their owners.</summary>
+    /// <summary>Replaces the retired track markers and binds the window, zone, fish and critical marker to their owners.</summary>
     public static void Configure(GameObject root)
     {
         var presentation = root.GetComponent<TackleLandingPresentation>();
@@ -38,7 +43,8 @@ public static class LandingTrackSetup
         var data = new SerializedObject(presentation);
         var track = (RectTransform)data.FindProperty("track").objectReferenceValue;
         if (track == null) throw new InvalidOperationException("Landing presentation has no timing track.");
-        var needleSprite = ImportSprite(NeedlePath); var burstSprite = ImportSprite(BurstPath);
+        CopyFish();
+        var fishSprite = ImportSprite(FishPath); var burstSprite = ImportSprite(BurstPath); var windowSprite = ImportSprite(WindowPath);
 
         int slot = -1;
         foreach (string name in Retired)
@@ -52,16 +58,26 @@ public static class LandingTrackSetup
         var zone = track.Find(ZoneName) as RectTransform ?? new GameObject(ZoneName, typeof(RectTransform), typeof(CanvasRenderer), typeof(LandingZoneGraphic)).GetComponent<RectTransform>();
         zone.SetParent(track, false); Center(zone, new Vector2(120, track.rect.height));
         zone.GetComponent<LandingZoneGraphic>().raycastTarget = false;
-        // Above the strike water (always first) and below the needle.
+        // Above the strike water (always first) and below the fish.
         zone.SetSiblingIndex(Mathf.Clamp(slot < 0 ? 1 : slot, 0, track.childCount - 1));
 
-        var needleRect = track.Find(NeedleName) as RectTransform ?? new GameObject(NeedleName, typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
-        needleRect.SetParent(track, false); Center(needleRect, needleSprite.rect.size);
-        var needle = needleRect.GetComponent<Image>(); needle.sprite = needleSprite; needle.raycastTarget = false; needle.preserveAspect = false;
-        needleRect.SetSiblingIndex(zone.GetSiblingIndex() + 1);
+        var fishRect = track.Find(FishName) as RectTransform ?? new GameObject(FishName, typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+        fishRect.SetParent(track, false); Center(fishRect, fishSprite.rect.size * 2);
+        var fish = fishRect.GetComponent<Image>(); fish.sprite = fishSprite; fish.raycastTarget = false; fish.preserveAspect = false;
+        fishRect.SetSiblingIndex(zone.GetSiblingIndex() + 1);
 
-        Bind(data, "zone", zone); Bind(data, "needle", needleRect); Bind(data, "needleMarker", needle);
+        Bind(data, "zone", zone); Bind(data, "fish", fishRect); Bind(data, "fishMarker", fish);
         data.ApplyModifiedPropertiesWithoutUndo();
+
+        // The window replaces the machine art's painted trough: drawn on the stage directly beneath the track, its opening on the track.
+        var stageParent = track.parent;
+        var windowRect = stageParent.Find(WindowName) as RectTransform ?? new GameObject(WindowName, typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+        windowRect.SetParent(stageParent, false);
+        windowRect.anchorMin = track.anchorMin; windowRect.anchorMax = track.anchorMax; windowRect.pivot = new Vector2(0, 1);
+        windowRect.localScale = Vector3.one; windowRect.localRotation = Quaternion.identity; windowRect.sizeDelta = WindowSize;
+        windowRect.anchoredPosition = TopLeft(track) + WindowOffset;
+        var window = windowRect.GetComponent<Image>(); window.sprite = windowSprite; window.raycastTarget = false; window.preserveAspect = false; window.type = Image.Type.Simple;
+        windowRect.SetSiblingIndex(track.GetSiblingIndex());
 
         if (rush == null) return;
         var stage = track.parent;
@@ -92,6 +108,18 @@ public static class LandingTrackSetup
         markerRect.gameObject.SetActive(false);
         var rushData = new SerializedObject(rush); Bind(rushData, "criticalMarker", markerRect.GetComponent<LandingCriticalMarker>()); rushData.ApplyModifiedPropertiesWithoutUndo();
     }
+
+    /// <summary>Copies the original generic fish marker from its documented source when the project copy is missing or differs.</summary>
+    private static void CopyFish()
+    {
+        if (!System.IO.File.Exists(FishSource)) throw new InvalidOperationException("Missing fish source " + FishSource);
+        byte[] source = System.IO.File.ReadAllBytes(FishSource);
+        if (!System.IO.File.Exists(FishPath) || !System.Linq.Enumerable.SequenceEqual(System.IO.File.ReadAllBytes(FishPath), source))
+            System.IO.File.WriteAllBytes(FishPath, source);
+    }
+
+    /// <summary>The anchored position of a rectangle's top-left corner, whatever its pivot.</summary>
+    public static Vector2 TopLeft(RectTransform rect) => rect.anchoredPosition + new Vector2(-rect.pivot.x * rect.sizeDelta.x, (1 - rect.pivot.y) * rect.sizeDelta.y);
 
     /// <summary>Imports generated pixel art as an uncompressed point-filtered sprite at its exported size.</summary>
     public static Sprite ImportSprite(string path)

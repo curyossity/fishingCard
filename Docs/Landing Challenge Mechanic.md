@@ -1,6 +1,6 @@
 # Deepwater — Landing Challenge
 
-Agreed direction supplied 13 November 2026; precision scoring (gradient zone, needle, critical core) agreed 28 November 2026. Focus: Landing motion, strikes, attempts, scoring and terminal outcomes. Numeric defaults are prototype balancing values. Build/Upgrade is specified separately in Rig Building Mechanic.md; species assignments, Techniques and equipment tuning remain open. The approved Landing artwork was integrated on 13 November 2026.
+Agreed direction supplied 13 November 2026; precision scoring (gradient zone, critical core) agreed 28 November 2026; the fish indicator, best-point grading and underwater window bar agreed the same day. Focus: Landing motion, strikes, attempts, scoring and terminal outcomes. Numeric defaults are prototype balancing values. Build/Upgrade is specified separately in Rig Building Mechanic.md; species assignments, Techniques and equipment tuning remain open. The approved Landing artwork was integrated on 13 November 2026.
 
 ## Encounter flow
 
@@ -12,12 +12,12 @@ Failure immediately ends the expedition. The failed creature is not acquired. Aw
 
 ## Track and strikes
 
-- A horizontal track contains a narrow moving **needle** and an independently moving **zone**. The needle follows the fish's movement pattern; it replaced the earlier fish marker, whose width let one strike cover several scoring areas.
+- A horizontal track contains a moving **fish** and an independently moving **zone**.
 - There are no separate Good and Perfect regions. The zone is one gradient: a strike scores less near its edges and more toward its center.
-- A hidden **critical core**, the centered 10% of the zone's width, scores a **critical hit**. It is not drawn; a critical hit shows a marker where the needle struck.
+- A hidden **critical core**, the centered 10% of the zone's width, scores a **critical hit**. It is not drawn; a critical hit shows a marker where the fish struck.
 - The player controls neither moving element. Press **Space** or **STRIKE** to act.
-- Evaluate the needle's center line against the zone at the exact strike timestamp.
-- Grades: **Critical** inside the core, **Hit** anywhere else in the zone, **Miss** outside it. Touching the zone's or the core's edge counts as inside. Widths and motion are configured in normalized track units, independent of screen resolution.
+- Evaluate the fish's covered interval against the zone at the exact strike timestamp, by its **best point**: the part of the fish closest to the zone's center decides the score.
+- Grades: **Critical** when any part of the fish reaches the core, **Hit** when it overlaps the zone anywhere else, **Miss** when it does not overlap the zone. Touching the zone's or the core's edge counts as inside. Widths and motion are configured in normalized track units, independent of screen resolution.
 
 Every accepted strike consumes one attempt, including Miss. Initially use **four attempts**, subject to balancing. Show attempts remaining at all times. Reaching Resistance succeeds immediately, including on the final attempt; otherwise exhausting attempts fails immediately. No challenge timer, automatic strike, held-key repetition or extra tactical decision is introduced.
 
@@ -68,13 +68,13 @@ The [Rig Building specification](Rig%20Building%20Mechanic.md) owns unique speci
 
 Every challenge resolves a positive Resistance target. It may use an explicitly authored creature base or a profile default. **Never derive Resistance from Weight.**
 
-Difficulty should grow primarily through Resistance and player power primarily through scoring growth, combinations and multipliers. Do not mainly increase needle speed/shrink zones and then make upgrades reverse those same changes. Creature motion complexity can vary without becoming the sole progression axis.
+Difficulty should grow primarily through Resistance and player power primarily through scoring growth, combinations and multipliers. Do not mainly increase fish speed/shrink zones and then make upgrades reverse those same changes. Creature motion complexity can vary without becoming the sole progression axis.
 
 The 40 / 150 / 600 early/middle/late targets and the Lionfish 120 / 125-point example are illustrative. They are not final creature data or a progression curve. For a runnable prototype, the editable default is **base 40 + 10 per progressed depth**; an authored positive creature base replaces the default base. This is explicitly provisional and must be playtested/replaced as encounter pacing is designed. It grants no biome completion rule or expedition endpoint.
 
 ## Feedback and presentation
 
-Show the current creature, Resistance/progress, attempts, moving track and committed rig order. Keep the rig immutable during Land. Every strike immediately shows its grade in words only (HIT, CRITICAL or MISS); the points are revealed by the rams and the final slam, and the attribution display keeps the base, bonuses, multipliers, critical multiplier and total. A critical hit pops a starburst and a CRITICAL label where the needle struck, and the Strike card delivers the ×1.5 as the last ram before the slam. Briefly freeze the two indicators and highlight contributing sources, then resume if the challenge remains active.
+Show the current creature, Resistance/progress, attempts, moving track and committed rig order. Keep the rig immutable during Land. Every strike immediately shows its grade in words only (HIT, CRITICAL or MISS); the points are revealed by the rams and the final slam, and the attribution display keeps the base, bonuses, multipliers, critical multiplier and total. A critical hit pops a starburst and a CRITICAL label where the fish struck, and the Strike card delivers the ×1.5 as the last ram before the slam. Briefly freeze the two indicators and highlight contributing sources, then resume if the challenge remains active.
 
 Authoritative scoring and terminal decisions happen immediately. The approved score-rush presentation builds the actual accuracy base through each addition and then each multiplier, synchronizing source-card kicks, outlines, light trails and rising musical cues. A named portrait represents an offscreen contributor without moving the cabinet. The final value transfers into accumulated Landing Points and progress, with stronger impact for larger amplification. Ordinary hits and zero-point Misses receive shorter, quieter feedback; ordinary Misses never receive a positive-score celebration. Exact fractional operations remain in the persistent attribution display.
 
@@ -82,7 +82,7 @@ Authoritative scoring and terminal decisions happen immediately. The approved sc
 
 This phase uses the approved independent Tackle Apparatus Penpot exports: shared desk/cabinet/machine, creature panel, scoreboard, timing track, attempt lamps and controls. Runtime labels remain native text. Long rig and contribution lists scroll without a rig cap. Discover and Land remain separate screens. The plain colored rectangles and their generation path have been removed.
 
-The moving indicator is an original pixel-art needle (`strike-needle.png`, 14 x 84 px at 1080p): a one-pixel ivory line in a dark outline with brass pointer caps. Scoring uses its center line; its width only keeps it on the track. The zone is drawn by `LandingZoneGraphic` as stepped bands, dim teal at its edges rising to warm gold at its center, with brass end brackets, at exactly its scoring width; the critical core is not drawn. The critical marker (`critical-burst.png`, a gold eight-ray starburst, with a native CRITICAL label) sits above the track's mask. Art is generated by `Tools/Art/make_landing_track_art.py` and authored by `LandingTrackSetup`. All 22 selected creature sprites supply species portraits through the creature definitions; the needle stays separate. Shared rig cards display level and resolved accumulated species value.
+The moving indicator is the original generic pixel fish (`generic-fish.png`, 24 x 16 native), drawn at exactly its scoring width (48 px on the 965 px track at 1080p). The timing bar is an underwater window (`track-window.png`) set into teal-painted iron with brass trim, worn chips and rivets, covering the machine art's painted trough; its pane is deep water with a rippled surface, a sandy floor and a few weeds. The zone is drawn by `LandingZoneGraphic` as a shaft of light falling into the water at exactly its scoring width: cool and faint at its edges, warming and brightening continuously toward its center, fading with depth, with thin light edges where a strike would miss. It has no visible bands, and the critical core is not drawn. The critical marker (`critical-burst.png`, a gold eight-ray starburst, with a native CRITICAL label) sits above the track's mask. Art is generated by `Tools/Art/make_landing_track_art.py` and authored by `LandingTrackSetup`. All 22 selected creature sprites supply species portraits through the creature definitions; the moving fish stays separate. Shared rig cards display level and resolved accumulated species value.
 
 ## Current implementation boundary
 
@@ -96,7 +96,7 @@ See [current artwork validation and captures](Validation/TackleLandingArt/README
 
 ## Open balancing and design decisions
 
-- Playtest the gradient range (1-20), the critical core's share (10%) and multiplier (×1.5), zone width and needle speed.
+- Playtest the gradient range (1-20), the critical core's share (10%) and multiplier (×1.5), zone width and fish speed. Best-point grading makes critical hits easier than center-line grading (the core is effectively widened by the fish's width).
 - Abilities written for Perfect now trigger only on critical hits, which are much rarer than the old Perfect region (10% of the zone instead of about a third); retune them.
 - Final attempts, accuracy bases, Resistance data/curve, motion tuning and encounter pacing.
 - Final numeric precision/rounding and exceptional scoring interactions.

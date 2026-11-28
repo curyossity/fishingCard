@@ -91,7 +91,7 @@ public static class TackleLandingArtSetup
             fill.anchorMin = Vector2.zero; fill.anchorMax = Vector2.one; fill.offsetMin = fill.offsetMax = Vector2.zero;
             Bind(data, "progressFill", fill);
             var track = Rect("Track Interior", stage, new Rect(652, 614, 965, 84));
-            // The gradient zone, strike needle and critical marker are authored by LandingTrackSetup (chained from the score rush).
+            // The window bar, sunbeam zone, fish and critical marker are authored by LandingTrackSetup (chained from the score rush).
             track.gameObject.AddComponent<UnityEngine.UI.RectMask2D>(); Bind(data, "track", track);
             var lampContent = Rect("Attempt Lamps", stage, new Rect(655, 734, 252, 55)); Bind(data, "lampContent", lampContent);
             var lamp = Art(lampContent, "lamp-off", new Rect(0, 0, 55, 55), 0, true); lamp.gameObject.SetActive(false);

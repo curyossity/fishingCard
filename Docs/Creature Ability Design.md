@@ -46,7 +46,7 @@ Zone and critical-core width-growth contributions add within each family and res
 - First-success/Hit/Critical/Miss conditions, previous-strike sequences, half-Resistance and final-attempt conditions, and encountered-tag/rarity filters.
 - Per-rule limited strike-triggered attempts and scoring-base substitution, with source attribution retained for feedback.
 - Center, Line Tip, different-neighbor and distinct-tag conditions; bounded downstream value recipients stop before the next member sharing the source tag.
-- Zone and critical-core width assistance, and needle slowing inside the zone.
+- Zone and critical-core width assistance, and fish slowing inside the zone.
 
 All continuous flat value bonuses resolve before multiplier products. They use accumulated base value for all copies. Completed trigger grants are stored separately. Recalculation never repeats a trigger. Landing receives immutable current-level rules and source IDs from already committed members only.
 

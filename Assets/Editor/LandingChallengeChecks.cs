@@ -12,14 +12,15 @@ public static class LandingChallengeChecks
     {
         checks = 0;
         var tuning = Settings();
-        // Needle grading against a .24 zone with a hidden 10% (.024) critical core; both boundaries are inclusive.
-        Check(LandingChallengeRuntime.Grade(.5, .5, .24, .024) == LandingAccuracy.Critical, "Centered needle was not Critical.");
-        Check(LandingChallengeRuntime.Grade(.5115, .5, .24, .024) == LandingAccuracy.Critical, "Needle inside the critical core was not Critical.");
-        Check(LandingChallengeRuntime.Grade(.513, .5, .24, .024) == LandingAccuracy.Hit, "Needle just outside the core was not a Hit.");
-        Check(LandingChallengeRuntime.Grade(.3801, .5, .24, .024) == LandingAccuracy.Hit, "Needle at the zone edge was not a Hit.");
-        Check(LandingChallengeRuntime.Grade(.621, .5, .24, .024) == LandingAccuracy.Miss, "Needle outside the zone was not a Miss.");
-        Check(LandingChallengeRuntime.Precision(.5, .5, .24) == 1 && Math.Abs(LandingChallengeRuntime.Precision(.56, .5, .24) - .5) < 1e-9
-            && Math.Abs(LandingChallengeRuntime.Precision(.44, .5, .24) - LandingChallengeRuntime.Precision(.56, .5, .24)) < 1e-9 && LandingChallengeRuntime.Precision(.8, .5, .24) == 0,
+        // Fish grading against a .24 zone with a hidden 10% (.024) critical core; both boundaries are inclusive.
+        // A fish of width .012 (half .006): it counts the best point it covers.
+        Check(LandingChallengeRuntime.Grade(.5, .012, .5, .24, .024) == LandingAccuracy.Critical, "Centered fish was not Critical.");
+        Check(LandingChallengeRuntime.Grade(.5175, .012, .5, .24, .024) == LandingAccuracy.Critical, "Fish reaching into the critical core was not Critical.");
+        Check(LandingChallengeRuntime.Grade(.519, .012, .5, .24, .024) == LandingAccuracy.Hit, "Fish just short of the core was not a Hit.");
+        Check(LandingChallengeRuntime.Grade(.3741, .012, .5, .24, .024) == LandingAccuracy.Hit, "Fish overlapping the zone edge was not a Hit.");
+        Check(LandingChallengeRuntime.Grade(.627, .012, .5, .24, .024) == LandingAccuracy.Miss, "Fish clear of the zone was not a Miss.");
+        Check(LandingChallengeRuntime.Precision(.5, .012, .5, .24) == 1 && Math.Abs(LandingChallengeRuntime.Precision(.566, .012, .5, .24) - .5) < 1e-9
+            && Math.Abs(LandingChallengeRuntime.Precision(.434, .012, .5, .24) - LandingChallengeRuntime.Precision(.566, .012, .5, .24)) < 1e-9 && LandingChallengeRuntime.Precision(.8, .012, .5, .24) == 0,
             "Precision is not 1 at the center, linear and symmetric, and 0 outside.");
         // Accuracy base: 1 at the edge rising linearly to 20 at the center, in whole points; nothing on a Miss.
         Check(LandingScoring.AccuracyBase(LandingAccuracy.Hit, 0, tuning) == 1 && LandingScoring.AccuracyBase(LandingAccuracy.Hit, .5, tuning) == 11
@@ -117,7 +118,7 @@ public static class LandingChallengeChecks
         while (clock < end)
         {
             clock += .005; runtime.AdvanceTo(clock);
-            if (runtime.CanStrike && LandingChallengeRuntime.Grade(runtime.FishPosition, runtime.ZonePosition, runtime.ZoneWidth, runtime.CriticalWidth) == accuracy)
+            if (runtime.CanStrike && LandingChallengeRuntime.Grade(runtime.FishPosition, runtime.FishWidth, runtime.ZonePosition, runtime.ZoneWidth, runtime.CriticalWidth) == accuracy)
             { Check(runtime.TryStrike(runtime.Occurrence, runtime.Revision, clock), "Legal strike rejected."); return; }
         }
         throw new InvalidOperationException("No requested alignment found in the motion fixture.");

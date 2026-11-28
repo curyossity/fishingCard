@@ -19,8 +19,8 @@ public sealed class LandingChallengeProfile : ScriptableObject
     [SerializeField, Min(1)] private float criticalMultiplier = 1.5f;
     [Header("Track")]
     [SerializeField, Range(.01f, .99f), UnityEngine.Serialization.FormerlySerializedAs("goodWidth")] private float zoneWidth = .24f;
-    [Tooltip("Width of the moving needle; scoring uses its center line, the width only keeps it on the track.")]
-    [SerializeField, Range(.001f, .1f)] private float indicatorWidth = .012f;
+    [Tooltip("Width of the moving fish, drawn at exactly this width. A strike counts the best point the fish covers.")]
+    [SerializeField, Range(.001f, .1f), UnityEngine.Serialization.FormerlySerializedAs("indicatorWidth")] private float fishWidth = 48f / 965f;
     [SerializeField, Min(.1f)] private float zonePeriod = 3.4f;
     [SerializeField, Min(.01f)] private float fishSpeed = .26f;
     [SerializeField, Min(.1f)] private float feedbackSeconds = .22f;
@@ -38,7 +38,7 @@ public sealed class LandingChallengeProfile : ScriptableObject
     public LandingSettings CreateSettings()
     {
         return new LandingSettings(attempts, defaultResistance, resistancePerDepth, minimumPoints, maximumPoints, criticalMultiplier,
-            zoneWidth, criticalShare, indicatorWidth, zonePeriod, fishSpeed, feedbackSeconds,
+            zoneWidth, criticalShare, fishWidth, zonePeriod, fishSpeed, feedbackSeconds,
             new LandingMotionSettings(burstNormalSeconds, burstWarningSeconds, burstSeconds, warningSpeedMultiplier,
                 burstSpeedMultiplier, erraticStepSeconds, Array.ConvertAll(erraticPositions, value => (double)value)),
             maximumZoneGrowth, maximumAssistedZoneWidth, maximumFishSlow);
@@ -62,7 +62,7 @@ public sealed class LandingSettings
     public double CriticalShare { get; }
     /// <summary>Absolute critical core width on the track before assistance.</summary>
     public double CriticalWidth => ZoneWidth * CriticalShare;
-    /// <summary>Visual width of the needle; scoring uses its center line.</summary>
+    /// <summary>Width of the moving fish; a strike counts the best point it covers.</summary>
     public double FishWidth { get; }
     public double ZonePeriod { get; }
     public double FishSpeed { get; }
@@ -74,12 +74,12 @@ public sealed class LandingSettings
 
     /// <summary>Creates an immutable configuration and validates the zone, its critical core, finite motion and nonnegative scoring.</summary>
     public LandingSettings(int attempts, int resistance, int resistancePerDepth, float minimumPoints, float maximumPoints, float criticalMultiplier,
-        double zoneWidth, double criticalShare, double indicatorWidth, double zonePeriod, double fishSpeed, double feedbackSeconds, LandingMotionSettings motion = null,
+        double zoneWidth, double criticalShare, double fishWidth, double zonePeriod, double fishSpeed, double feedbackSeconds, LandingMotionSettings motion = null,
         double maximumZoneGrowth = .75, double maximumAssistedZoneWidth = .9, double maximumFishSlow = .75)
     {
         if (attempts < 1 || resistance < 1 || resistancePerDepth < 0 || !Finite(minimumPoints) || !Finite(maximumPoints) || !Finite(criticalMultiplier)
-            || minimumPoints < 0 || maximumPoints < minimumPoints || criticalMultiplier < 1 || !Finite(zoneWidth) || !Finite(criticalShare) || !Finite(indicatorWidth)
-            || zoneWidth <= 0 || zoneWidth >= 1 || criticalShare <= 0 || criticalShare > 1 || indicatorWidth <= 0 || indicatorWidth >= 1
+            || minimumPoints < 0 || maximumPoints < minimumPoints || criticalMultiplier < 1 || !Finite(zoneWidth) || !Finite(criticalShare) || !Finite(fishWidth)
+            || zoneWidth <= 0 || zoneWidth >= 1 || criticalShare <= 0 || criticalShare > 1 || fishWidth <= 0 || fishWidth >= 1
             || !Finite(zonePeriod) || zonePeriod <= 0 || !Finite(fishSpeed) || fishSpeed <= 0
             || !Finite(feedbackSeconds) || feedbackSeconds < 0)
             throw new ArgumentException("Landing tuning requires finite positive movement, a zone with a critical core, attempts and Resistance.");
@@ -89,7 +89,7 @@ public sealed class LandingSettings
             throw new ArgumentException("Ability assistance limits must preserve a bounded zone and positive fish movement.");
         Attempts = attempts; DefaultResistance = resistance; ResistancePerDepth = resistancePerDepth;
         MinimumPoints = (decimal)minimumPoints; MaximumPoints = (decimal)maximumPoints; CriticalMultiplier = (decimal)criticalMultiplier;
-        ZoneWidth = zoneWidth; CriticalShare = criticalShare; FishWidth = indicatorWidth;
+        ZoneWidth = zoneWidth; CriticalShare = criticalShare; FishWidth = fishWidth;
         ZonePeriod = zonePeriod; FishSpeed = fishSpeed; FeedbackSeconds = feedbackSeconds;
         Motion = motion ?? LandingMotionSettings.Prototype();
         MaximumZoneGrowth = maximumZoneGrowth; MaximumAssistedZoneWidth = maximumAssistedZoneWidth; MaximumFishSlow = maximumFishSlow;

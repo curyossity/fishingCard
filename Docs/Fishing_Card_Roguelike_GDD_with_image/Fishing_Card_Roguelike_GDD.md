@@ -76,9 +76,9 @@ The 13 November 2026 [Landing Challenge specification](../Landing%20Challenge%20
 
 ### Interaction and outcome
 
-- A horizontal track contains an independently moving narrow needle and landing zone. The player controls neither element.
+- A horizontal track contains an independently moving fish indicator and landing zone. The player controls neither element.
 - Press **Space** or **STRIKE**. Evaluate overlap at the strike timestamp.
-- The zone is one gradient (28 November 2026): a strike scores more the closer the needle is to the zone's center. A hidden centered critical core (10% of the zone) scores a **critical hit**, which multiplies the whole strike by ×1.5. A needle outside the zone is a **Miss**.
+- The zone is one gradient (28 November 2026): a strike scores more the closer the fish's best point is to the zone's center. A hidden centered critical core (10% of the zone) scores a **critical hit** when any part of the fish reaches it, which multiplies the whole strike by ×1.5. A fish that does not overlap the zone is a **Miss**.
 - Every strike consumes an attempt, including Miss. Initially use **four attempts**, configurable for balancing.
 - Accumulate encounter-local Landing Points. Reach Resistance to succeed immediately, including on the final attempt; exhaust attempts below Resistance to fail immediately and end the expedition.
 - Briefly freeze both indicators for accuracy/scoring feedback. Presentation does not delay authoritative success/failure or allow a duplicate strike.

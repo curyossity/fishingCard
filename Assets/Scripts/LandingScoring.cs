@@ -167,7 +167,7 @@ public sealed class LandingScore
     public decimal Bonuses { get; }
     public decimal Multiplier { get; }
     public decimal Points { get; }
-    /// <summary>Needle closeness to the zone center at the strike: 1 at the center, 0 at the edge or outside.</summary>
+    /// <summary>Closeness of the fish's best point to the zone center at the strike: 1 at the center, 0 at the edge or outside.</summary>
     public double Precision { get; }
     /// <summary>Final whole-strike critical multiplier: 1 unless the strike was Critical.</summary>
     public decimal Critical { get; }

@@ -2,74 +2,63 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Draws the Landing zone as stepped pixel-art bands: dim teal at its edges rising to warm gold at its center, mirroring how
-/// a strike's accuracy base grows toward the center. Brighter rims run along the top and bottom and brass brackets mark both
-/// edges. The critical core is deliberately not drawn. Band edges snap to whole reference pixels so the zone stays crisp at
-/// every assisted width.
+/// Draws the Landing zone as a shaft of light falling into the water window: cool and faint at its edges, warming and
+/// brightening continuously toward its center (mirroring how a strike's accuracy base grows), strongest near the surface and
+/// fading with depth. Colors are interpolated between vertices, so there are no visible bands. Thin light edges mark where the
+/// zone ends, because outside it a strike misses. The critical core is deliberately not drawn.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class LandingZoneGraphic : MaskableGraphic
 {
-    [SerializeField, Range(2, 16)] private int bands = 9;
-    [SerializeField] private Color edgeColor = new Color32(74, 168, 160, 46), centerColor = new Color32(255, 226, 150, 150);
-    [SerializeField, Min(0)] private float rimHeight = 4, rimLift = .27f;
-    [SerializeField, Min(0)] private float bracketWidth = 8;
-    [SerializeField] private Color bracketOutline = new Color32(20, 12, 8, 255), bracketBody = new Color32(201, 163, 88, 255), bracketLight = new Color32(241, 217, 140, 255);
-    /// <summary>Reference-pixel grid the band edges snap to (the track art's native pixels are two reference pixels).</summary>
-    public const float PixelGrid = 2;
+    [SerializeField] private Color edgeColor = new Color32(104, 196, 186, 40), centerColor = new Color32(255, 228, 150, 178);
+    [Tooltip("Shapes how quickly the light gathers toward the center (1 = linear like the score).")]
+    [SerializeField, Range(.5f, 3)] private float falloff = 1.4f;
+    [Tooltip("Share of the light remaining at the bottom of the window.")]
+    [SerializeField, Range(0, 1)] private float depthFade = .42f;
+    [SerializeField, Min(0)] private float edgeWidth = 2;
+    [SerializeField] private Color edgeLine = new Color32(168, 228, 212, 150);
+    /// <summary>Columns each half is split into; colors are interpolated between them, so this only smooths the curve.</summary>
+    public const int Columns = 32;
 
-    /// <summary>Color of a band from 0 (outermost) to bands - 1 (center), stepped rather than smoothly interpolated.</summary>
-    public Color BandColor(int band) => Color.Lerp(edgeColor, centerColor, bands <= 1 ? 1 : band / (float)(bands - 1));
-    public int Bands => bands;
+    /// <summary>Light at a normalized distance from the zone's edge (0) to its center (1): continuous and rising toward the center.</summary>
+    public Color ColorAt(float centered)
+    {
+        float t = Mathf.Pow(Mathf.Clamp01(centered), falloff);
+        return Color.Lerp(edgeColor, centerColor, t);
+    }
+    public float DepthFade => depthFade;
 
-    /// <summary>Emits one flat quad per band and side, the rims and both brackets, all within the zone's own rectangle.</summary>
+    /// <summary>Emits one vertically shaded quad per column on each side and the two edge lines, all within the zone's rectangle.</summary>
     protected override void OnPopulateMesh(VertexHelper mesh)
     {
         mesh.Clear();
         Rect r = rectTransform.rect;
         if (r.width <= 0 || r.height <= 0) return;
         float half = r.width * .5f, center = r.center.x;
-        for (int band = 0; band < bands; band++)
-        {
-            // Band k spans distances [k, k + 1) / bands from the edge toward the center, snapped to the pixel grid.
-            float outer = Snap(half * (1 - band / (float)bands)), inner = band == bands - 1 ? 0 : Snap(half * (1 - (band + 1) / (float)bands));
-            if (outer <= inner) continue;
-            Color body = BandColor(band) * color;
-            Color rim = Lifted(body);
-            for (int side = -1; side <= 1; side += 2)
+        for (int side = -1; side <= 1; side += 2)
+            for (int i = 0; i < Columns; i++)
             {
-                float a = center + side * inner, b = center + side * outer;
-                float left = Mathf.Min(a, b), right = Mathf.Max(a, b);
-                Quad(mesh, new Rect(left, r.yMin + rimHeight, right - left, r.height - rimHeight * 2), body);
-                Quad(mesh, new Rect(left, r.yMax - rimHeight, right - left, rimHeight), rim);
-                Quad(mesh, new Rect(left, r.yMin, right - left, rimHeight), rim);
+                float outer = 1 - i / (float)Columns, inner = 1 - (i + 1) / (float)Columns;
+                float a = center + side * half * outer, b = center + side * half * inner;
+                Color ca = ColorAt(1 - outer) * color, cb = ColorAt(1 - inner) * color;
+                Shaft(mesh, Mathf.Min(a, b), Mathf.Max(a, b), r.yMin, r.yMax, a < b ? ca : cb, a < b ? cb : ca);
             }
-        }
-        if (bracketWidth <= 0 || r.width < bracketWidth * 2) return;
-        foreach (float x in new[] { r.xMin, r.xMax - bracketWidth })
-        {
-            Quad(mesh, new Rect(x, r.yMin, bracketWidth, r.height), bracketOutline * color);
-            float unit = bracketWidth / 4;
-            Quad(mesh, new Rect(x + unit, r.yMin + unit, unit * 2, r.height - unit * 2), bracketBody * color);
-            Quad(mesh, new Rect(x + unit, r.yMin + unit, unit, r.height - unit * 2), bracketLight * color);
-        }
+        if (edgeWidth <= 0 || r.width < edgeWidth * 2) return;
+        foreach (float x in new[] { r.xMin, r.xMax - edgeWidth })
+            Shaft(mesh, x, x + edgeWidth, r.yMin, r.yMax, edgeLine * color, edgeLine * color);
     }
 
-    /// <summary>The band's brighter rim: lifted toward white and more opaque.</summary>
-    private Color Lifted(Color body) => new Color(Mathf.Lerp(body.r, 1, rimLift), Mathf.Lerp(body.g, 1, rimLift), Mathf.Lerp(body.b, 1, rimLift), Mathf.Min(1, body.a + .27f));
-
-    /// <summary>Rounds a distance to the reference pixel grid.</summary>
-    private static float Snap(float value) => Mathf.Round(value / PixelGrid) * PixelGrid;
-
-    /// <summary>Adds a flat-colored axis-aligned rectangle.</summary>
-    private static void Quad(VertexHelper mesh, Rect rect, Color tint)
+    /// <summary>Adds a column whose left and right colors blend horizontally and fade toward the bottom.</summary>
+    private void Shaft(VertexHelper mesh, float left, float right, float bottom, float top, Color leftColor, Color rightColor)
     {
         int first = mesh.currentVertCount;
-        mesh.AddVert(new Vector3(rect.xMin, rect.yMin), tint, Vector2.zero); mesh.AddVert(new Vector3(rect.xMin, rect.yMax), tint, Vector2.zero);
-        mesh.AddVert(new Vector3(rect.xMax, rect.yMax), tint, Vector2.zero); mesh.AddVert(new Vector3(rect.xMax, rect.yMin), tint, Vector2.zero);
+        mesh.AddVert(new Vector3(left, bottom), Faded(leftColor), Vector2.zero); mesh.AddVert(new Vector3(left, top), leftColor, Vector2.zero);
+        mesh.AddVert(new Vector3(right, top), rightColor, Vector2.zero); mesh.AddVert(new Vector3(right, bottom), Faded(rightColor), Vector2.zero);
         mesh.AddTriangle(first, first + 1, first + 2); mesh.AddTriangle(first, first + 2, first + 3);
     }
 
-    /// <summary>Redraws when the zone's width changes (zone assistance) so the bands re-snap.</summary>
+    private Color Faded(Color c) => new Color(c.r, c.g, c.b, c.a * depthFade);
+
+    /// <summary>Redraws when the zone's width changes (zone assistance).</summary>
     protected override void OnRectTransformDimensionsChange() { base.OnRectTransformDimensionsChange(); SetVerticesDirty(); }
 }
