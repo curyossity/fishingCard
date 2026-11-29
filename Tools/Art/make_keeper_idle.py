@@ -9,7 +9,9 @@ Idle behaviour (all motion in whole native pixels, so the pixel grid never blurs
 The loop is 9.6 s at 12 fps; breathing (3 cycles), blinks and smoke are all authored to wrap seamlessly.
 
 Outputs: IdlePreview.gif (2x), Layers/keeper-idle/frame_###.png (native keeper frames with alpha) and idle.json (per-frame
-breath offset, blink state, lamp state and smoke puffs), so the same timing can be rebuilt in Unity.
+breath offset, blink state, lamp state and smoke puffs), and the game's production frames in
+Assets/UIThemes/TackleApparatus/Art/Shop/KeeperIdle: keeper-###.png (keeper with that frame's smoke baked in) and
+keeper-idle.json (fps, frame box in native scene pixels, per-frame dim-lamp flags).
 
 Run: .local-tools/earshot/venv/Scripts/python.exe -I Tools/Art/make_keeper_idle.py
 """
@@ -23,6 +25,9 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 SHOP = ROOT / "Docs/UIThemes/FishingShop"
 LAYERS = SHOP / "Layers"
+# Production frames for the game (imported by Assets/Editor/TackleShopSetup.cs): keeper + smoke per frame and the lamp timeline.
+PRODUCTION = ROOT / "Assets/UIThemes/TackleApparatus/Art/Shop/KeeperIdle"
+PROD_EXTRA = 12                      # extra native px to the right of the keeper box, so drifting smoke is never cut
 FPS, SECONDS = 12, 9.6
 FRAMES = int(FPS * SECONDS)
 # Keeper-local features (native pixels, relative to the keeper box top-left).
@@ -129,7 +134,22 @@ def main():
         gif.append(scene.convert("RGB").resize((scene.width * 2, scene.height * 2), Image.NEAREST))
         timeline.append({"t": round(t, 3), "lift": lift, "head": head, "blink": lid, "lamp": "dim" if lamp_dim else "lit",
                          "smoke": [list(p) for p in smoke]})
+        # Production frame: the keeper with this frame's smoke baked in, on a box widened to the right for the drifting smoke.
+        prod = np.zeros((k.shape[0], k.shape[1] + PROD_EXTRA, 4), np.uint8); prod[:, :k.shape[1]] = k
+        for dx, dy, shade, size in smoke:
+            for sx in range(size):
+                for sy in range(size):
+                    if (sx - (size - 1) / 2) ** 2 + (sy - (size - 1) / 2) ** 2 > (size / 2) ** 2 + .25:
+                        continue
+                    X, Y = PIPE[0] + dx + sx, PIPE[1] + dy - sy - lift - head
+                    if 0 <= X < prod.shape[1] and 0 <= Y < prod.shape[0]:
+                        prod[Y, X, :3] = SMOKE[shade]; prod[Y, X, 3] = 255
+        PRODUCTION.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(prod, "RGBA").save(PRODUCTION / f"keeper-{f:03d}.png")
     gif[0].save(SHOP / "IdlePreview.gif", save_all=True, append_images=gif[1:], duration=int(1000 / FPS), loop=0, optimize=False)
+    (PRODUCTION / "keeper-idle.json").write_text(json.dumps({
+        "fps": FPS, "frames": FRAMES, "box": [x0, y0, x1 + PROD_EXTRA, y1],
+        "lampDim": [1 if entry["lamp"] == "dim" else 0 for entry in timeline]}))
     (frames_dir / "idle.json").write_text(json.dumps({"fps": FPS, "frames": FRAMES, "keeper_box": [x0, y0, x1, y1],
                                                       "pipe": PIPE, "timeline": timeline}, indent=1))
     print("wrote", SHOP / "IdlePreview.gif", FRAMES, "frames")

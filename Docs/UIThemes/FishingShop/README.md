@@ -90,3 +90,21 @@ The board is part of the shop's pixel art. Top to bottom:
 **Content and state**
 - Names, prices and ability texts come from the current `TackleShopCatalog.asset`. Those abilities are the review inventory in `Docs/Equipment Passive Rules.md` and are not approved, so the text is a placeholder.
 - The Gold balance and the owned/equipped states are illustrative.
+
+## In the game
+
+The shop is the Harbor's first screen in the comparison scene (see [Architecture](../../Architecture.md) and the [validation](../../Validation/FishingShop/README.md)).
+
+**Production art.** `make_shop_ui.py` and `make_keeper_idle.py` export the production art to `Assets/UIThemes/TackleApparatus/Art/Shop/`:
+- the scene crops, with lit and dimmed lamps;
+- the board and planks;
+- the paper for each tab and card position, resting and lifted, with the board shadow baked in;
+- the item art at 26 and 40 px, the coin and the pin;
+- `layout.json` with the native rectangles;
+- in `KeeperIdle/`, the 115 keeper frames with the pipe smoke baked in, and `keeper-idle.json` (fps, frame box, lamp flicker).
+
+**Building the screen.** **Fishing Cards → UI → Tackle Apparatus → Install Tackle Shop** (`TackleShopSetup`) imports the art point-filtered. It then builds the shop canvas at 4× from `layout.json` and binds the shop to `JournalHarborFlow`. Text is native TMP in PressStart2P and VT323.
+
+**Behaviour.** The shop shows the real catalogue, Gold, ownership and loadout, and purchases and equips go through the controller. Space, gamepad Start or the prompt on the counter opens Prepare the Reels.
+
+**Not decided.** The equipment effects and prices are still the review inventory in `Docs/Equipment Passive Rules.md`. No shop-specific sounds are assigned yet.

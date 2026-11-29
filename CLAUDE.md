@@ -19,7 +19,7 @@ Feature specs to read when touching that area: `Docs/Slot Machine Mechanic.md` +
 
 ## Scenes and persistence
 
-- `Assets/Scenes/SampleScene.unity` is the only scene in Build Settings. The current Harbor → Tackle Apparatus experience (and all live validation) runs in `Assets/UIThemes/MidnightFieldJournal/Scenes/MidnightFieldJournalComparison.unity`, which hosts `JournalHarborFlow`. Both contain a `FishingRunController`.
+- `Assets/Scenes/SampleScene.unity` is the only scene in Build Settings. The current Harbor → Tackle Apparatus experience (and all live validation) runs in `Assets/UIThemes/MidnightFieldJournal/Scenes/MidnightFieldJournalComparison.unity`, which hosts `JournalHarborFlow`; the Harbor opens on the walrus's tackle shop (`TackleShopView`), and Space continues to Prepare the Reels. Both contain a `FishingRunController`.
 - Saves use `PlayerPrefs`: permanent progression as JSON under `FishingRunController.DefaultProgressionSaveKey` (`FishingCards.PlayerProgression.v1`, written transactionally with rollback), Discovery Journal progress in `DiscoveryJournalTracker`, and the sound toggle in `GameAudioPreferences`. The temporary rig is not meant to carry over between expeditions.
 - When testing in Play mode, call `FishingRunController.SetDebugSaveResetPending(true)` (as the live checks do) or use **Fishing Cards → Debug → Game Saves** so tests don't corrupt the real save.
 

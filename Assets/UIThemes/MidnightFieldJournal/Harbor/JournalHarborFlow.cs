@@ -14,14 +14,17 @@ public sealed class JournalHarborFlow : MonoBehaviour
     [SerializeField] private JournalResultModal resultModal;
     [SerializeField] private SlotTagPreparationView slotPreparation;
     [SerializeField] private TackleBlackMarketView blackMarket;
+    [SerializeField] private TackleShopView shop;
 
     public bool HubVisible => hubContent != null && hubContent.activeSelf;
     public int CurrentPage { get; private set; }
     public FishingRunController Controller => controller;
     public SlotTagPreparationView SlotPreparation => slotPreparation;
     public TackleBlackMarketView BlackMarket => blackMarket;
+    public TackleShopView Shop => shop;
 
-    /// <summary>Opens the Harbor before a run and opts the result modal into the hub return route.</summary>
+    /// <summary>Opens the Harbor (and its first screen, the walrus's shop) before a run and opts the result modal into the hub
+    /// return route.</summary>
     private void Awake()
     {
         if (controller == null || runCanvas == null || hubContent == null || pages.Length != 4)
@@ -56,9 +59,11 @@ public sealed class JournalHarborFlow : MonoBehaviour
     {
         foreach (TMP_Text label in goldLabels) if (label != null) label.text = controller.TotalGold.ToString();
         GetComponentInChildren<JournalTackleShopView>(true)?.Refresh();
+        if (shop != null && shop.IsOpen) shop.Refresh();
     }
 
-    /// <summary>Returns from completed-run results; an active expedition cannot be silently abandoned.</summary>
+    /// <summary>Returns from completed-run results to the shop, the Harbor's first screen; an active expedition cannot be
+    /// silently abandoned.</summary>
     public void ReturnToHarbor()
     {
         if (controller == null || controller.RunActive) return;
@@ -66,6 +71,19 @@ public sealed class JournalHarborFlow : MonoBehaviour
         runCanvas.SetActive(false);
         hubContent.SetActive(true);
         Navigate(0);
+        if (shop != null) shop.Open(controller, SetOutFromShop);
+    }
+
+    /// <summary>
+    /// The shop's Set Out: opens Prepare the Reels (and through it the Black Market and Set Sail). Ignored while preparation or
+    /// the Black Market is already open, so a repeated key press cannot stack steps. The shop stays beneath them, so backing
+    /// out of preparation returns to it.
+    /// </summary>
+    private bool SetOutFromShop()
+    {
+        if ((slotPreparation != null && slotPreparation.gameObject.activeInHierarchy) || (blackMarket != null && blackMarket.IsOpen)) return false;
+        TryStartNewRun();
+        return true;
     }
 
     /// <summary>Starts a fresh expedition from the Harbor's Set Sail button.</summary>
@@ -106,6 +124,7 @@ public sealed class JournalHarborFlow : MonoBehaviour
         controller.StartRun();
         if (!controller.RunActive) { runCanvas.SetActive(false); return false; }
         hubContent.SetActive(false);
+        if (shop != null) shop.Close();
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
         return true;
     }
