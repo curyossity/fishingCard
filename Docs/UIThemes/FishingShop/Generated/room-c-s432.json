@@ -1,0 +1,18 @@
+{
+  "tool": "ComfyUI (local)",
+  "model": "Z-Image Turbo",
+  "diffusion": "z_image_turbo_int8_convrot.safetensors",
+  "text_encoder": "qwen_3_4b_fp8_mixed.safetensors",
+  "lora": "pixel_art_style_z_image_turbo.safetensors",
+  "lora_strength": 0.6,
+  "prompt": "Detailed pixel art illustration in the style of a cozy indie game, crisp pixels with dark outlines. Muted, desaturated, earthy colors: faded rust, dusty wood brown, muted plum, olive, dull cream, tarnished brass. Soft dim subtle lighting from a few small oil lamps, gentle warm glow, soft shadows, low contrast, nothing glowing brightly. The cramped interior of a tiny old fishing tackle shop, seen from the customer side of a worn wooden counter in the foreground. Behind the counter an empty spot in the center for the shopkeeper. No windows: the whole back wall is a dense crowded jumble of overlapping shelves, cubbies and cabinets packed full of fishing gear and oddities: bait jars with little faces, tins, bottles, boxes, coiled ropes, reels, rods leaning in the corner, lures hanging on strings, a stuffed pufferfish, a mounted fish trophy, a diving helmet, a ship in a bottle, nets draped over everything, crates, stacked tackle boxes, a crooked chalk price board, rolled charts. Every gap is filled, layered and overlapping, lived-in clutter.",
+  "negative": "3d render, photo, photorealistic, blurry, smooth gradients, vector art, anti-aliasing, jpeg artifacts, text, watermark, signature, logo, frame, border, cropped, deformed, extra limbs, extra fingers",
+  "seed": 432,
+  "width": 1280,
+  "height": 720,
+  "steps": 9,
+  "cfg": 1.0,
+  "sampler": "res_multistep simple",
+  "init_image": null,
+  "denoise": 1.0
+}

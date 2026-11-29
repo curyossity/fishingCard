@@ -1,0 +1,18 @@
+{
+  "tool": "ComfyUI (local)",
+  "model": "Z-Image Turbo",
+  "diffusion": "z_image_turbo_int8_convrot.safetensors",
+  "text_encoder": "qwen_3_4b_fp8_mixed.safetensors",
+  "lora": "pixel_art_style_z_image_turbo.safetensors",
+  "lora_strength": 0.6,
+  "prompt": "Detailed pixel art character in the style of a cozy indie game, crisp pixels with dark outlines, warm lamp lighting. An old grumpy but kind walrus shopkeeper, waist-up, facing the viewer, standing behind a counter: big round grey-brown body, wrinkly face, heavy-lidded sleepy eyes, a huge droopy bristly moustache of whiskers, two long yellowed tusks, a small yellow sou'wester rain hat perched on his head, a chunky cream knitted fisherman's sweater, a little wooden pipe clamped in the corner of his mouth, flippers resting in front. Whimsical storybook character. Plain flat dark plum background.",
+  "negative": "3d render, photo, photorealistic, blurry, smooth gradients, vector art, anti-aliasing, jpeg artifacts, text, watermark, signature, logo, frame, border, cropped, deformed, extra limbs, extra fingers",
+  "seed": 421,
+  "width": 896,
+  "height": 1024,
+  "steps": 9,
+  "cfg": 1.0,
+  "sampler": "res_multistep simple",
+  "init_image": null,
+  "denoise": 1.0
+}

@@ -1,0 +1,18 @@
+{
+  "tool": "ComfyUI (local)",
+  "model": "Z-Image Turbo",
+  "diffusion": "z_image_turbo_int8_convrot.safetensors",
+  "text_encoder": "qwen_3_4b_fp8_mixed.safetensors",
+  "lora": "pixel_art_style_z_image_turbo.safetensors",
+  "lora_strength": 0.6,
+  "prompt": "Detailed pixel art game item sprite in the style of a cozy indie game, crisp pixels with dark outlines, muted earthy colours, worn and handmade, soft shading. A single antique round fishing reel seen face-on from the side, a flat round spool disc with a small crank handle and knob on its face and a short foot on top, centred, its spool made of cloudy sea-green glass with a brass rim nothing else in the image, no lights, no lamps, no hands, no text, no shadow. Plain flat dark plum background.",
+  "negative": "3d render, photo, photorealistic, blurry, smooth gradients, vector art, anti-aliasing, jpeg artifacts, text, watermark, signature, logo, frame, border, cropped, deformed, extra limbs, extra fingers",
+  "seed": 24,
+  "width": 768,
+  "height": 768,
+  "steps": 9,
+  "cfg": 1.0,
+  "sampler": "res_multistep simple",
+  "init_image": null,
+  "denoise": 1.0
+}

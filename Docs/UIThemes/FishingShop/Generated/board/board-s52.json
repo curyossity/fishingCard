@@ -1,0 +1,18 @@
+{
+  "tool": "ComfyUI (local)",
+  "model": "Z-Image Turbo",
+  "diffusion": "z_image_turbo_int8_convrot.safetensors",
+  "text_encoder": "qwen_3_4b_fp8_mixed.safetensors",
+  "lora": "pixel_art_style_z_image_turbo.safetensors",
+  "lora_strength": 0.6,
+  "prompt": "Detailed pixel art in the style of a cozy indie game, crisp pixels with dark outlines. Muted, desaturated, earthy colors: faded rust, dusty wood brown, muted plum, olive, dull cream, tarnished brass. Soft dim subtle lighting, gentle warm glow, soft shadows, low contrast, nothing glowing brightly. Front view, filling the whole image edge to edge: an old wooden notice board from a fishing tackle shop wall. Dark weathered vertical planks with wood grain, knots, scratches, nail holes and old pin holes, a thick worn darker wooden frame around it with small tarnished brass corner brackets. The middle of the board is empty, nothing pinned on it. No text.",
+  "negative": "3d render, photo, photorealistic, blurry, smooth gradients, vector art, anti-aliasing, jpeg artifacts, text, watermark, signature, logo, frame, border, cropped, deformed, extra limbs, extra fingers",
+  "seed": 52,
+  "width": 736,
+  "height": 1024,
+  "steps": 9,
+  "cfg": 1.0,
+  "sampler": "res_multistep simple",
+  "init_image": null,
+  "denoise": 1.0
+}
