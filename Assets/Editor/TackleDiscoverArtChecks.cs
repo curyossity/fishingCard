@@ -105,9 +105,23 @@ public static class TackleDiscoverArtChecks
             UnityEngine.EventSystems.EventSystem.current.RaycastAll(pointer, hits);
             assert(hits.Count > 0 && hits[0].gameObject == button.gameObject, "Artwork intercepts button input: " + button.name);
         }
-        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(accept.gameObject);
+        // Focus corners mark keyboard/gamepad navigation only: hovering and selection by code or pointer draw no frame.
         var feedback = new SerializedObject(accept.GetComponent<TackleButtonFeedback>());
-        assert(((GameObject)feedback.FindProperty("focusCorners").objectReferenceValue).activeSelf, "Keyboard focus corners absent.");
+        var corners = (GameObject)feedback.FindProperty("focusCorners").objectReferenceValue;
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        accept.GetComponent<TackleButtonFeedback>().OnPointerEnter(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
+        assert(!corners.activeSelf, "Hovering drew the focus frame.");
+        accept.GetComponent<TackleButtonFeedback>().OnPointerExit(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(accept.gameObject);
+        assert(!corners.activeSelf, "Selection by code drew the focus frame.");
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        var keyboard = UnityEngine.InputSystem.Keyboard.current ?? UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.RightArrow));
+        UnityEngine.InputSystem.InputSystem.Update();
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(accept.gameObject);
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+        UnityEngine.InputSystem.InputSystem.Update();
+        assert(corners.activeSelf, "Keyboard focus corners absent.");
         var visual = (RectTransform)feedback.FindProperty("visual").objectReferenceValue;
         Vector2 origin = visual.anchoredPosition;
         var press = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);

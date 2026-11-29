@@ -122,6 +122,21 @@ public static class TackleShopScreenChecks
         shop.Select(1);
         Check(shop.SelectedItem.Id == catalog.Where(i => i.Slot == EquipmentSlot.Reel).ElementAt(1).Id && owner.TotalGold == gold
             && catalog.Count(i => owner.TackleShop.Owns(i.Id)) == ownedBefore, "Selecting a card bought or changed something.");
+        // Hovering or clicking a card never frames it; navigating to it with the keyboard does.
+        var card1 = (UnityEngine.UI.Button)view.FindProperty("cards").GetArrayElementAtIndex(1).FindPropertyRelative("button").objectReferenceValue;
+        var frame1 = (GameObject)new SerializedObject(card1.GetComponent<TackleButtonFeedback>()).FindProperty("focusCorners").objectReferenceValue;
+        var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        card1.GetComponent<TackleButtonFeedback>().OnPointerEnter(pointer);
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(card1.gameObject, pointer);
+        Check(!frame1.activeSelf, "Hovering or clicking a card drew a frame.");
+        card1.GetComponent<TackleButtonFeedback>().OnPointerExit(pointer); UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        var keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+        InputSystem.QueueStateEvent(keys, new KeyboardState(Key.RightArrow)); InputSystem.Update();
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(card1.gameObject);
+        InputSystem.QueueStateEvent(keys, new KeyboardState()); InputSystem.Update();
+        Check(frame1.activeSelf, "Keyboard navigation to a card shows no focus frame.");
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
         yield return new WaitForEndOfFrame(); Capture("Reels");
         // Purchase through the controller when affordable; otherwise the plank reports the shortfall and stays disabled.
         var target = catalog.Where(i => !owner.TackleShop.Owns(i.Id)).OrderBy(i => i.Price).FirstOrDefault();

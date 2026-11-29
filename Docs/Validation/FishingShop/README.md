@@ -12,10 +12,11 @@
 - The 115 keeper frames each have a lamp state.
 - The comparison scene's Harbor is bound to the shop instance.
 
-**`TackleShopScreenChecks.Begin`** (Fishing Cards → Validation → Tackle Shop (Live)) ran in a fresh Play session of the comparison scene and passed 32 assertions. Result: [LiveVerification.json](LiveVerification.json).
+**`TackleShopScreenChecks.Begin`** (Fishing Cards → Validation → Tackle Shop (Live)) ran in a fresh Play session of the comparison scene and passed 34 assertions. Result: [LiveVerification.json](LiveVerification.json).
 - The shop is the first screen, over the Harbor hub, with the controller's Gold.
 - Each category shows the catalogue's items, selects the equipped item or the first, and shows lone pins in empty places.
 - Selecting a card changes only the inspection; nothing is bought or equipped.
+- Hovering or clicking a card draws no focus frame. Navigating to it with the keyboard (arrow key held) does.
 - The cheapest unowned item was purchased (Gold spent, EQUIP offered), then equipped (EQUIPPED, plank disabled). When the item is unaffordable, the check instead requires the disabled NEED n MORE plank.
 - A real Space key press through the Input System opens Prepare the Reels over the shop. A second press stacks nothing.
 - Backing out of preparation returns to the shop. The on-screen prompt opens preparation again.
@@ -29,7 +30,7 @@ The live check backs up the progression save before it starts and restores it af
 | --- | --- |
 | [FirstScreen.png](FirstScreen.png) | The shop on entering the game: Rods, the first rod selected |
 | [Reels.png](Reels.png) | The Reels category with the second reel selected (lifted card) |
-| [Purchase.png](Purchase.png) | After buying and equipping the Driftwood Rod: EQUIPPED on the card and sheet, the plank dimmed |
+| [Purchase.png](Purchase.png) | After buying and equipping the cheapest unowned item (the Barbed Hook in this run): EQUIPPED on the card and sheet, the plank dimmed |
 | [PrepareTheReels.png](PrepareTheReels.png) | Space opened Prepare the Reels over the shop |
 
 ## Regression checks

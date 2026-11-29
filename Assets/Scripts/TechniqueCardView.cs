@@ -30,7 +30,7 @@ public sealed class TechniqueCardView : MonoBehaviour, IPointerEnterHandler, IPo
     [Header("Interaction")]
     [SerializeField] private Button useButton;
     [SerializeField] private Graphic hoverFrame;
-    [SerializeField] private bool pointerHoverFrame = true;
+    [SerializeField, Tooltip("Off: hovering never frames the card; only keyboard/gamepad focus does.")] private bool pointerHoverFrame = false;
     [SerializeField] private Graphic selectedFrame;
     [SerializeField] private Graphic disabledOverlay;
     [SerializeField] private GameObject playableBadge;

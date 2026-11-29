@@ -1,7 +1,12 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
-/// <summary>Moves only the visual face on press and shows independent focus corners for pointer or keyboard input.</summary>
+/// <summary>
+/// Moves only the visual face on press, and shows focus corners only for keyboard/gamepad navigation. Hovering, clicking and
+/// focus moved by code (a screen opening, a tab switching its selection) never draw the frame, so pointer play stays clean
+/// while a player navigating without a mouse always sees where they are.
+/// </summary>
 [RequireComponent(typeof(UnityEngine.UI.Button))]
 public sealed class TackleButtonFeedback : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
     IPointerDownHandler, IPointerUpHandler, ISelectHandler, IDeselectHandler
@@ -26,7 +31,7 @@ public sealed class TackleButtonFeedback : MonoBehaviour, IPointerEnterHandler, 
         if (!button.IsInteractable()) { pressed = false; actionPress = 0; RenderFace(); }
         RefreshFocus();
     }
-    /// <summary>Highlights an available pointer target.</summary>
+    /// <summary>Records the pointer over the control; hovering alone never draws the focus frame.</summary>
     public void OnPointerEnter(PointerEventData data) { hovered = true; RefreshFocus(); }
     /// <summary>Clears pointer-only focus when leaving the rectangular hit area.</summary>
     public void OnPointerExit(PointerEventData data) { hovered = false; RefreshFocus(); }
@@ -38,12 +43,26 @@ public sealed class TackleButtonFeedback : MonoBehaviour, IPointerEnterHandler, 
     public void SetActionPress(float strength) { actionPress = Mathf.Clamp01(strength); RenderFace(); }
     /// <summary>Combines held pointer feedback and accepted-command recoil under one transform owner.</summary>
     private void RenderFace() { if (visual != null) visual.anchoredPosition = origin + Vector2.down * (4 * Mathf.Max(pressed ? 1 : 0, actionPress)); }
-    /// <summary>Displays keyboard/gamepad focus independently of hover.</summary>
-    public void OnSelect(BaseEventData data) { selected = true; RefreshFocus(); }
+    /// <summary>Frames the control only when keyboard/gamepad navigation moved the selection here.</summary>
+    public void OnSelect(BaseEventData data) { selected = !(data is PointerEventData) && NavigationInputHeld(); RefreshFocus(); }
     /// <summary>Releases keyboard/gamepad focus without clearing hover.</summary>
     public void OnDeselect(BaseEventData data) { selected = false; RefreshFocus(); }
     /// <summary>Resets motion and focus on phase exit.</summary>
     private void OnDisable() { hovered = selected = pressed = false; actionPress = 0; RenderFace(); if (focusCorners != null) focusCorners.SetActive(false); }
-    /// <summary>Shows focus only for an interactable command.</summary>
-    private void RefreshFocus() { focusCorners.SetActive(button != null && button.IsInteractable() && (hovered || selected)); }
+    /// <summary>Shows the frame only for navigation focus on an interactable command, and never while the pointer is over it.</summary>
+    private void RefreshFocus() { focusCorners.SetActive(button != null && button.IsInteractable() && selected && !hovered); }
+
+    /// <summary>
+    /// True while a UI navigation input is held: arrows, WASD or Tab on the keyboard, or a gamepad's d-pad or left stick. A
+    /// selection made in the same moment came from navigating rather than from code or the pointer.
+    /// </summary>
+    public static bool NavigationInputHeld()
+    {
+        var keyboard = Keyboard.current;
+        if (keyboard != null && (keyboard.upArrowKey.isPressed || keyboard.downArrowKey.isPressed || keyboard.leftArrowKey.isPressed
+            || keyboard.rightArrowKey.isPressed || keyboard.wKey.isPressed || keyboard.aKey.isPressed || keyboard.sKey.isPressed
+            || keyboard.dKey.isPressed || keyboard.tabKey.isPressed)) return true;
+        var gamepad = Gamepad.current;
+        return gamepad != null && (gamepad.dpad.ReadValue().sqrMagnitude > .25f || gamepad.leftStick.ReadValue().sqrMagnitude > .25f);
+    }
 }

@@ -55,7 +55,7 @@ Completion criteria, transition timing, length, endpoint and additional reward t
 
 ## Review scope and boundaries
 
-Redesign creature abilities. Review equipment (Rod/Reel/Hook may remain), Techniques and deck configuration, Release,  events, treasure, Apex, chains, concealment and replacements. Exact Technique windows/effects remain open. No universal free Release, manual reorder or challenge skip is granted.
+Redesign creature abilities. Design equipment effects within the decided roles (Reel: Discover, Rod: Land, Hook: Build; one of each per expedition). Review Techniques and deck configuration, Release, events, treasure, Apex, chains, concealment and replacements. Exact Technique windows/effects remain open. No universal free Release, manual reorder or challenge skip is granted.
 
 Voluntary surfacing, Line Capacity, overload and line-break failure are excluded. Traditional combat and extra tactical landing systems are not planned. Do not import historical controls, prices, quests, decks or effects as current design.
 

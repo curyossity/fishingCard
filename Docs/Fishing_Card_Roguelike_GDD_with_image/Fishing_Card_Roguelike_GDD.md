@@ -34,7 +34,7 @@ The reference supplies atmosphere and card presentation, not approval of every d
 
 - **Creature cards:** encounter challenges and, after success, potential rig members with one primary, level-scaled ability.
 - **Technique cards:** strategic modifiers whose exact timing and redesigned effects are still to be determined. Access to the core loop must not depend on drawing a Technique.
-- **Equipment:** build support and possible permanent progression rewards; categories and acquisition rules are under review.
+- **Equipment:** build support and possible permanent progression rewards. One Rod, one Reel and one Hook per expedition, each with a phase role (see Equipment); effects and acquisition rules are under review.
 - **Other encounter content:** events, treasure, authored chains and Apex content require compatibility review. Existing content is not automatically an approved completion gate, challenge bypass or extra failure system.
 
 ## 3. Expedition and encounter loop
@@ -203,7 +203,7 @@ Designed and implemented 28 November 2026. See the [Black Market supplement](../
 
 ### Equipment
 
-Review all equipment against the new encounter, scoring and rig systems. Rod, Reel and Hook can remain as categories; roles and loadout rules need reconsideration. Existing prices, purchase rules and permanent equipment ownership are not finalized progression.
+Rod, Reel and Hook are the categories, and each owns one phase of the loop: the **Reel** shapes Discover (what you find), the **Rod** shapes Land (how you fight) and the **Hook** shapes Build (what you keep). For an expedition the player equips at most one item per category, set before setting sail and fixed for the expedition. Review all equipment against the new encounter, scoring and rig systems. Existing prices, purchase rules and permanent equipment ownership are not finalized progression.
 
 Individual effects need approval. Weight-, capacity- and overload-related effects need redesign. See [Equipment Passive Rules](../Equipment%20Passive%20Rules.md).
 
@@ -248,7 +248,7 @@ A focused playtest can evaluate proposed controls, attempt counts or formulas wi
 | Weight | Whether retained and for what purpose; Heavy is retired as a gameplay tag. |
 | Ability-driven removal | Access, timing, targets, costs, triggers, lifetimes and placement consequences. |
 | Techniques | Windows, effects, deck/hand/draw configuration and progression. |
-| Equipment | Category roles, effects, loadout, acquisition and ownership. |
+| Equipment | Effects within the Rod/Reel/Hook roles, acquisition and ownership. |
 | Biomes | Completion, length, transitions, unlock entry timing and expedition success endpoint. |
 | Rewards | Additional biome/expedition rewards, currency representation/conversion and whether Gold remains; both success and failure already award full accumulated creature sale value at expedition end. |
 | Achievements | Whether used, counting, grants and persistence. |
