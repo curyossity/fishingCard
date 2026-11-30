@@ -183,6 +183,17 @@ public static class TackleBlackMarketSetup
         var button = Button(stage, "Contract " + (index + 1), rect, null, out var press, out _);
         var lift = (RectTransform)press.parent; // Button() nests: root > Lift > Press
         var glow = Image(lift, "Signed glow", "contract-glow", new Rect(-60, -60, CardWidth + 120, CardHeight + 120)); glow.transform.SetAsFirstSibling(); glow.gameObject.SetActive(false);
+        // Hover raises the bill a little (a Hover layer between Lift and Press) over a soft shadow that deepens beneath it.
+        // The glow keeps a flat core and fades over its outer 15%, so this size puts the soft edge just outside the bill, offset
+        // down-right as a lifted card's shadow would fall.
+        var hoverShadow = Image(lift, "Hover shadow", "contract-glow", new Rect(-88, -96, CardWidth + 188, CardHeight + 232));
+        hoverShadow.color = new Color32(0, 0, 0, 255); hoverShadow.transform.SetAsFirstSibling();
+        var shadowGroup = hoverShadow.gameObject.AddComponent<CanvasGroup>(); shadowGroup.alpha = 0; shadowGroup.blocksRaycasts = false; shadowGroup.interactable = false;
+        var hoverLayer = Rect(lift, "Hover", new Rect(0, 0, CardWidth, CardHeight));
+        press.SetParent(hoverLayer, false);
+        var hoverLift = new SerializedObject(button.gameObject.AddComponent<TackleHoverLift>());
+        hoverLift.FindProperty("face").objectReferenceValue = hoverLayer; hoverLift.FindProperty("shadow").objectReferenceValue = shadowGroup;
+        hoverLift.ApplyModifiedPropertiesWithoutUndo();
         Image(press, "Bill", "contract-card", new Rect(0, 0, CardWidth, CardHeight));
         var name = Text(press, "Name", "CONTRACT", new Rect(32, 26, 376, 40), 18, true, Cream); name.enableAutoSizing = true; name.fontSizeMin = 12; name.fontSizeMax = 18;
         var emblem = Image(press, "Emblem", "emblem-collector", new Rect(188, 84, 64, 64));

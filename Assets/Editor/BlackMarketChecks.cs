@@ -123,6 +123,15 @@ public static class BlackMarketChecks
         Check(cards.arraySize == 3 && Enumerable.Range(0, 3).All(i => new[] { "button", "lift", "dim", "stamp", "glow", "focus", "partialRow", "noPartial", "name", "buyer", "wanted",
             "counting", "emblem", "partialNeed", "partialReward", "fullNeed", "fullReward" }.All(f => cards.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue != null)),
             "A contract card is missing a binding.");
+        Check(Enumerable.Range(0, 3).All(i =>
+        {
+            var button = (UnityEngine.UI.Button)cards.GetArrayElementAtIndex(i).FindPropertyRelative("button").objectReferenceValue;
+            var hover = button.GetComponent<TackleHoverLift>(); if (hover == null) return false;
+            var data = new SerializedObject(hover); var face = (RectTransform)data.FindProperty("face").objectReferenceValue;
+            var shadow = (CanvasGroup)data.FindProperty("shadow").objectReferenceValue;
+            return face != null && face.parent == (RectTransform)cards.GetArrayElementAtIndex(i).FindPropertyRelative("lift").objectReferenceValue
+                && face.Find("Press") != null && shadow != null && shadow.alpha == 0 && !shadow.blocksRaycasts;
+        }), "A contract does not rise over a hidden shadow on hover.");
         Check(new[] { "confirm", "back", "status", "statusDetail", "sound" }.All(f => view.FindProperty(f).objectReferenceValue != null), "The screen's controls are unbound.");
         foreach (string path in Directory.GetFiles(TackleBlackMarketSetup.ArtRoot, "*.png"))
         {
