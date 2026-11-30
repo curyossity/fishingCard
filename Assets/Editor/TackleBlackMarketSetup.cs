@@ -148,10 +148,10 @@ public static class TackleBlackMarketSetup
             root.AddComponent<Image>().color = new Color32(14, 17, 15, 255);
             var stage = Rect(root.transform, "1920x1080 Stage", new Rect(0, 0, 1920, 1080));
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(.5f, .5f); stage.anchoredPosition = Vector2.zero;
-            // The phases' world: the same desk and header plaque as Discover, Land and Build, darkened at the edges like a back
-            // room. No machine housing, console or machine buttons.
-            Image(stage, "Desk", "desk-background", new Rect(0, 0, 1920, 1080));
-            Image(stage, "Back room", "back-room", new Rect(0, 0, 1920, 1080));
+            // The phases' world, one room further back: a smuggler's back-room table painted in the same style as the phases' desk
+            // (Docs/UIThemes/BlackMarketConcept/Backgrounds), with the phases' header plaque. No machine housing, console or
+            // machine buttons.
+            Image(stage, "Desk", "market-back-room", new Rect(0, 0, 1920, 1080));
             Image(stage, "Title plate", "title-plaque", new Rect(430, 38, 1060, 147));
             Text(stage, "Heading", "THE BLACK MARKET", new Rect(450, 88, 1020, 47), 30, true, Cream);
             Text(stage, "Invitation", "Three buyers are waiting. Sign one contract.", new Rect(400, 190, 1120, 48), 38, false, Cream);

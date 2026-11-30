@@ -37,6 +37,7 @@ During the expedition, the concept placed a slim contract tab at the foot of the
 - **Generated:** every new asset and mockup is drawn procedurally by [`Tools/Art/make_black_market_art.py`](../../../Tools/Art/make_black_market_art.py). It is deterministic (fixed seeds) and uses no image-generation service.
 - **Palette and helpers:** the palette ramps and pixel helpers come from `Tools/Art/make_combat_cards.py`, sampled from the painted Tackle Apparatus assets.
 - **Reused art:** the reused painted pieces (desk, plaques, console, buttons, rope, clips, readout) are the existing Tackle Apparatus assets under `Assets/UIThemes/TackleApparatus/Art/Common`. Their provenance is in [TackleApparatusConcept](../TackleApparatusConcept/README.md).
+- **Back-room background (30 November 2026):** `Backgrounds/chatgpt-back-room.png` was generated with ChatGPT's built-in image generation. It used the [preserved prompt](Backgrounds/ChatGPTPrompt.txt), with the phases' desk and the screen's layout as attached references (`ChatGPTReferences/`), the same way the phases' own art was made. It came back at 1672 × 941, the size of the desk's source, and is scaled to 1920 × 1080 as `Assets/UIThemes/TackleApparatus/Art/BlackMarket/market-back-room.png`.
 - **Fonts:** Press Start 2P and VT323, both OFL, from `TackleApparatusConcept/AssetLibrary/Fonts`.
 - **Emblems:** original icons (magnifier, shark fin, fish crate, scallop, balance scale); no game artwork was copied.
 
@@ -51,10 +52,11 @@ Ocean's Extremes uses the balance-scale emblem with no final tag pair; the suppl
 
 The game's contract screen now differs from the concept in a few ways (30 November 2026):
 - **No rope or clips:** the contracts no longer hang from a rope with brass clips; they lie directly on the desk.
+- **No pins:** the game's contracts have no brass pins in their top corners. The concept bill keeps them; `make_black_market_art.py` exports the game's card without them.
 - **No signed frame:** the signed contract no longer gets brass corner marks. It keeps its lift, warm glow and SIGNED stamp.
 - **Hover:** hovering a contract raises it slightly over a soft shadow.
 - **Keyboard and gamepad focus:** the corner marks appear only for keyboard or gamepad focus, as everywhere in the Tackle UI.
-- **Desk and HUD plaques instead of the machine:** the screen keeps the phases' world (the same desk and header plaque as Discover, Land and Build, darkened at the edges like a back room). It no longer uses the machine's control console or its gold and teal buttons. The bottom row is three standalone plaques from the HUD family:
+- **A back room and HUD plaques instead of the machine:** the screen is set one room further back in the phases' world. The background is a smuggler's back-room table painted in the same style as the phases' desk: dark planks with a coin pouch, a candle, a dagger, a wax seal stamp and a tied scroll in the corners. It keeps the phases' header plaque, and no longer uses the machine's control console or its gold and teal buttons. The bottom row is three standalone plaques from the HUD family:
   - BACK on a dark screwed plate;
   - the status on a wider plate of the same kind;
   - SET SAIL on the brass haul plaque with the Black Market's wax seal, dimmed until a contract is signed.

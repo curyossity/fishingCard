@@ -119,7 +119,12 @@ def contract_card():
         c.put(slot, INK, 3.2, 0.5)
         l2, _, _ = edges(slot)
         c.put(l2, INK, 1, 0)
-    # Brass pins in the top corners.
+    return c.rgba
+
+
+def with_pins(card):
+    """The concept bill with brass pins in its top corners (the game's contracts carry none)."""
+    c = Canvas(CARD_W, CARD_H); c.rgba = card.copy()
     for px in (9, CARD_W - 10):
         rivet(c, px, 7, r=1.8)
     return c.rgba
@@ -564,7 +569,7 @@ def back_room_overlay():
 
 def export_production(assets):
     PRODUCTION.mkdir(parents=True, exist_ok=True)
-    save_native(assets["card"], PRODUCTION / "contract-card.png")
+    save_native(assets["plain card"], PRODUCTION / "contract-card.png")     # the game's contracts have no pins
     save_native(assets["seal"], PRODUCTION / "wax-seal.png")
     save_native(assets["stamp"], PRODUCTION / "signed-stamp.png")
     for n in PRODUCTION_EMBLEMS:
@@ -578,7 +583,8 @@ def export_production(assets):
 
 def main():
     ASSETS.mkdir(parents=True, exist_ok=True)
-    assets = {"card": contract_card(), "seal": wax_seal(), "tracker": tracker(),
+    plain = contract_card()
+    assets = {"card": with_pins(plain), "plain card": plain, "seal": wax_seal(), "tracker": tracker(),
               "stamp": signed_stamp(FONTS / "PressStart2P-Regular.ttf"), "emblems": {n: emblem(n) for n in EMBLEMS}}
     export_production(assets)
     save_native(assets["card"], ASSETS / "contract-card.png")

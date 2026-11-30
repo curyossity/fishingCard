@@ -1,0 +1,40 @@
+Black Market background (chatgpt-back-room.png), generated with ChatGPT's built-in image generation on 30 November 2026.
+Attached references, in order: ../ChatGPTReferences/1-style-reference-desk.png (the phases' desk background) and
+../ChatGPTReferences/2-layout-reference-current-screen.png (the Black Market screen, showing where its interface sits).
+
+Create ONE original 16:9 background image, exactly 1920 x 1080, for a 2D indie fishing card roguelike. It is the backdrop of
+the "Black Market" screen, where the player signs a secret contract with a shady buyer of rare sea creatures before setting
+sail.
+
+The FIRST attached image is the background used by the game's other screens. Match its art style exactly: the same 2D pixel
+art with a consistent coarse pixel grid (about a 640 x 360 base image shown at 3x), crisp square pixel clusters, the same
+weathered dark wooden desk seen from straight above, the same warm dim amber lamp light, deep shadows toward the edges, and
+the same limited muted palette: dark wood browns, dark petrol and muddy green, aged ivory, dull brass. Chunky stepped edges,
+scratches, dirt in corners, short specular pixel highlights. It must look like a place in the same world, painted by the same
+artist.
+
+But it is a DIFFERENT place, not the same desk with small changes: a smuggler's hidden back-room table at night, darker and
+more secretive, lit by a single candle or a shuttered lantern instead of the bright lamp. Replace the nautical props
+(fishing net, cork float, spool, sea chart) with black-market goods placed only around the outer edges and corners:
+- a brass merchant's balance scale
+- a small pile of old gold coins and a leather coin pouch
+- a wax seal stamp with sticks of red sealing wax
+- a closed leather ledger with a ribbon bookmark
+- a dagger
+- a rolled map tied with string
+- a glass specimen jar with a strange preserved little sea creature
+- a few loose pearls and a shark tooth
+- a short coil of rope
+
+The SECOND attached image shows where the game's interface sits; keep those areas as plain, calm dark wood with no props and
+no strong highlights:
+- top centre (roughly x 430-1490, y 30-290): a title plaque and two lines of text
+- the large centre (roughly x 220-1700, y 320-880): three parchment contracts lie here
+- the bottom row (roughly x 240-1700, y 900-1070): three small plaques
+Props may only appear in the left and right side strips and in the four corners, and must not reach into those areas.
+
+Background only: no text, no letters, no numbers, no logo, no UI, no frames, no machine or cabinet, no cards, no people, no
+hands. No smooth gradients, no vector illustration, no 3D render, no photorealism.
+
+Result: 1672 x 941 (the same size as the phases' desk source); scaled to 1920 x 1080 for the game as
+Assets/UIThemes/TackleApparatus/Art/BlackMarket/market-back-room.png.
