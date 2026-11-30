@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The Black Market screen between Prepare the Reels and Set Sail: three contract offers drawn by the controller, one of which
-/// the player signs before setting sail. The signed contract lifts, gains focus corners and a warm glow and is stamped SIGNED;
+/// the player signs before setting sail. The signed contract lifts, gains a warm glow and is stamped SIGNED;
 /// the others dim. Commands go through the controller with the offer revision; this view never decides eligibility or rewards.
 /// </summary>
 public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSystems.ICancelHandler
@@ -16,7 +16,7 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
     {
         public Button button;
         public RectTransform lift;
-        public GameObject dim, stamp, glow, focus, partialRow, noPartial;
+        public GameObject dim, stamp, glow, partialRow, noPartial;
         public TMP_Text name, buyer, wanted, counting;
         public Image emblem;
         public TMP_Text partialNeed, partialReward, fullNeed, fullReward;
@@ -123,11 +123,13 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
             if (contract.HasPartial) { card.partialNeed.text = Need(contract, contract.PartialThreshold); card.partialReward.text = "+" + contract.PartialBonusPercent + "%"; }
             card.fullNeed.text = Need(contract, contract.FullThreshold); card.fullReward.text = "+" + contract.FullBonusPercent + "%";
             bool signed = i == SignedIndex, passed = SignedIndex >= 0 && !signed;
-            card.stamp.SetActive(signed); card.glow.SetActive(signed); card.focus.SetActive(signed); card.dim.SetActive(passed);
+            card.stamp.SetActive(signed); card.glow.SetActive(signed); card.dim.SetActive(passed);
             card.lift.anchoredPosition = restPositions[i] + (signed ? Vector2.up * signedLift : Vector2.zero);
         }
         var chosen = controller.SignedContract;
         confirm.interactable = chosen != null;
+        // Dims the Set Sail plaque (artwork and caption together) until a contract is signed.
+        var feedback = confirm.GetComponent<TackleButtonFeedback>(); if (feedback != null) feedback.RefreshAvailability();
         status.text = chosen != null ? "CONTRACT SIGNED" : "SIGN A CONTRACT";
         statusDetail.text = chosen != null ? chosen.DisplayName + "  ·  up to +" + chosen.FullBonusPercent + "% haul" : "Choose one buyer to set sail";
     }

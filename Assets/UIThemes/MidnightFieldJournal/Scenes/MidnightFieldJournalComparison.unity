@@ -219,6 +219,10 @@ PrefabInstance:
       propertyPath: blockedHarborContent
       value: 
       objectReference: {fileID: 263176411}
+    - target: {fileID: 7068304915513594395, guid: caa79c89b5f28c345afd2e1b36a1da18, type: 3}
+      propertyPath: m_AdditionalShaderChannelsFlag
+      value: 25
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -404,7 +408,11 @@ MonoBehaviour:
   blackMarketPool: {fileID: 11400000, guid: 9b56c820e00c5ae42aa4fc011ff0607d, type: 2}
   landingChallengeProfile: {fileID: 11400000, guid: ed2c4bef93ef8e5499ab3c3e7f6d5b96, type: 2}
   slotMachineProfile: {fileID: 11400000, guid: 400460a38682a994c91f81b0abea7689, type: 2}
-  preparedSlotTags: []
+  preparedSlotTags:
+  - Schooling
+  - Predator
+  - Anchored
+  - Armored
   tackleShopCatalog: {fileID: 11400000, guid: 0ca1d85a3cab3dd41b159716d56a53ac, type: 2}
   progressionSaveKey: FishingCards.PlayerProgression.v1
   startRunOnAwake: 0
@@ -870,8 +878,8 @@ CanvasGroup:
   m_GameObject: {fileID: 263176407}
   m_Enabled: 1
   m_Alpha: 1
-  m_Interactable: 1
-  m_BlocksRaycasts: 1
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
 --- !u!224 &619138592 stripped
 RectTransform:
@@ -1727,47 +1735,47 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_Pivot.x
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_Pivot.y
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_AnchorMax.x
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_AnchorMax.y
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_AnchorMin.x
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_AnchorMin.y
-      value: 0.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 1500
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 1100
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 64763528167675722, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1824,6 +1832,14 @@ PrefabInstance:
     - target: {fileID: 2652524638567385461, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: m_IsActive
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7019753120413141906, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
+      propertyPath: m_Alpha
+      value: 0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7088783349444978752, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
+      propertyPath: m_text
+      value: NOT SELECTED
       objectReference: {fileID: 0}
     - target: {fileID: 7802861774967607681, guid: 69b9149288287164096b168a93e3fb7e, type: 3}
       propertyPath: blockedHarborContent

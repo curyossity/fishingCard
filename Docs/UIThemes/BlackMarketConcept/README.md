@@ -46,3 +46,15 @@ Ocean's Extremes uses the balance-scale emblem with no final tag pair; the suppl
 
 - **Reduced motion:** the selected card's lift and glow need a reduced-motion behaviour.
 - **Final content:** contract names, buyers and values are prototype placeholders.
+
+## In the game
+
+The game's contract screen now differs from the concept in a few ways (30 November 2026):
+- **No rope or clips:** the contracts no longer hang from a rope with brass clips; they lie directly on the desk.
+- **No signed frame:** the signed contract no longer gets brass corner marks. It keeps its lift, warm glow and SIGNED stamp.
+- **Hover:** hovering a contract raises it slightly over a soft shadow.
+- **Keyboard and gamepad focus:** the corner marks appear only for keyboard or gamepad focus, as everywhere in the Tackle UI.
+- **Desk and HUD plaques instead of the machine:** the screen keeps the phases' world (the same desk and header plaque as Discover, Land and Build, darkened at the edges like a back room). It no longer uses the machine's control console or its gold and teal buttons. The bottom row is three standalone plaques from the HUD family:
+  - BACK on a dark screwed plate;
+  - the status on a wider plate of the same kind;
+  - SET SAIL on the brass haul plaque with the Black Market's wax seal, dimmed until a contract is signed.

@@ -120,7 +120,7 @@ public static class BlackMarketChecks
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TackleBlackMarketSetup.PrefabPath);
         var view = new SerializedObject(prefab.GetComponent<TackleBlackMarketView>());
         var cards = view.FindProperty("cards");
-        Check(cards.arraySize == 3 && Enumerable.Range(0, 3).All(i => new[] { "button", "lift", "dim", "stamp", "glow", "focus", "partialRow", "noPartial", "name", "buyer", "wanted",
+        Check(cards.arraySize == 3 && Enumerable.Range(0, 3).All(i => new[] { "button", "lift", "dim", "stamp", "glow", "partialRow", "noPartial", "name", "buyer", "wanted",
             "counting", "emblem", "partialNeed", "partialReward", "fullNeed", "fullReward" }.All(f => cards.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue != null)),
             "A contract card is missing a binding.");
         Check(Enumerable.Range(0, 3).All(i =>

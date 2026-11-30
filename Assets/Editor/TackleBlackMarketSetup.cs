@@ -38,7 +38,7 @@ public static class TackleBlackMarketSetup
     public const float CardY = 330, CardWidth = 440, CardHeight = 540;
     private static readonly string[] RigListNames = { "Rig Scroll", "CommittedRig", "Rig Viewport" };
     private static readonly Color Cream = new Color32(233, 220, 177, 255), Ink = new Color32(58, 46, 34, 255), Muted = new Color32(140, 120, 96, 255);
-    private static readonly Color Brass = new Color32(238, 196, 102, 255), Mint = new Color32(150, 226, 196, 255), Shade = new Color32(200, 188, 150, 255);
+    private static readonly Color Brass = new Color32(238, 196, 102, 255), Shade = new Color32(200, 188, 150, 255);
 
     /// <summary>Builds everything and installs it into the open, saved comparison scene.</summary>
     [MenuItem("Fishing Cards/UI/Tackle Apparatus/Install Black Market")]
@@ -148,25 +148,29 @@ public static class TackleBlackMarketSetup
             root.AddComponent<Image>().color = new Color32(14, 17, 15, 255);
             var stage = Rect(root.transform, "1920x1080 Stage", new Rect(0, 0, 1920, 1080));
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(.5f, .5f); stage.anchoredPosition = Vector2.zero;
+            // The phases' world: the same desk and header plaque as Discover, Land and Build, darkened at the edges like a back
+            // room. No machine housing, console or machine buttons.
             Image(stage, "Desk", "desk-background", new Rect(0, 0, 1920, 1080));
             Image(stage, "Back room", "back-room", new Rect(0, 0, 1920, 1080));
             Image(stage, "Title plate", "title-plaque", new Rect(430, 38, 1060, 147));
             Text(stage, "Heading", "THE BLACK MARKET", new Rect(450, 88, 1020, 47), 30, true, Cream);
             Text(stage, "Invitation", "Three buyers are waiting. Sign one contract.", new Rect(400, 190, 1120, 48), 38, false, Cream);
             Text(stage, "Terms", "Optional  ·  Judged on your rig when the expedition ends  ·  Paid on success or failure", new Rect(240, 236, 1440, 40), 27, false, Shade);
-            Image(stage, "Rope", "rope-horizontal", new Rect(80, 300, 1760, 20));
             var view = new SerializedObject(root.GetComponent<TackleBlackMarketView>());
             var cards = view.FindProperty("cards"); cards.arraySize = CardX.Length;
             for (int i = 0; i < CardX.Length; i++) BuildCard(stage, i, cards.GetArrayElementAtIndex(i));
-            for (int i = 0; i < CardX.Length; i++) Image(stage, "Clip " + i, "card-clip", new Rect(CardX[i] + 180, 302, 80, 46));
-            Image(stage, "Console", "control-console", new Rect(155, 885, 1610, 171));
-            var back = Button(stage, "Back", new Rect(209, 925, 330, 94), "button-secondary", out var backVisual, out _);
-            Text(backVisual, "Back caption", "BACK", new Rect(16, 24, 298, 42), 25, true, Cream);
-            Image(stage, "Contract readout", "readout-glass-wide", new Rect(620, 915, 580, 113));
-            var status = Text(stage, "Status", "SIGN A CONTRACT", new Rect(645, 928, 530, 37), 22, true, Cream);
-            var detail = Text(stage, "Status detail", "Choose one buyer to set sail", new Rect(645, 968, 530, 40), 30, false, Mint);
-            var confirm = Button(stage, "Set Sail", new Rect(1270, 925, 447, 94), "button-primary", out var confirmVisual, out _);
-            Text(confirmVisual, "Set Sail caption", "SET SAIL", new Rect(16, 24, 415, 42), 27, true, Cream);
+            // Standalone HUD plaques on the desk, the phases' brass-framed family: Back on a screwed plate, the status on a wider
+            // one, and Set Sail on the brass haul plaque with the Black Market's wax seal (dimmed until a contract is signed).
+            var back = Button(stage, "Back", new Rect(250, 944, 320, 92), "status-plaque", out var backVisual, out _);
+            Text(backVisual, "Back caption", "BACK", new Rect(0, 25, 320, 42), 24, true, Cream);
+            Image(stage, "Status plate", "status-plaque", new Rect(700, 924, 520, 132));
+            var status = Text(stage, "Status", "SIGN A CONTRACT", new Rect(730, 944, 460, 37), 20, true, Cream);
+            var detail = Text(stage, "Status detail", "Choose one buyer to set sail", new Rect(730, 982, 460, 40), 28, false, Brass);
+            detail.enableAutoSizing = true; detail.fontSizeMin = 20; detail.fontSizeMax = 28; detail.textWrappingMode = TextWrappingModes.NoWrap;
+            var confirm = Button(stage, "Set Sail", new Rect(1350, 926, 340, 129), "haul-plaque", out var confirmVisual, out _);
+            Image(confirmVisual, "Seal", "wax-seal", new Rect(64, 39, 52, 52));
+            var sailCaption = Text(confirmVisual, "Set Sail caption", "SET SAIL", new Rect(118, 42, 168, 46), 20, true, Brass);
+            sailCaption.textWrappingMode = TextWrappingModes.NoWrap;
             Bind(view, "confirm", confirm); Bind(view, "back", back); Bind(view, "status", status); Bind(view, "statusDetail", detail);
             view.ApplyModifiedPropertiesWithoutUndo();
             DeepwaterAudioSetup.ConfigureBlackMarket(root);
@@ -210,13 +214,12 @@ public static class TackleBlackMarketSetup
         var stamp = Image(press, "Signed stamp", "signed-stamp", new Rect(34, 446, stampSprite.rect.width * 1.5f, stampSprite.rect.height * 1.5f)).gameObject; stamp.SetActive(false);
         var dim = Rect(press, "Passed over", new Rect(0, 0, CardWidth, CardHeight)).gameObject; var dimImage = dim.AddComponent<UnityEngine.UI.Image>();
         dimImage.color = new Color32(24, 20, 16, 118); dimImage.raycastTarget = false; dim.SetActive(false);
-        var focus = Corners(lift, "Signed frame", new Rect(-16, -16, CardWidth + 32, CardHeight + 32)).gameObject; focus.SetActive(false);
-        // The hover and keyboard focus corners use the same sliced marks, just inside the signed frame.
+        // Keyboard/gamepad focus corners use the contract's sliced corner marks; the signed contract itself has no frame.
         var hover = button.transform.Find("Focus") as RectTransform;
         if (hover != null) { UnityEngine.Object.DestroyImmediate(hover.GetComponent<Image>()); var marks = hover.gameObject.AddComponent<Image>(); marks.sprite = Art("card-corners");
             marks.type = UnityEngine.UI.Image.Type.Sliced; marks.raycastTarget = false; Place(hover, new Rect(-8, -8, CardWidth + 16, CardHeight + 16)); }
         Bind(card, "button", button); Bind(card, "lift", lift); Bind(card, "dim", dim); Bind(card, "stamp", stamp); Bind(card, "glow", glow.gameObject);
-        Bind(card, "focus", focus); Bind(card, "partialRow", partialRow); Bind(card, "noPartial", noPartial);
+        Bind(card, "partialRow", partialRow); Bind(card, "noPartial", noPartial);
         Bind(card, "name", name); Bind(card, "buyer", buyer); Bind(card, "wanted", wanted); Bind(card, "counting", counting); Bind(card, "emblem", emblem);
         Bind(card, "partialNeed", partialNeed); Bind(card, "partialReward", partialReward); Bind(card, "fullNeed", fullNeed); Bind(card, "fullReward", fullReward);
     }
@@ -340,12 +343,6 @@ public static class TackleBlackMarketSetup
     private static Image Image(Transform parent, string name, string sprite, Rect bounds)
     {
         var image = Rect(parent, name, bounds).gameObject.AddComponent<Image>(); image.sprite = Art(sprite); image.raycastTarget = false; return image;
-    }
-
-    /// <summary>Brass corner marks, 9-sliced so they stay pixel-crisp around a card.</summary>
-    private static Image Corners(Transform parent, string name, Rect bounds)
-    {
-        var image = Image(parent, name, "card-corners", bounds); image.type = UnityEngine.UI.Image.Type.Sliced; return image;
     }
 
     /// <summary>A thin ink rectangle from four solid edges (the counting chip and the checkboxes).</summary>
