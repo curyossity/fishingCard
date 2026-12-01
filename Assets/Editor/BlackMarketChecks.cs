@@ -132,11 +132,24 @@ public static class BlackMarketChecks
             return face != null && face.parent == (RectTransform)cards.GetArrayElementAtIndex(i).FindPropertyRelative("lift").objectReferenceValue
                 && face.Find("Press") != null && shadow != null && shadow.alpha == 0 && !shadow.blocksRaycasts;
         }), "A contract does not rise over a hidden shadow on hover.");
+        var candle = prefab.GetComponentInChildren<CandleFlicker>(true);
+        Check(candle != null && candle.transform.GetSiblingIndex() == prefab.transform.Find("1920x1080 Stage/Desk").GetSiblingIndex() + 1,
+            "The candle's flame layer is missing or not drawn just above the background.");
+        if (candle != null)
+        {
+            var flicker = new SerializedObject(candle); var frames = flicker.FindProperty("frames");
+            Check(frames.arraySize == 8 && Enumerable.Range(0, 8).All(i => frames.GetArrayElementAtIndex(i).objectReferenceValue != null)
+                && flicker.FindProperty("flame").objectReferenceValue is UnityEngine.UI.Image flame && flame.sprite == frames.GetArrayElementAtIndex(0).objectReferenceValue
+                && flicker.FindProperty("glow").objectReferenceValue is CanvasGroup glow && !glow.blocksRaycasts
+                && flicker.FindProperty("core").objectReferenceValue is CanvasGroup core && !core.blocksRaycasts
+                && new[] { glow, core }.All(g => g.GetComponent<UnityEngine.UI.Image>().material.shader.name == "Deepwater/UI Light"),
+                "The candle does not have its eight flame frames, rest frame and both additive lights bound.");
+        }
         Check(new[] { "confirm", "back", "status", "statusDetail", "sound" }.All(f => view.FindProperty(f).objectReferenceValue != null), "The screen's controls are unbound.");
         foreach (string path in Directory.GetFiles(TackleBlackMarketSetup.ArtRoot, "*.png"))
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path.Replace('\\', '/'));
-            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("back-room.png");
+            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("back-room.png") || path.EndsWith("candle-glow.png");
             Check(importer.filterMode == (soft ? FilterMode.Bilinear : FilterMode.Point) && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed,
                 "Black Market art is filtered or compressed: " + path);
         }

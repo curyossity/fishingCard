@@ -1,0 +1,39 @@
+Prompts used with ChatGPT's built-in image generation for the Black Market candle animation (1 December 2026).
+Each prompt was run separately. Results: chatgpt-back-room-no-flame.png and chatgpt-candle-flame-sheet.png in this folder.
+Processing: Tools/Art/make_black_market_candle.py.
+
+=== Prompt 1: the background without the flame ===
+Attached: chatgpt-back-room.png
+
+Edit the attached image. Remove ONLY the candle flame at the top right: the burning flame above the white candle in the
+brass dish, and the bright flame-coloured glow on the very top of the candle. Leave a short blackened wick sticking up from
+the candle's top where the flame was.
+
+Keep EVERYTHING else exactly as it is: the same image size (1672 x 941), the same pixel art style and pixel grid, the same
+candle, brass dish, table planks, warm lighting on the table, and every other prop (coin pouch, dagger, wax seal stamp,
+sealing wax, scroll) unchanged and in the same positions. Do not add anything, do not redraw or restyle anything else, no
+text.
+
+=== Prompt 2: the flame animation frames ===
+Attached: ../ChatGPTReferences/3-candle-closeup.png (the candle enlarged 4x)
+
+Create a sprite sheet of an animated candle flame for a 2D pixel art game, as ONE PNG image of 1536 x 1024 with a fully
+TRANSPARENT background (real alpha transparency, not a checkerboard, not a colour).
+
+The attached image is a close-up of the candle in the game. Match its flame exactly: the same chunky pixel art style and
+coarse pixel grid, the same shape (a narrow teardrop with a pointed tip), and the same colours (a pale yellow-white core,
+warm yellow and orange around it, a deep orange tip), with dark pixel-art edges where the reference has them.
+
+Layout: 8 animation frames in a grid of 4 columns x 2 rows. Each frame sits in its own 384 x 512 cell, read left to right,
+top row first. In every cell the flame is centred horizontally, and its base (the point where it meets the wick) sits at
+EXACTLY the same spot: 64 px above the bottom of the cell. The flame is about 150 px wide and 300 px tall, the same size in
+every frame within about 15 percent.
+
+Animation: one gentle, seamless flicker loop of 8 frames for a quiet candle on a table, not a fire:
+- the flame sways slightly left and right and stretches and shrinks a little in height;
+- the core stays bright, and its shape shifts a little;
+- in one or two frames the tip pinches off into a tiny separate ember just above the flame;
+- frame 8 must lead smoothly back into frame 1.
+
+Draw ONLY the flame in each cell: no candle, no wick, no wax, no dish, no glow halo, no smoke, no light on any surface, no
+background, no frame lines, no numbers, no text.

@@ -78,7 +78,7 @@ public static class TackleBlackMarketSetup
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null) throw new InvalidOperationException("Generate the Black Market art first (Tools/Art/make_black_market_art.py): " + path);
-            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("back-room.png");
+            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("back-room.png") || path.EndsWith("candle-glow.png");
             importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = 100; importer.spritePivot = new Vector2(.5f, .5f);
             // The corner marks are 9-sliced so they keep their pixel size around a card of any size.
@@ -152,6 +152,7 @@ public static class TackleBlackMarketSetup
             // (Docs/UIThemes/BlackMarketConcept/Backgrounds), with the phases' header plaque. No machine housing, console or
             // machine buttons.
             Image(stage, "Desk", "market-back-room", new Rect(0, 0, 1920, 1080));
+            BuildCandle(stage);
             Image(stage, "Title plate", "title-plaque", new Rect(430, 38, 1060, 147));
             Text(stage, "Heading", "THE BLACK MARKET", new Rect(450, 88, 1020, 47), 30, true, Cream);
             Text(stage, "Invitation", "Three buyers are waiting. Sign one contract.", new Rect(400, 190, 1120, 48), 38, false, Cream);
@@ -181,6 +182,58 @@ public static class TackleBlackMarketSetup
     }
 
     /// <summary>One contract: a button over the hanging bill, its lifted face, native text, emblem, seal and state layers.</summary>
+    /// <summary>
+    /// The background's candle burns: its painted flame was removed from the background (Tools/Art/make_black_market_candle.py),
+    /// and an animated pixel flame stands on the wick over a soft warm glow, placed from the art's candle-layout.json.
+    /// </summary>
+    private static void BuildCandle(RectTransform stage)
+    {
+        string layoutPath = ArtRoot + "candle-layout.json";
+        if (!File.Exists(layoutPath)) throw new InvalidOperationException("Generate the candle first (Tools/Art/make_black_market_candle.py).");
+        var layout = JsonUtility.FromJson<CandleLayout>(File.ReadAllText(layoutPath));
+        var candle = Rect(stage, "Candle", new Rect(0, 0, 1920, 1080));
+        var flicker = candle.gameObject.AddComponent<CandleFlicker>();
+        // The candle lights its corner: a wide, edgeless warm light, then a small core at the flame. Both centre on the flame's
+        // middle with a centred pivot, so the light breathes around the flame.
+        Vector2 middle = new Vector2(layout.flameBase[0], layout.flameBase[1] - layout.frameSize[1] * .45f);
+        var glowGroup = CandleLight(candle, "Candle light", middle, CandleLightSize);
+        var coreGroup = CandleLight(candle, "Candle core", middle, CandleCoreSize);
+        var flame = Image(candle, "Candle flame", "candle-flame-0",
+            new Rect(Mathf.Round(layout.flameBase[0] - layout.frameSize[0] / 2f), Mathf.Round(layout.flameBase[1] - layout.frameSize[1]), layout.frameSize[0], layout.frameSize[1]));
+        var data = new SerializedObject(flicker);
+        Bind(data, "flame", flame); Bind(data, "glow", glowGroup); Bind(data, "core", coreGroup);
+        var frames = data.FindProperty("frames"); frames.arraySize = layout.frames;
+        for (int i = 0; i < layout.frames; i++) frames.GetArrayElementAtIndex(i).objectReferenceValue = Art("candle-flame-" + i);
+        data.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private const float CandleLightSize = 760, CandleCoreSize = 170;
+
+    private const string CandleLightMaterialPath = "Assets/UIThemes/TackleApparatus/Materials/CandleLight.mat";
+
+    /// <summary>The additive UI material the candle's lights draw with, so they brighten the painting instead of hazing it.</summary>
+    private static Material CandleLightMaterial()
+    {
+        var shader = Shader.Find("Deepwater/UI Light") ?? throw new InvalidOperationException("Missing shader Deepwater/UI Light.");
+        var material = AssetDatabase.LoadAssetAtPath<Material>(CandleLightMaterialPath);
+        if (material == null) { material = new Material(shader) { name = "CandleLight" }; AssetDatabase.CreateAsset(material, CandleLightMaterialPath); }
+        else if (material.shader != shader) { material.shader = shader; EditorUtility.SetDirty(material); }
+        return material;
+    }
+
+    /// <summary>One soft light layer (candle-glow) centred on a stage point, faded through its own canvas group.</summary>
+    private static CanvasGroup CandleLight(RectTransform parent, string name, Vector2 centre, float size)
+    {
+        var image = Image(parent, name, "candle-glow", new Rect(centre.x - size / 2, centre.y - size / 2, size, size));
+        image.material = CandleLightMaterial();
+        var rect = image.rectTransform; rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = new Vector2(centre.x, -centre.y);
+        var group = image.gameObject.AddComponent<CanvasGroup>(); group.interactable = group.blocksRaycasts = false;
+        return group;
+    }
+
+    /// <summary>candle-layout.json: the flame's base on the 1920 x 1080 stage and the shared frame size.</summary>
+    [Serializable] private sealed class CandleLayout { public float[] flameBase; public int[] frameSize; public int frames; }
+
     private static void BuildCard(RectTransform stage, int index, SerializedProperty card)
     {
         var rect = new Rect(CardX[index], CardY, CardWidth, CardHeight);
