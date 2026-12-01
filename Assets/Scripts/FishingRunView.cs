@@ -216,6 +216,8 @@ public sealed class FishingRunView : MonoBehaviour
     [UnityEngine.Serialization.FormerlySerializedAs("rarityTimingView")]
     [SerializeField] private EncounterTimingView encounterTimingView;
     [SerializeField] private SlotMachineView slotMachineView;
+    [Tooltip("The Navigate phase's Branching Descent map; replaces the slot machine when the controller has a descent profile.")]
+    [SerializeField] private DescentMapView descentMapView;
     [SerializeField] private LandingChallengeView landingChallengeView;
     [SerializeField] private RigBuildingView rigBuildingView;
     [SerializeField] private TacklePhaseTransition phaseTransition;
@@ -344,6 +346,10 @@ public sealed class FishingRunView : MonoBehaviour
     public void SetSlotMachine(FishingRunController controller)
     { if (slotMachineView != null) slotMachineView.Present(controller); }
 
+    /// <summary>Renders the Navigate map while the run waits for a route choice.</summary>
+    public void SetDescentMap(FishingRunController controller)
+    { if (descentMapView != null) descentMapView.Present(controller); }
+
     public bool IsSlotMachineAnimating => slotMachineView != null && slotMachineView.IsAnimating;
     public bool HasRigBuildingPresentation => rigBuildingView != null;
     public bool HasLandingRushPresentation => isActiveAndEnabled && landingChallengeView != null && landingChallengeView.HasRushPresentation;
@@ -357,14 +363,16 @@ public sealed class FishingRunView : MonoBehaviour
     public bool IsPhaseTransitionPlaying => phaseTransition != null && phaseTransition.IsPlaying;
 
     /// <summary>
-    /// Called before the phase views refresh: when the visible Tackle phase is about to change between Discover, Landing and Build,
+    /// Called before the phase views refresh: when the visible Tackle phase is about to change between Navigate (or the Discover
+    /// backup), Landing and Build,
     /// snapshots the outgoing canvas so the transition can play over the switch. Harbor entries and run endings cut as before.
     /// </summary>
     public void PreparePhaseChange(FishingRunController controller)
     {
         if (phaseTransition == null || controller == null) return;
         var shown = VisiblePhase(); if (shown == null) return;
-        var next = slotMachineView != null && slotMachineView.WouldShow(controller) && !LandingChallengeView.WouldShow(controller) ? (Component)slotMachineView
+        var next = descentMapView != null && descentMapView.WouldShow(controller) ? (Component)descentMapView
+            : slotMachineView != null && slotMachineView.WouldShow(controller) && !LandingChallengeView.WouldShow(controller) ? (Component)slotMachineView
             : LandingChallengeView.WouldShow(controller) ? landingChallengeView
             : RigBuildingView.WouldShow(controller) ? rigBuildingView : null;
         if (next == null || next == shown) return;
@@ -378,6 +386,7 @@ public sealed class FishingRunView : MonoBehaviour
         if (landingChallengeView != null && landingChallengeView.gameObject.activeInHierarchy) return landingChallengeView;
         if (rigBuildingView != null && rigBuildingView.gameObject.activeInHierarchy) return rigBuildingView;
         if (slotMachineView != null && slotMachineView.gameObject.activeInHierarchy) return slotMachineView;
+        if (descentMapView != null && descentMapView.gameObject.activeInHierarchy) return descentMapView;
         return null;
     }
 

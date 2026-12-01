@@ -186,7 +186,7 @@ public static class BlackMarketChecks
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result = "Running"; checks = 0; var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
         Directory.CreateDirectory(Output); File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":false,\"running\":true}");
-        owner.SetDebugSaveResetPending(true); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
+        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation(); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
     }
 
     private static IEnumerator Run()

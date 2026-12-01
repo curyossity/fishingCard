@@ -52,7 +52,7 @@ public static class LandingStrikeFeedbackChecks
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result="Running";checks=0;var owner=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        owner.SetDebugSaveResetPending(true);Application.runInBackground=true;owner.StartCoroutine(Run());
+        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation();Application.runInBackground=true;owner.StartCoroutine(Run());
     }
 
     /// <summary>Checks direct versus enabling creatures, offscreen sources, assistance, attempts and terminal receipt ownership.</summary>

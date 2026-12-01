@@ -54,7 +54,7 @@ public static class RigCombinationPreviewChecks
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result = "Running"; checks = 0; Directory.CreateDirectory(Output); Application.runInBackground = true;
         var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        owner.SetDebugSaveResetPending(true); owner.StartCoroutine(Run());
+        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation(); owner.StartCoroutine(Run());
     }
     /// <summary>Exercises actual pooled sources, selected gaps, pointer/native focus, scroll dismissal and phase cleanup.</summary>
     private static IEnumerator Run()

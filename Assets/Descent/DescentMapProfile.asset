@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6012f90f2bc0594ea1a9f8e3d1b666e, type: 3}
+  m_Name: DescentMapProfile
+  m_EditorClassIdentifier: Assembly-CSharp::DescentMapProfile
+  tagWeight: 30
+  rarityWeight: 15
+  duplicateWeight: 15
+  newSpeciesWeight: 15
+  highValueWeight: 10
+  unknownWeight: 15
+  rarityGuaranteeWeights: 000000003c0000001e0000000a000000
+  rarityRollWeights: 3c0000001c0000000a00000002000000
+  apexResistanceMultiplier: 1.5
+  minimumEncounters: 10

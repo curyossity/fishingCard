@@ -63,7 +63,7 @@ public static class TackleTagPreparationChecks
     {
         checks=0;Directory.CreateDirectory(Output);
         var harbor=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();var owner=harbor.Controller;
-        owner.SetDebugSaveResetPending(true); Check(!owner.RunActive&&harbor.HubVisible,"Expected a fresh Harbor.");
+        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation(); Check(!owner.RunActive&&harbor.HubVisible,"Expected a fresh Harbor.");
         var preparation=harbor.SlotPreparation;var data=new SerializedObject(preparation);
         var buttons=Enumerable.Range(0,5).Select(i=>(UnityEngine.UI.Button)data.FindProperty("tagButtons").GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
         var confirm=(UnityEngine.UI.Button)data.FindProperty("confirm").objectReferenceValue;var back=(UnityEngine.UI.Button)data.FindProperty("cancel").objectReferenceValue;

@@ -12,11 +12,11 @@ Gold purchases are not guaranteed to remain the primary progression system. Achi
 
 ## Category roles
 
-Each category owns one phase of the expedition loop, Discover → Land → Build. A category's effects work only on its own phase. Three items therefore never stack on the same number, and a loadout reads as a playstyle: what you find, how you fight, what you keep.
+Each category owns one phase of the expedition loop, Navigate → Land → Build. A category's effects work only on its own phase. Three items therefore never stack on the same number, and a loadout reads as a playstyle: what you find, how you fight, what you keep.
 
 | Category | Phase | Role | What its effects may touch |
 | --- | --- | --- | --- |
-| Reel | Discover | What you find | The slot machine: respins, locks, match outcomes and rarity odds |
+| Reel | Navigate | What you find | The descent map: node guarantees, choices and rarity odds |
 | Rod | Land | How you fight | The landing challenge: the zone, fish movement, attempts and Misses |
 | Hook | Build | What you keep | The rig and the haul: sale value, upgrades and placement |
 
@@ -25,7 +25,7 @@ Each category owns one phase of the expedition loop, Discover → Land → Build
 **Limits for every category:**
 - No effect may skip or shorten the landing challenge, or grant a creature that was not landed.
 - No effect may restore manual reordering, a universal Release, or capacity, weight or overload rules.
-- Reel effects must not choose the creature directly, and must not weight the four prepared tags: the prepared tags stay equally likely ([Slot Machine Mechanic](Slot%20Machine%20Mechanic.md)).
+- Reel effects must not choose the creature directly or remove a node's Landing Challenge ([Branching Descent](Branching%20Descent%20Mechanic.md)).
 - Rod effects support skill rather than replace it. They complement score growth and do not cancel Resistance escalation.
 - Hook effects follow the rig rules: legal placement, automatic duplicate upgrades and derived sale values ([Rig Building Mechanic](Rig%20Building%20Mechanic.md)).
 

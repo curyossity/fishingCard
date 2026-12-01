@@ -1,0 +1,68 @@
+# Deepwater — Branching Descent System
+
+Decided 1 December 2026. The Branching Descent System replaces the Slot Machine as the first phase of the encounter loop. The slot machine and its Harbor tag preparation ("Prepare the Reels") stay in the project as a disabled backup; see [Slot Machine Mechanic](Slot%20Machine%20Mechanic.md).
+
+The core loop is **NAVIGATE → LAND → BUILD / UPGRADE**. The path determines the opportunity, the Landing Challenge tests the player's skill and rig strength, and rig building prepares the player for future encounters.
+
+## Overview
+
+Each biome contains a branching underwater map. The player influences upcoming encounters through route selection, without directly choosing which creature to face. The map is read top to bottom: the biome's start is at the top and its end is at the bottom, so choosing the next node is descending.
+
+## Core mechanics
+
+- **Length:** each biome requires at least 10 encounters before reaching its end. Every route from the top of the map to the bottom passes through at least 10 encounter nodes.
+- **Choices per depth:** at each depth the player chooses between 1 and 3 connected encounters; most depths offer 2 or 3.
+- **Guarantees:** each encounter node guarantees a specific characteristic, while the exact creature stays unknown until the node is chosen.
+- **Routes:** choosing a node determines which encounters become accessible next. The player cannot backtrack or switch to a disconnected path.
+- **After each encounter:** once the encounter is resolved (the creature is placed or upgraded), the player returns to the map and continues descending.
+- **Failure:** losing a Landing Challenge ends the expedition as before; the full accumulated haul is paid.
+
+## Encounter types
+
+| Type | Guarantee | Notes |
+| --- | --- | --- |
+| Tag | A creature with a specific tag (Schooling, Predator, Anchored, Armored or Elusive) | Rarity is rolled and falls back to the nearest available tier, ties toward the lower tier. |
+| Rarity | A creature of a specific rarity | Falls back to the nearest available tier if none of that rarity is eligible. |
+| Duplicate species | A species already in the rig, so landing it upgrades that creature | Not placed at the first depth. If no rig species is available in the biome when the node is chosen, an unknown creature appears instead and the player is told. |
+| New species | A species not yet in the rig, so landing it expands the rig | If every eligible species is already in the rig, an unknown creature appears instead and the player is told. |
+| High-value | A creature from the most valuable third of the biome's eligible creatures, by base sale value | |
+| Unknown | Any eligible biome creature | Rarity is rolled as usual. |
+| Apex | The biome's Apex creature | One optional Apex node near the end of each biome map. Its Landing Resistance is higher than a normal creature at that depth (tunable multiplier). |
+| Treasure | Not yet designed | The type exists in the design and data, but treasure nodes are not placed on maps until their reward is designed. |
+
+Normal creatures are eligible throughout their biome; unlock requirements are preserved and Apex creatures appear only on the Apex node. A node never grants a creature without its Landing Challenge. The exact encounter types and their distribution will be refined later; the current weights are tunable placeholders.
+
+## Map generation
+
+- **Templates:** each biome has several handcrafted map templates with different layouts. A template is chosen at random when entering the biome.
+- **Assigning types:** encounter types are assigned to the template's nodes at random, by tunable weights. The Apex node's position is authored in the template.
+- **Fixed guarantees:** all guarantees are revealed when the map is generated and stay fixed, so the player can plan ahead.
+- **Shape:** maps use asymmetrical branching, irregular node positions and varied convergence points.
+- **Layers:** environmental artwork, encounter nodes and path connections are separate layers.
+
+## Biome end
+
+Reaching the bottom of a biome's map leads directly to the next biome's map. There is no separate transition encounter. When the current biome has no next biome (today only Coastal Waters exists), reaching the bottom ends the expedition successfully and pays the haul, the same ending as surfacing.
+
+## Presentation and navigation
+
+The map is presented as an immersive, vertical pixel-art underwater environment, with distinct scenery and atmosphere for each biome. The default view shows about 3–4 upcoming depths; the player can scroll through the whole biome to inspect future routes and plan the descent.
+
+The exact visuals will be decided later. The current implementation uses a mockup presentation: a vertical, scrollable map with node markers, their guarantees, path lines, the current position and the reachable nodes highlighted.
+
+## Harbor
+
+With the map active, the Harbor no longer asks for four reel tags. From the shop, Space opens the Black Market; Set Sail starts the expedition on the first biome's map.
+
+## Tuning (editable data)
+
+- Encounter type weights, rarity guarantee weights and the rarity roll for non-rarity nodes.
+- The Apex Resistance multiplier.
+- The minimum encounter count per biome (10), checked against every template.
+
+## Open decisions
+
+- Treasure node rewards.
+- Final encounter type distribution and rarity weights.
+- Final map artwork and presentation per biome.
+- Equipment Reel effects now apply to Navigate (see [Equipment Passive Rules](Equipment%20Passive%20Rules.md)); individual effects remain undesigned.

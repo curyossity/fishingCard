@@ -24,6 +24,10 @@ public sealed class BiomeDefinition : ScriptableObject
     [SerializeField] private CardDefinition nextWatersEncounter;
     [SerializeField] private BiomeDefinition nextBiome;
 
+    [Header("Branching Descent")]
+    [Tooltip("Handcrafted map layouts; one is chosen at random each time an expedition enters this biome.")]
+    [SerializeField] private DescentMapTemplate[] descentMaps = Array.Empty<DescentMapTemplate>();
+
     public string BiomeId => biomeId;
     public string DisplayName => displayName;
     public string CoreIdentity => coreIdentity;
@@ -34,6 +38,10 @@ public sealed class BiomeDefinition : ScriptableObject
     public CardDefinition[] ApexEncounters => apexEncounters;
     public CardDefinition NextWatersEncounter => nextWatersEncounter;
     public BiomeDefinition NextBiome => nextBiome;
+    public DescentMapTemplate[] DescentMaps => descentMaps ?? Array.Empty<DescentMapTemplate>();
+
+    /// <summary>Editor authoring: assigns this biome's Branching Descent templates.</summary>
+    public void AuthorDescentMaps(DescentMapTemplate[] templates) { descentMaps = templates ?? Array.Empty<DescentMapTemplate>(); }
 
     /// <summary>Returns the shallowest authored tier depth for entry into this biome.</summary>
     public int StartingDepth

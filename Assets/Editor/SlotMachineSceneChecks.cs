@@ -18,6 +18,7 @@ public static class SlotMachineSceneChecks
         { if (!condition) throw new InvalidOperationException(message); checks++; };
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();
         var controller = harbor.Controller;
+        controller.UseSlotMachineDiscoverForValidation();
         assert(!controller.RunActive && harbor.HubVisible, "Expected a fresh Harbor session.");
         controller.StartRun();
         assert(!controller.RunActive, "Run started without four player-selected tags.");

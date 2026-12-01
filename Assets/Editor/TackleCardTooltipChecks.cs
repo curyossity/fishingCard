@@ -49,7 +49,7 @@ public static class TackleCardTooltipChecks
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result = "Running"; checks = 0;
         var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        owner.SetDebugSaveResetPending(true); Application.runInBackground = true; owner.StartCoroutine(Run());
+        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation(); Application.runInBackground = true; owner.StartCoroutine(Run());
     }
 
     /// <summary>Reaches Build through real Landing, then exercises the actual pooled cards and UI event handlers.</summary>

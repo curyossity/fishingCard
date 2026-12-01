@@ -39,7 +39,7 @@ public static class RigBuildPolishChecks
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result="Running";checks=0;Directory.CreateDirectory(Output);Application.runInBackground=true;
-        var owner=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;owner.SetDebugSaveResetPending(true);owner.StartCoroutine(Run());
+        var owner=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation();owner.StartCoroutine(Run());
     }
     /// <summary>Exercises native ghost layout, consequence labels, exact-once placement, distinct upgrade feedback and view disable cleanup.</summary>
     private static IEnumerator Run()

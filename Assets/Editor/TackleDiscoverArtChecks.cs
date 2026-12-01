@@ -82,6 +82,7 @@ public static class TackleDiscoverArtChecks
         { if (!value) throw new InvalidOperationException(message); checks++; };
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();
         var controller = harbor.Controller;
+        controller.UseSlotMachineDiscoverForValidation();
         assert(!controller.RunActive, "Artwork check requires a fresh Harbor session.");
         controller.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" });
         harbor.TryStartNewRun();

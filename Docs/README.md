@@ -20,6 +20,7 @@ The 17 November artwork update gives Landing and Build integrated machine varian
 | [Card specification](Card%20Visual%20Specification.md) | Supplied-art boundary and dynamic fields |
 | [UI plan](UI%20Redesign%20Plan.md) | Presentation requirements and unresolved inputs |
 | [Rig Building](Rig%20Building%20Mechanic.md) | Unique species, placement, levels, duplicate upgrades and sale value |
+| [Branching Descent](Branching%20Descent%20Mechanic.md) | Navigate, the first phase: branching biome maps whose nodes guarantee the next encounter's characteristic; replaces the slot machine (kept as a disabled backup); [validation](Validation/BranchingDescent/README.md) |
 | [Black Market](Black%20Market%20Mechanic.md) | Pre-expedition contracts: offers, unique-species requirements, thresholds and the rounded-up haul bonus; [validation](Validation/BlackMarket/README.md) |
 | [Fishing shop](UIThemes/FishingShop/README.md) | The Harbor's first screen: the walrus's tackle shop for Rods, Reels and Hooks; Space continues to Prepare the Reels; [validation](Validation/FishingShop/README.md) |
 | [Creature abilities](Creature%20Ability%20Design.md) | Content ownership, tag identity, shared ability timing, positional authoring and implementation boundaries |

@@ -115,7 +115,7 @@ public static class RigBuildingArtChecks
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Enter fresh comparison Play mode.");
         var controller=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        controller.SetDebugSaveResetPending(true); Application.runInBackground=true; checks=0; Result="Running";
+        controller.SetDebugSaveResetPending(true); controller.UseSlotMachineDiscoverForValidation(); Application.runInBackground=true; checks=0; Result="Running";
         controller.StartCoroutine(Run());
     }
 

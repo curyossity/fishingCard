@@ -135,7 +135,7 @@ public static class TackleShopSetup
             keeperIdle.ApplyModifiedPropertiesWithoutUndo();
             // The Set Out prompt on the counter front; Space does the same.
             var setOut = Button(scene, "Set Out", new Rect(176, 1004, 800, 52), null, out var setOutFace, out _);
-            Text(setOutFace, "Prompt", "PRESS SPACE TO PREPARE THE REELS", new Rect(0, 0, 800, 52), 16, true, Muted);
+            Text(setOutFace, "Prompt", "PRESS SPACE TO SET OUT", new Rect(0, 0, 800, 52), 16, true, Muted);
 
             // The board and everything pinned inside its frame.
             Image(stage, "Board", "board", Box(layout.board));

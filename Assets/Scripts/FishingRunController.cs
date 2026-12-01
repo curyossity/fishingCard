@@ -1918,6 +1918,11 @@ public sealed partial class FishingRunController : MonoBehaviour
     /// </summary>
     private void RevealEncounterAtCurrentDepth()
     {
+        if (UsesDescentMap)
+        {
+            PresentRouteChoice();
+            return;
+        }
         if (UsesSlotMachine)
         {
             PrepareSlotEncounterAtCurrentDepth();
@@ -2299,6 +2304,7 @@ public sealed partial class FishingRunController : MonoBehaviour
                 CoreActionInputReady && !AwaitingLandingChallenge && !LandingBlocksLegacyActions && HookedEncounter != null);
             fishingRunView.SetTiming(runActive ? Timing : null, TryStopEncounterTiming, CurrentBiome, currentDepth);
             fishingRunView.SetSlotMachine(this);
+            fishingRunView.SetDescentMap(this);
             fishingRunView.SetEncounterRoleSelection(currentEncounter != null && currentEncounter.RequiresAttachmentChoice
                 ? SelectedEncounterChoice : SelectedEncounterChoice == EncounterEffectChoice.None ? EncounterEffectChoice.Catch : SelectedEncounterChoice);
             if (statFeedback.HasValue) fishingRunView.PresentEncounterStatFeedback(statFeedback.Value);

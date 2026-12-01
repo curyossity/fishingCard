@@ -114,7 +114,7 @@ public static class TackleLandingArtChecks
         int checks = 0;
         Action<bool, string> check = (ok, error) => { if (!ok) throw new InvalidOperationException(error); checks++; };
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var controller = harbor.Controller;
-        controller.SetDebugSaveResetPending(true); check(!controller.RunActive, "Expected fresh Harbor.");
+        controller.SetDebugSaveResetPending(true); controller.UseSlotMachineDiscoverForValidation(); check(!controller.RunActive, "Expected fresh Harbor.");
         controller.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
         var prep = new SerializedObject(harbor.SlotPreparation);
         ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();

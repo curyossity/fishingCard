@@ -18,7 +18,7 @@ public sealed class SlotMachineView : MonoBehaviour
     public bool IsAnimating => isActiveAndEnabled && artwork != null && artwork.IsSpinning;
 
     /// <summary>Whether Present would show Discover for this state; lets the phase transition act before the switch.</summary>
-    public bool WouldShow(FishingRunController controller) => controller != null && controller.UsesSlotMachine && controller.RunActive
+    public bool WouldShow(FishingRunController controller) => controller != null && controller.UsesSlotMachine && !controller.UsesDescentMap && controller.RunActive
         && !controller.LandingFeedbackPending && !controller.LandingOutcomePending && !controller.RigAcquisitionFeedbackVisible
         && (controller.SlotMachine.Active || artwork == null && controller.AwaitingLandingChallenge || controller.SlotFailure != null);
 

@@ -23,7 +23,7 @@ public static class RigBuildingSceneChecks
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
         var controller = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        controller.SetDebugSaveResetPending(true); Application.runInBackground = true;
+        controller.SetDebugSaveResetPending(true); controller.UseSlotMachineDiscoverForValidation(); Application.runInBackground = true;
         outputDirectory = string.IsNullOrWhiteSpace(output) ? Output : output.TrimEnd('/', '\\') + "/";
         checks = 0; Result = "Running"; controller.StartCoroutine(Run());
     }

@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// board on the right (Rod / Reel / Hook category tabs, Gold, the selected item's sheet, the category's item cards and the
 /// Purchase / Equip plank). It renders the controller's TackleShopRuntime and forwards purchase and equip commands to the
 /// controller; it never decides prices, ownership or affordability. Space (or the on-screen prompt) hands off to the Harbor's
-/// next step, preparing the reels.
+/// next step (the Black Market, then setting sail).
 /// </summary>
 public sealed class TackleShopView : MonoBehaviour
 {
@@ -60,7 +60,7 @@ public sealed class TackleShopView : MonoBehaviour
     [SerializeField] private Color cream = new Color32(222, 211, 165, 255), brass = new Color32(238, 196, 102, 255), dimText = new Color32(150, 138, 122, 255);
 
     private FishingRunController controller;
-    private Func<bool> continueToPreparation;
+    private Func<bool> continueToNextStep;
     private InputAction setOutAction;
     private EquipmentSlot category;
     private int selected;
@@ -91,12 +91,12 @@ public sealed class TackleShopView : MonoBehaviour
     /// <summary>Stops listening and drops the controller binding when hidden or unloaded.</summary>
     private void OnDisable() { setOutAction?.Disable(); }
 
-    /// <summary>Shows the shop for the controller's progression; continueTo is the Harbor's next step (preparing the reels),
+    /// <summary>Shows the shop for the controller's progression; continueTo is the Harbor's next step (the Black Market),
     /// which returns true when it took over.</summary>
     public void Open(FishingRunController owner, Func<bool> continueTo)
     {
         if (owner == null || owner.RunActive) return;
-        controller = owner; continueToPreparation = continueTo; notice = null;
+        controller = owner; continueToNextStep = continueTo; notice = null;
         gameObject.SetActive(true);
         for (int i = 0; i < tabs.Length; i++)
         {
@@ -114,7 +114,7 @@ public sealed class TackleShopView : MonoBehaviour
     }
 
     /// <summary>Hides the shop (the expedition started); the next Harbor visit reopens it.</summary>
-    public void Close() { gameObject.SetActive(false); controller = null; continueToPreparation = null; }
+    public void Close() { gameObject.SetActive(false); controller = null; continueToNextStep = null; }
 
     /// <summary>Opens a category, selecting its equipped item when there is one, otherwise its first item.</summary>
     public void ShowCategory(EquipmentSlot slot)
@@ -145,11 +145,11 @@ public sealed class TackleShopView : MonoBehaviour
         Refresh();
     }
 
-    /// <summary>Hands off to preparing the reels; the Harbor ignores it while another step is already open.</summary>
+    /// <summary>Hands off to the Harbor's next step; the Harbor ignores it while another step is already open.</summary>
     public void SetOut()
     {
         if (!IsOpen || controller == null || controller.RunActive) return;
-        continueToPreparation?.Invoke();
+        continueToNextStep?.Invoke();
     }
 
     /// <summary>Re-reads Gold, ownership and the loadout (after a transaction or when the Harbor's wallet changes).</summary>

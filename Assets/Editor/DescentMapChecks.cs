@@ -1,0 +1,354 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using UnityEditor;
+using UnityEngine;
+using Node = DescentMapTemplate.Node;
+
+/// <summary>
+/// Validates the Branching Descent (Docs/Branching Descent Mechanic.md). Rules: template layout rules, map generation over many
+/// seeds, map movement and the creature each guarantee selects. Assets: profile, Coastal templates, the map screen and the
+/// comparison scene's bindings. Live (fresh comparison Play session): the Harbor leads to the map, a node chosen through the map's
+/// Descend reaches Landing with a creature that keeps its promise, Build returns to the map, the Apex resists harder, and the
+/// bottom of the last biome ends the expedition successfully. The progression save is backed up and restored.
+/// </summary>
+public static class DescentMapChecks
+{
+    public const string Output = "Docs/Validation/BranchingDescent/";
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic, Fixture = BindingFlags.Static | BindingFlags.NonPublic;
+    public static string Result { get; private set; } = "Not run";
+    private static int checks;
+
+    // ------------------------------------------------------------------------------------------------------------- rules
+    /// <summary>Pure rules: layouts, generation, movement and selection. Returns the assertion count.</summary>
+    [MenuItem("Fishing Cards/Validation/Branching Descent (Rules)")]
+    public static int ValidateRules()
+    {
+        checks = 0;
+        var profile = AssetDatabase.LoadAssetAtPath<DescentMapProfile>(DescentMapSetup.ProfilePath);
+        var settings = profile.CreateSettings();
+        var biome = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(DescentMapSetup.CoastalBiomePath);
+        Check(settings.MinimumEncounters == 10, "The minimum encounters per biome is not 10.");
+        foreach (var template in biome.DescentMaps)
+            Check(template != null && template.Validate(10) == null, "Template is invalid: " + template?.Validate(10));
+
+        // Layout rules reject broken templates.
+        Check(Bad(Rows(9)).Contains("fewer than"), "A nine-depth map was accepted.");
+        var wide = Rows(10).ToList(); wide.Insert(1, new Node("W1", 0, .1f, false, "R1")); wide.Insert(2, new Node("W2", 0, .2f, false, "R1")); wide.Insert(3, new Node("W3", 0, .3f, false, "R1"));
+        Check(Bad(wide.ToArray()).Contains("choices"), "A depth with four choices was accepted.");
+        var orphan = Rows(10).ToList(); orphan.Add(new Node("X", 5, .9f, false, "R6"));
+        Check(Bad(orphan.ToArray()).Contains("cannot be reached"), "An unreachable node was accepted.");
+        var skip = Rows(10).ToList(); skip[0] = new Node("R0", 0, .5f, false, "R2");
+        Check(Bad(skip.ToArray()) != null, "A link skipping a depth was accepted.");
+        Check(Bad(Rows(10, apexRow: 3)).Contains("last three"), "An early Apex was accepted.");
+        Check(Bad(Rows(10, apexRow: 8, apexAlone: true)).Contains("optional"), "An Apex with no alternative was accepted.");
+
+        // Generation: fixed per seed, Apex where authored, no duplicate on the first depth, no treasure, only offered tags/rarities.
+        var eligible = SlotCreatureSelector.EligiblePool(biome.GetStandardCreaturePool(), biome.BiomeId, null);
+        var tags = CreatureTagVocabulary.All.Where(t => eligible.Any(c => SlotCreatureSelector.HasTag(c, t))).ToList();
+        var rarities = new bool[4]; foreach (var card in eligible) rarities[(int)card.Rarity] = true;
+        foreach (var template in biome.DescentMaps)
+            for (int seed = 0; seed < 200; seed++)
+            {
+                var map = DescentMapRuntime.Generate(template, biome.BiomeId, settings, tags, rarities, new System.Random(seed));
+                var again = DescentMapRuntime.Generate(template, biome.BiomeId, settings, tags, rarities, new System.Random(seed));
+                if (seed == 0) Check(map.Nodes.Select(n => n.Guarantee).SequenceEqual(again.Nodes.Select(n => n.Guarantee)), "Generation is not reproducible from its seed.");
+                foreach (var node in map.Nodes)
+                {
+                    var authored = template.Nodes[node.Index];
+                    var g = node.Guarantee;
+                    if ((g.Kind == DescentEncounterKind.Apex) != authored.Apex) Fail("The Apex moved off its authored node.");
+                    if (node.Row == 0 && g.Kind == DescentEncounterKind.DuplicateSpecies) Fail("A duplicate-species node was placed on the first depth.");
+                    if (g.Kind == DescentEncounterKind.Treasure) Fail("A treasure node was placed before its reward is designed.");
+                    if (g.Kind == DescentEncounterKind.Tag && !tags.Contains(g.Tag)) Fail("A tag node promises a tag the biome lacks.");
+                    if (g.Kind == DescentEncounterKind.Rarity && !rarities[(int)g.Rarity]) Fail("A rarity node promises a rarity the biome lacks.");
+                }
+            }
+        checks++;
+
+        // Movement: first depth first, then only linked nodes; stale or unreachable input changes nothing; no backtracking.
+        var walk = DescentMapRuntime.Generate(biome.DescentMaps[0], biome.BiomeId, settings, tags, rarities, new System.Random(7));
+        Check(walk.Current == null && walk.Reachable().All(n => n.Row == 0), "The map does not start on its first depth.");
+        var first = walk.Reachable()[0]; long revision = walk.Revision;
+        var notReachable = walk.Nodes.First(n => n.Row == 1);
+        Check(!walk.TryMove(revision, notReachable.Index), "A second-depth node was reachable before the first choice.");
+        Check(walk.TryMove(revision, first.Index) && walk.Current == first && first.Visited, "A first-depth node could not be chosen.");
+        Check(!walk.TryMove(revision, walk.Reachable()[0].Index), "A stale revision moved the map.");
+        Check(walk.Reachable().All(n => first.Next.Contains(n.Index)), "Reachable nodes are not the current node's links.");
+        int moves = 1;
+        while (!walk.AtBottom)
+        {
+            int row = walk.Current.Row;
+            Check(walk.TryMove(walk.Revision, walk.Reachable()[0].Index) && walk.Current.Row == row + 1, "A move did not go one depth down.");
+            Check(!walk.Nodes.Where(n => n.Row <= row).Any(n => walk.CanChoose(walk.Revision, n.Index)), "A shallower node stayed reachable (backtracking).");
+            moves++;
+        }
+        Check(moves == walk.RowCount && moves >= 10 && walk.Reachable().Count == 0, "A route to the bottom did not take every depth (at least 10).");
+
+        // Selection keeps each node's promise; impossible duplicate/new-species promises fall back to an unknown creature with a notice.
+        var random = new System.Random(3);
+        foreach (string tag in tags)
+        {
+            Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.Tag, tag), new HashSet<string>(), settings, random, out var c, out _, out _)
+                && SlotCreatureSelector.HasTag(c, tag), "A tag node did not give a " + tag + " creature.");
+        }
+        for (int r = 0; r < 4; r++)
+        {
+            if (!rarities[r]) continue;
+            Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.Rarity, null, (CardRarity)r), null, settings, random, out var c, out _, out _)
+                && (int)c.Rarity == r, "A " + (CardRarity)r + " node gave another rarity.");
+        }
+        var rig = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { eligible[0].UniqueId, eligible[1].UniqueId };
+        Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.DuplicateSpecies), rig, settings, random, out var dup, out string n1, out _)
+            && rig.Contains(dup.UniqueId) && n1 == null, "A duplicate node did not give a rig species.");
+        Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.DuplicateSpecies), new HashSet<string>(), settings, random, out var dupFallback, out string n2, out _)
+            && dupFallback != null && n2 != null, "A duplicate node with an empty rig did not fall back with a notice.");
+        Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.NewSpecies), rig, settings, random, out var fresh, out _, out _)
+            && !rig.Contains(fresh.UniqueId), "A new-species node gave a rig species.");
+        var all = new HashSet<string>(eligible.Select(c => c.UniqueId), StringComparer.OrdinalIgnoreCase);
+        Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.NewSpecies), all, settings, random, out var newFallback, out string n3, out _)
+            && newFallback != null && n3 != null, "A new-species node with every species owned did not fall back with a notice.");
+        int topCut = eligible.OrderByDescending(c => c.Value).ElementAt(Math.Max(1, (eligible.Length + 2) / 3) - 1).Value;
+        for (int i = 0; i < 20; i++)
+            Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.HighValue), null, settings, random, out var rich, out _, out _)
+                && rich.Value >= topCut, "A high-value node gave a creature outside the most valuable third.");
+        Check(!DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.Apex), null, settings, random, out _, out _, out _),
+            "The creature selector resolved an Apex node (the controller owns it).");
+        Check(settings.ApexResistanceMultiplier > 1, "The Apex is not harder than a normal creature.");
+        return checks;
+    }
+
+    private static string Bad(Node[] nodes)
+    {
+        var template = ScriptableObject.CreateInstance<DescentMapTemplate>();
+        try { template.Author("t", "Test", nodes); return template.Validate(10) ?? ""; }
+        finally { UnityEngine.Object.DestroyImmediate(template); }
+    }
+
+    /// <summary>A straight test layout: one node per depth, plus an Apex beside the chosen depth.</summary>
+    private static Node[] Rows(int rows, int apexRow = -1, bool apexAlone = false)
+    {
+        if (apexRow < 0) apexRow = rows - 2;
+        var list = new List<Node>();
+        for (int r = 0; r < rows; r++)
+        {
+            string[] next = r < rows - 1 ? new[] { "R" + (r + 1) } : new string[0];
+            if (r == apexRow && apexAlone) { list.Add(new Node("R" + r, r, .5f, true, next)); continue; }
+            list.Add(new Node("R" + r, r, .5f, false, next));
+            if (r == apexRow) list.Add(new Node("APEX", r, .8f, true, next));
+            if (r == apexRow - 1 && !apexAlone) list[list.Count - 1] = new Node("R" + r, r, .5f, false, "R" + (r + 1), "APEX");
+        }
+        return list.ToArray();
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- assets
+    /// <summary>Profile, templates, map screen and the comparison scene's bindings. Returns the assertion count.</summary>
+    [MenuItem("Fishing Cards/Validation/Branching Descent (Assets)")]
+    public static int ValidateAssets()
+    {
+        checks = 0;
+        var profile = AssetDatabase.LoadAssetAtPath<DescentMapProfile>(DescentMapSetup.ProfilePath);
+        Check(profile != null, "The descent profile is missing.");
+        var biome = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(DescentMapSetup.CoastalBiomePath);
+        Check(biome.DescentMaps.Length >= 2 && biome.DescentMaps.Select(t => t.TemplateId).Distinct().Count() == biome.DescentMaps.Length,
+            "Coastal Waters needs several distinct map templates.");
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(DescentMapSetup.PrefabPath);
+        Check(prefab != null && !prefab.activeSelf && prefab.GetComponent<Canvas>().sortingOrder == DescentMapSetup.SortingOrder
+            && prefab.transform.Find("1920x1080 Stage") != null, "The map screen prefab is missing, visible by default or unlayered.");
+        var view = new SerializedObject(prefab.GetComponent<DescentMapView>());
+        foreach (string field in new[] { "scroll", "content", "nodeTemplate", "edgeTemplate", "title", "depth", "notice", "detailTitle", "detailBody", "haul", "descend", "descendLabel" })
+            Check(view.FindProperty(field).objectReferenceValue != null, "Map field is unbound: " + field);
+        var node = (UnityEngine.UI.Button)view.FindProperty("nodeTemplate").objectReferenceValue;
+        Check(!node.gameObject.activeSelf && node.transform.Find("Marker") && node.transform.Find("Ring") && node.transform.Find("Label") && node.GetComponent<CanvasGroup>(),
+            "The node template is incomplete or visible.");
+        var controller = UnityEngine.Object.FindAnyObjectByType<FishingRunController>(FindObjectsInactive.Include);
+        if (controller != null)
+        {
+            var data = new SerializedObject(controller);
+            Check(data.FindProperty("descentMapProfile").objectReferenceValue == profile && controller.UsesDescentMap, "The scene's controller does not use the descent map.");
+            var runView = (FishingRunView)data.FindProperty("fishingRunView").objectReferenceValue;
+            var bound = (DescentMapView)new SerializedObject(runView).FindProperty("descentMapView").objectReferenceValue;
+            Check(bound != null && !bound.gameObject.activeSelf && PrefabUtility.GetCorrespondingObjectFromSource(bound.gameObject) == prefab,
+                "The scene's run view is not bound to the map screen.");
+        }
+        return checks;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------- live
+    /// <summary>Runs in a fresh comparison Play session.</summary>
+    [MenuItem("Fishing Cards/Validation/Branching Descent (Live)")]
+    public static void Begin()
+    {
+        if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
+        Result = "Running"; checks = 0;
+        var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
+        Directory.CreateDirectory(Output); File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":false,\"running\":true}");
+        string key = owner.SetDebugSaveResetPending(true);
+        bool hadSave = PlayerPrefs.HasKey(key); string save = hadSave ? PlayerPrefs.GetString(key) : null;
+        Application.runInBackground = true;
+        owner.StartCoroutine(Restoring(Guarded(Run()), () => { if (hadSave) PlayerPrefs.SetString(key, save); else PlayerPrefs.DeleteKey(key); PlayerPrefs.Save(); }));
+    }
+
+    private static IEnumerator Run()
+    {
+        var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller;
+        var mapView = UnityEngine.Object.FindAnyObjectByType<DescentMapView>(FindObjectsInactive.Include);
+        Check(owner.UsesDescentMap && !owner.RunActive, "Expected a fresh Harbor with the descent map.");
+        // The Harbor: no tag preparation, the Black Market, then Set Sail opens the first biome's map.
+        Check(!harbor.TryStartNewRun() && harbor.BlackMarket.IsOpen && !harbor.SlotPreparation.gameObject.activeSelf, "Setting out did not go straight to the Black Market.");
+        BlackMarketChecks.SetSailThroughMarket(); yield return null;
+        var map = owner.DescentMap;
+        Check(owner.RunActive && owner.AwaitingRouteChoice && map != null && map.Current == null && mapView.gameObject.activeInHierarchy
+            && !UnityEngine.Object.FindAnyObjectByType<SlotMachineView>(FindObjectsInactive.Include).gameObject.activeInHierarchy, "The expedition did not open on the map.");
+        Check(map.RowCount >= 10 && owner.CurrentBiome.DescentMaps.Any(t => t.TemplateId == map.TemplateId), "The map is not one of the biome's templates.");
+        yield return new WaitForSecondsRealtime(.4f); yield return new WaitForEndOfFrame(); Capture("Map");
+
+        yield return Ready(owner);
+        // Stale or unreachable choices change nothing.
+        var rowOne = map.Nodes.First(n => n.Row == 1);
+        Check(!owner.TryChooseDescentNode(map.Revision - 1, map.Reachable()[0].Index) && !owner.TryChooseDescentNode(map.Revision, rowOne.Index) && owner.AwaitingRouteChoice,
+            "A stale or unreachable choice was accepted.");
+
+        // One real encounter through the map's own Descend: the creature keeps the node's promise, then Build returns to the map.
+        var node = map.Reachable().First(n => n.Guarantee.Kind != DescentEncounterKind.Apex);
+        typeof(DescentMapView).GetMethod("Select").Invoke(mapView, new object[] { node.Index });
+        typeof(DescentMapView).GetMethod("Descend").Invoke(mapView, null); yield return null;
+        Check(!owner.AwaitingRouteChoice && map.Current == node && owner.CurrentEncounter != null && LandingChallengeView.WouldShow(owner) && !mapView.gameObject.activeInHierarchy,
+            "Descend did not reach the Landing Challenge.");
+        Check(Keeps(node.Guarantee, owner.CurrentEncounter, new HashSet<string>(), owner.DescentNotice), "The first creature broke its node's promise: " + node.Guarantee.Label);
+        owner.CompleteLandingReveal(); yield return new WaitForEndOfFrame(); Capture("Landing");
+        yield return Land(owner, true);
+        yield return Place(owner);
+        Check(owner.AwaitingRouteChoice && mapView.gameObject.activeInHierarchy && map.Current == node && owner.Rig.Members.Length == 1, "Build did not return to the map.");
+        yield return new WaitForEndOfFrame(); Capture("AfterFirstEncounter");
+
+        // Down to the depth above the Apex, then face it: it resists harder than a normal creature at that depth.
+        var apex = map.Nodes.Single(n => n.Guarantee.Kind == DescentEncounterKind.Apex);
+        var parent = map.Nodes.First(n => n.Row == apex.Row - 1 && n.Next.Contains(apex.Index));
+        MoveToward(map, parent); yield return Ready(owner);
+        Check(owner.TryChooseDescentNode(map.Revision, apex.Index) && owner.CurrentEncounter.CardType == CardType.ApexEncounter, "The Apex node did not reveal the biome's Apex.");
+        var settings = typeof(FishingRunController).GetField("landingSettings", Private).GetValue(owner);
+        int progressed = Math.Max(0, owner.CurrentDepth - (int)typeof(FishingRunController).GetField("startingDepth", Private).GetValue(owner));
+        decimal normal = (decimal)settings.GetType().GetMethod("Resistance").Invoke(settings, new object[] { owner.CurrentEncounter.LandingResistance, progressed });
+        Check(owner.Landing.Resistance == Math.Ceiling(normal * owner.DescentSettingsForValidation().ApexResistanceMultiplier) && owner.Landing.Resistance > normal,
+            "The Apex does not have the boosted Resistance.");
+        owner.CompleteLandingReveal(); yield return new WaitForEndOfFrame(); Capture("Apex");
+        EaseResistance(owner); yield return Land(owner, true); yield return Place(owner);
+        Check(owner.AwaitingRouteChoice, "Landing the Apex did not return to the map.");
+
+        // The bottom: the last encounter ends the expedition successfully (Coastal Waters has no next biome).
+        var last = map.Nodes.First(n => n.Row == map.RowCount - 1 && map.Nodes.Any(p => p.Row == map.RowCount - 2 && p.Next.Contains(n.Index)));
+        var beforeLast = map.Nodes.First(n => n.Row == map.RowCount - 2 && n.Next.Contains(last.Index) && n.Guarantee.Kind != DescentEncounterKind.Apex);
+        MoveToward(map, beforeLast); yield return Ready(owner);
+        Check(owner.TryChooseDescentNode(map.Revision, last.Index), "The last depth could not be chosen.");
+        owner.CompleteLandingReveal(); EaseResistance(owner); yield return Land(owner, true); yield return Place(owner);
+        Check(!owner.RunActive && map.AtBottom, "Reaching the bottom of the last biome did not end the expedition.");
+        yield return new WaitForSecondsRealtime(.4f); yield return new WaitForEndOfFrame(); Capture("BiomeEnd");
+        Result = "PASSED " + checks + " checks";
+        File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":true,\"checks\":" + checks + ",\"template\":\"" + map.TemplateName
+            + "\",\"depths\":" + map.RowCount + ",\"timeUtc\":\"" + DateTime.UtcNow.ToString("o") + "\"}");
+        Debug.Log("Branching Descent live check " + Result);
+    }
+
+    /// <summary>Waits for the controller's input gate (phase transitions block commands while they play).</summary>
+    private static IEnumerator Ready(FishingRunController owner)
+    {
+        var ready = typeof(FishingRunController).GetProperty("CoreActionInputReady", Private);
+        double deadline = Time.realtimeSinceStartupAsDouble + 15;
+        while (!(bool)ready.GetValue(owner) && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
+        Check((bool)ready.GetValue(owner), "The map never became ready for input.");
+    }
+
+    /// <summary>Whether a creature keeps a node's promise (a fallback is allowed only with a notice).</summary>
+    private static bool Keeps(DescentGuarantee g, CardDefinition creature, HashSet<string> rigBefore, string notice) => g.Kind switch
+    {
+        DescentEncounterKind.Tag => SlotCreatureSelector.HasTag(creature, g.Tag),
+        DescentEncounterKind.Rarity => creature.Rarity == g.Rarity,
+        DescentEncounterKind.DuplicateSpecies => rigBefore.Contains(creature.UniqueId) || notice != null,
+        DescentEncounterKind.NewSpecies => !rigBefore.Contains(creature.UniqueId) || notice != null,
+        _ => creature != null
+    };
+
+    /// <summary>Test fixture: walks the map's own state down to a node without playing the intermediate encounters.</summary>
+    private static void MoveToward(DescentMapRuntime map, DescentMapRuntime.Node target)
+    {
+        while (map.Current == null || map.Current.Row < target.Row)
+        {
+            int nextRow = map.Current == null ? 0 : map.Current.Row + 1;
+            var options = map.Reachable();
+            var step = nextRow == target.Row ? options.FirstOrDefault(n => n == target)
+                : options.FirstOrDefault(n => n.Guarantee.Kind != DescentEncounterKind.Apex && Leads(map, n, target)) ;
+            Check(step != null && map.TryMove(map.Revision, step.Index), "Could not walk the map toward depth " + (target.Row + 1) + ".");
+        }
+    }
+
+    private static bool Leads(DescentMapRuntime map, DescentMapRuntime.Node from, DescentMapRuntime.Node target)
+    {
+        if (from == target) return true;
+        if (from.Row >= target.Row) return false;
+        return from.Next.Any(i => Leads(map, map.Nodes[i], target));
+    }
+
+    /// <summary>Test fixture: lowers only this challenge's Resistance so a deep landing is deterministic; scoring is untouched.</summary>
+    private static void EaseResistance(FishingRunController owner)
+    {
+        var property = typeof(LandingChallengeRuntime).GetProperty("Resistance");
+        property.SetValue(owner.Landing, 1m);
+    }
+
+    private static IEnumerator Land(FishingRunController owner, bool success)
+        => (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Land", Fixture).Invoke(null, new object[] { owner, success });
+
+    /// <summary>Commits a landed creature at the first legal gap (a duplicate upgrades automatically), then releases the receipt.</summary>
+    private static IEnumerator Place(FishingRunController owner)
+    {
+        if (owner.AwaitingRigPlacement)
+        {
+            bool placed = false;
+            for (int gap = 0; gap <= owner.Rig.Members.Length && !placed; gap++)
+                placed = owner.TryCommitRigPlacement(owner.BuildOccurrence, owner.Rig.Revision, gap);
+            Check(placed, "The landed creature could not be placed.");
+        }
+        yield return null;
+        if (owner.RigAcquisitionFeedbackVisible) owner.CompleteRigAcquisitionFeedback(owner.LastRigAcquisition.Occurrence);
+        yield return null;
+    }
+
+    private static void Capture(string name)
+    {
+        var shot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Output + name + ".png", shot.EncodeToPNG()); UnityEngine.Object.Destroy(shot);
+    }
+
+    private static IEnumerator Restoring(IEnumerator body, Action restore)
+    {
+        try { while (body.MoveNext()) yield return body.Current; }
+        finally { restore(); }
+    }
+
+    private static IEnumerator Guarded(IEnumerator body)
+    {
+        var stack = new Stack<IEnumerator>(); stack.Push(body);
+        while (stack.Count > 0)
+        {
+            object current;
+            try
+            {
+                if (!stack.Peek().MoveNext()) { stack.Pop(); continue; }
+                current = stack.Peek().Current;
+            }
+            catch (Exception error)
+            {
+                var inner = error is TargetInvocationException && error.InnerException != null ? error.InnerException : error;
+                Result = "FAILED: " + inner.Message; File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":false}");
+                Debug.LogError("Branching Descent check failed: " + inner); yield break;
+            }
+            if (current is IEnumerator nested) stack.Push(nested); else yield return current;
+        }
+    }
+
+    private static void Fail(string message) => throw new InvalidOperationException(message);
+    private static void Check(bool valid, string message) { if (!valid) throw new InvalidOperationException(message); checks++; }
+}

@@ -79,7 +79,10 @@ public sealed partial class FishingRunController
     public bool CompleteRigAcquisitionFeedback(long occurrence)
     {
         if(!RunActive||!RigAcquisitionFeedbackVisible||LastRigAcquisition?.Occurrence!=occurrence)return false;
-        RigUpgradeFeedbackVisible=RigPlacementFeedbackVisible=false;rigFeedbackUntil=0;RefreshViews();return true;
+        RigUpgradeFeedbackVisible=RigPlacementFeedbackVisible=false;rigFeedbackUntil=0;
+        // A biome end reached by this placement runs once its receipt has been seen.
+        CompletePendingDescentBiomeEnd();
+        RefreshViews();return true;
     }
     /// <summary>Bounds interrupted presentation so a disabled view cannot retain the action gate indefinitely.</summary>
     private void AdvanceRigFeedback()

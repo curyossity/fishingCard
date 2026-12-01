@@ -18,7 +18,9 @@ public static class SlotReelAnimationChecks
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play Mode session.");
         Result = "Running"; checks = 0;
         Output = output;
-        UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller.StartCoroutine(Validate());
+        var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
+        owner.UseSlotMachineDiscoverForValidation();
+        owner.StartCoroutine(Validate());
     }
 
     /// <summary>Validates initial motion, curvature, one stationary locked reel, stable final review and explicit acceptance.</summary>

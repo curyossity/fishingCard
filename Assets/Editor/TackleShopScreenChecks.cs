@@ -13,7 +13,7 @@ using UnityEngine.InputSystem.LowLevel;
 /// Validates the walrus's tackle shop, the Harbor's first screen. Edit mode: the generated prefab, its art imports, bindings,
 /// keeper animation data and the comparison scene's Harbor binding. Live (fresh comparison Play session): the shop opens
 /// first, renders the controller's catalogue and wallet, switches categories, purchases or reports the shortfall, opens
-/// Prepare the Reels on Space without stacking steps, returns to the shop on Back and closes when the expedition starts. The
+/// the Black Market on Space without stacking steps, returns to the shop on Back and closes when the expedition starts. The
 /// progression save is backed up first and restored afterwards, so the check never changes the player's save.
 /// </summary>
 public static class TackleShopScreenChecks
@@ -161,25 +161,21 @@ public static class TackleShopScreenChecks
             }
             yield return new WaitForEndOfFrame(); Capture("Purchase");
         }
-        // Space opens Prepare the Reels over the shop; pressing it again does not stack steps.
+        // Space opens the Black Market over the shop (the Branching Descent has no tag preparation); pressing it again stacks nothing.
         var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
         yield return Press(keyboard, Key.Space);
-        Check(harbor.SlotPreparation.gameObject.activeSelf && shop.IsOpen && !owner.RunActive, "Space did not open Prepare the Reels.");
+        Check(harbor.BlackMarket.IsOpen && shop.IsOpen && !owner.RunActive && !harbor.SlotPreparation.gameObject.activeSelf, "Space did not open the Black Market.");
         yield return Press(keyboard, Key.Space);
-        Check(harbor.SlotPreparation.gameObject.activeSelf && !harbor.BlackMarket.IsOpen && !owner.RunActive, "A second Space stacked another step.");
-        yield return new WaitForEndOfFrame(); Capture("PrepareTheReels");
-        // Back returns to the shop; the shop's prompt opens preparation again.
-        harbor.SlotPreparation.Close(); yield return null;
-        Check(!harbor.SlotPreparation.gameObject.activeSelf && shop.IsOpen, "Backing out of preparation did not return to the shop.");
+        Check(harbor.BlackMarket.IsOpen && !harbor.SlotPreparation.gameObject.activeSelf && !owner.RunActive, "A second Space stacked another step.");
+        yield return new WaitForEndOfFrame(); Capture("BlackMarket");
+        // Back returns to the shop; the shop's prompt opens the Black Market again.
+        ((UnityEngine.UI.Button)new SerializedObject(harbor.BlackMarket).FindProperty("back").objectReferenceValue).onClick.Invoke(); yield return null;
+        Check(!harbor.BlackMarket.IsOpen && !harbor.SlotPreparation.gameObject.activeSelf && shop.IsOpen, "Backing out of the Black Market did not return to the shop.");
         ((UnityEngine.UI.Button)view.FindProperty("setOut").objectReferenceValue).onClick.Invoke(); yield return null;
-        Check(harbor.SlotPreparation.gameObject.activeSelf, "The Set Out prompt did not open Prepare the Reels.");
-        // Setting sail closes the shop.
-        owner.TryPrepareSlotTags(new[] { "Schooling", "Predator", "Anchored", "Elusive" });
-        var prep = new SerializedObject(harbor.SlotPreparation);
-        harbor.SlotPreparation.Close(); harbor.TryStartNewRun(); yield return null;
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); yield return null;
+        Check(harbor.BlackMarket.IsOpen, "The Set Out prompt did not open the Black Market.");
+        // Setting sail closes the shop and opens the first biome's map.
         BlackMarketChecks.SetSailThroughMarket(); yield return null;
-        Check(owner.RunActive && !shop.IsOpen && !harbor.HubVisible, "Setting sail did not close the shop.");
+        Check(owner.RunActive && !shop.IsOpen && !harbor.HubVisible && owner.AwaitingRouteChoice, "Setting sail did not close the shop and open the map.");
         Result = "PASSED " + checks + " checks"; File.WriteAllText(Output + "LiveVerification.json",
             "{\"passed\":true,\"checks\":" + checks + ",\"purchase\":\"" + purchase + "\",\"timeUtc\":\"" + DateTime.UtcNow.ToString("o") + "\"}");
         Debug.Log("Tackle Shop live check " + Result + " (" + purchase + ")");

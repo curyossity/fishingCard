@@ -35,6 +35,8 @@ public sealed partial class FishingRunController
     private bool PrepareSlotExpedition()
     {
         if (!UsesSlotMachine) return true;
+        // The Branching Descent replaces the reels: no Harbor tags are needed (the slot machine stays as a disabled backup).
+        if (UsesDescentMap) return PrepareDescentExpedition();
         if (runActive) return false;
         if (!EncounterRuntime.TryValidateActiveTags(preparedSlotTags, out string[] canonical))
         { slotPreparationFailure = "Select four active tags in the Harbor before starting."; return false; }

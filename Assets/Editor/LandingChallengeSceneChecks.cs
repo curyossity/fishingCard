@@ -18,7 +18,7 @@ public static class LandingChallengeSceneChecks
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play Mode session.");
         var controller = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        controller.SetDebugSaveResetPending(true);
+        controller.SetDebugSaveResetPending(true); controller.UseSlotMachineDiscoverForValidation();
         outputDirectory = string.IsNullOrWhiteSpace(output) ? "Docs/Validation/LandingChallenge/" : output.TrimEnd('/', '\\') + "/";
         checks = 0; Result = "Running";
         controller.StartCoroutine(Validate(succeed));

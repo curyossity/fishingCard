@@ -73,6 +73,7 @@ public static class SlotMachineSetup
         if (AssetDatabase.LoadAssetAtPath<GameObject>(RigBuildingSetup.PrefabPath) != null) RigBuildingSetup.Install(scene);
         TacklePhaseTransitionSetup.Install(scene);
         TackleShopSetup.Install(scene);
+        DescentMapSetup.Install(scene);
     }
 
     /// <summary>Creates GUID-stable configuration and serialized controls; leaves existing tuning unchanged.</summary>

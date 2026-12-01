@@ -75,9 +75,9 @@ public sealed class JournalHarborFlow : MonoBehaviour
     }
 
     /// <summary>
-    /// The shop's Set Out: opens Prepare the Reels (and through it the Black Market and Set Sail). Ignored while preparation or
-    /// the Black Market is already open, so a repeated key press cannot stack steps. The shop stays beneath them, so backing
-    /// out of preparation returns to it.
+    /// The shop's Set Out: opens the Black Market and through it Set Sail (with the slot machine backup, Prepare the Reels comes
+    /// first). Ignored while preparation or the Black Market is already open, so a repeated key press cannot stack steps. The
+    /// shop stays beneath them, so backing out returns to it.
     /// </summary>
     private bool SetOutFromShop()
     {
@@ -93,6 +93,8 @@ public sealed class JournalHarborFlow : MonoBehaviour
     public bool TryStartNewRun()
     {
         if (!HubVisible || controller == null || controller.RunActive) return false;
+        // With the Branching Descent there are no reel tags to prepare (Prepare the Reels stays as the slot machine's backup).
+        if (controller.UsesDescentMap) { ContinueAfterPreparation(); return controller.RunActive; }
         if (controller.UsesSlotMachine && slotPreparation != null)
         {
             slotPreparation.Open(controller, ContinueAfterPreparation);
@@ -110,7 +112,8 @@ public sealed class JournalHarborFlow : MonoBehaviour
         if (!HubVisible || controller == null || controller.RunActive) return false;
         if (blackMarket != null && controller.TryOpenBlackMarket())
         {
-            blackMarket.Open(controller, TryStartPreparedRun, () => slotPreparation.Open(controller, ContinueAfterPreparation));
+            // Back returns to the step before: the shop with the Branching Descent, Prepare the Reels with the slot machine backup.
+            blackMarket.Open(controller, TryStartPreparedRun, () => { if (!controller.UsesDescentMap) slotPreparation.Open(controller, ContinueAfterPreparation); });
             return true;
         }
         return TryStartPreparedRun();

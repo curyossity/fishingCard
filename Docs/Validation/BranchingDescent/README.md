@@ -1,0 +1,76 @@
+# Branching Descent validation
+
+1 December 2026. Validation of the Navigate phase: the [Branching Descent](../../Branching%20Descent%20Mechanic.md) that replaces the slot machine. Code and assets:
+- `DescentMapTemplate`, `DescentMapProfile`, `DescentMapRuntime` and `DescentCreatureSelector`;
+- `EncounterRuntime.Descent`, `FishingRunController.Descent` and `DescentMapView`;
+- `DescentMapSetup`, which authors `Assets/Descent/` and `DescentMap.prefab`.
+
+## Checks
+
+**`DescentMapChecks.ValidateRules`** (Fishing Cards → Validation → Branching Descent (Rules)) passed 74 assertions. It covers:
+- **Template layouts:** every Coastal template passes the layout rules, and broken layouts are rejected:
+  - fewer than 10 depths;
+  - a depth with four choices;
+  - an unreachable node;
+  - a link that skips a depth;
+  - an Apex outside the last three depths;
+  - an Apex with no alternative on its depth.
+- **Generation** (200 seeds per template):
+  - it is reproducible from its seed;
+  - the Apex stays on its authored node;
+  - no upgrade (duplicate-species) node is placed on the first depth, and no treasure is placed;
+  - tags and rarities are only those the biome offers.
+- **Movement:**
+  - the map starts on its first depth;
+  - only the current node's links are reachable, and stale revisions and unreachable nodes are rejected;
+  - every move goes one depth down, with no backtracking;
+  - a full route takes every depth (at least 10).
+- **Selection:**
+  - tag and rarity nodes keep their promise;
+  - an upgrade node gives a rig species, and a new-species node gives one not in the rig;
+  - both fall back to an unknown creature with a notice when the rig makes them impossible;
+  - high-value nodes stay within the most valuable third;
+  - the Apex is resolved by the controller, not the creature selector.
+
+**`DescentMapChecks.ValidateAssets`** (… (Assets)) passed 18 assertions:
+- the profile exists, and Coastal Waters has three distinct templates;
+- the map prefab is hidden by default and layered like the Discover canvas;
+- every view field is bound, and the node template is complete;
+- the comparison scene's controller uses the descent profile, and its run view is bound to the map instance.
+
+**`DescentMapChecks.Begin`** (… (Live)) ran in a fresh Play session of the comparison scene and passed 26 assertions on the Trench Spiral template (10 depths). Result: [LiveVerification.json](LiveVerification.json).
+- **Harbor:** setting out goes straight to the Black Market (no tag preparation), and Set Sail opens the expedition on the biome's map, with the slot machine hidden.
+- **Input:** stale and unreachable choices are rejected.
+- **First encounter:** a node chosen through the map's own Descend reaches Landing with a creature that keeps the node's promise. It is landed and placed, and Build returns to the map.
+- **Apex:** its node reveals the biome's Apex with Resistance raised by the profile's multiplier over a normal creature at that depth. It is landed and placed.
+- **Biome end:** the last depth's encounter, landed and placed, reaches the bottom of the map. Coastal Waters has no next biome, so the expedition ends successfully.
+
+Test fixtures:
+- **Map walk:** to reach the Apex and the last depth quickly, the check moves the map's own state down without playing the encounters in between.
+- **Resistance:** before landing the Apex and the last creature, it lowers only that challenge's Resistance, so a deep landing is deterministic.
+- **Save:** it backs up the progression save and restores it afterwards.
+
+## Captures
+
+| File | Shows |
+| --- | --- |
+| [Map.png](Map.png) | The first biome's map on setting sail |
+| [Landing.png](Landing.png) | The phase transition from the map to Landing after Descend |
+| [AfterFirstEncounter.png](AfterFirstEncounter.png) | The Build receipt for the first creature, just before returning to the map |
+| [Apex.png](Apex.png) | The map at the Apex choice (depth 8 of 10), with the walked path |
+| [BiomeEnd.png](BiomeEnd.png) | The run result after reaching the bottom of the last biome |
+
+## The slot machine backup
+
+The slot machine stays in the project as a disabled backup. Checks that validate it, or that reach Landing and Build through it, call the editor-only `FishingRunController.UseSlotMachineDiscoverForValidation()` at the start of their Play session.
+
+With that switch, `RigBuildingSceneChecks.Begin` passed 121 assertions, run to a scratch folder so its recorded evidence was untouched.
+
+`SlotMachineSceneChecks.ValidateLive` fails at its first assertion ("Run started without four player-selected tags"). The comparison scene committed before this change already stores four prepared tags, so this failure predates the Branching Descent.
+
+## Not covered
+
+- **Final art:** the map is a mockup until the final art is decided.
+- **Contract bookmark:** the Black Market bookmark is not shown on the map screen.
+- **Not run with this change:** the other slot-path live checks.
+- **Human checks:** a person still needs to play a full biome, try gamepad navigation of the map, and judge the pacing of 10 or more encounters per biome.

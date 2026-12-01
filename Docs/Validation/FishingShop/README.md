@@ -18,9 +18,9 @@
 - Selecting a card changes only the inspection; nothing is bought or equipped.
 - Hovering or clicking a card draws no focus frame. Navigating to it with the keyboard (arrow key held) does.
 - The cheapest unowned item was purchased (Gold spent, EQUIP offered), then equipped (EQUIPPED, plank disabled). When the item is unaffordable, the check instead requires the disabled NEED n MORE plank.
-- A real Space key press through the Input System opens Prepare the Reels over the shop. A second press stacks nothing.
-- Backing out of preparation returns to the shop. The on-screen prompt opens preparation again.
-- Setting sail, through the Black Market when it is offered, starts the expedition and closes the shop.
+- A real Space key press through the Input System opens the Black Market over the shop (re-run 1 December 2026 for the [Branching Descent](../../Branching%20Descent%20Mechanic.md), which has no tag preparation). A second press stacks nothing.
+- Backing out of the Black Market returns to the shop. The on-screen prompt (now "Press Space to set out") opens the Black Market again.
+- Setting sail starts the expedition on the first biome's map and closes the shop.
 
 The live check backs up the progression save before it starts and restores it afterwards, whether it passes or fails. After the run, the saved document matched its starting state: the same Gold and ownership, with no test purchase.
 
@@ -31,7 +31,7 @@ The live check backs up the progression save before it starts and restores it af
 | [FirstScreen.png](FirstScreen.png) | The shop on entering the game: Rods, the first rod selected |
 | [Reels.png](Reels.png) | The Reels category with the second reel selected (lifted card) |
 | [Purchase.png](Purchase.png) | After buying and equipping the cheapest unowned item (the Barbed Hook in this run): EQUIPPED on the card and sheet, the plank dimmed |
-| [PrepareTheReels.png](PrepareTheReels.png) | Space opened Prepare the Reels over the shop |
+| [BlackMarket.png](BlackMarket.png) | Space opened the Black Market over the shop |
 
 ## Regression checks
 

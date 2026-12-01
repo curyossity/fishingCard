@@ -33,7 +33,7 @@ public static class TackleSlotAudioChecks
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Use a fresh comparison Play session.");
         checks=0;Result="Running";Directory.CreateDirectory(Output);
-        var owner=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;owner.SetDebugSaveResetPending(true);Application.runInBackground=true;owner.StartCoroutine(Run());
+        var owner=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation();Application.runInBackground=true;owner.StartCoroutine(Run());
     }
     /// <summary>Verifies one-shot revision behavior, exact stop counts, locked-reel silence, mute and phase cancellation.</summary>
     private static IEnumerator Run()

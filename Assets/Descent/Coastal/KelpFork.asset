@@ -1,0 +1,204 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd8b739005a0c8648a493c685a376892, type: 3}
+  m_Name: KelpFork
+  m_EditorClassIdentifier: Assembly-CSharp::DescentMapTemplate
+  templateId: kelp-fork
+  displayName: Kelp Fork
+  nodes:
+  - id: A0
+    row: 0
+    x: 0.2
+    next:
+    - A1
+    apex: 0
+  - id: B0
+    row: 0
+    x: 0.55
+    next:
+    - A1
+    - B1
+    apex: 0
+  - id: C0
+    row: 0
+    x: 0.85
+    next:
+    - C1
+    apex: 0
+  - id: A1
+    row: 1
+    x: 0.3
+    next:
+    - A2
+    - B2
+    apex: 0
+  - id: B1
+    row: 1
+    x: 0.6
+    next:
+    - B2
+    apex: 0
+  - id: C1
+    row: 1
+    x: 0.9
+    next:
+    - B2
+    - C2
+    apex: 0
+  - id: A2
+    row: 2
+    x: 0.15
+    next:
+    - A3
+    apex: 0
+  - id: B2
+    row: 2
+    x: 0.5
+    next:
+    - A3
+    - B3
+    - C3
+    apex: 0
+  - id: C2
+    row: 2
+    x: 0.85
+    next:
+    - C3
+    apex: 0
+  - id: A3
+    row: 3
+    x: 0.25
+    next:
+    - A4
+    - B4
+    apex: 0
+  - id: B3
+    row: 3
+    x: 0.55
+    next:
+    - B4
+    apex: 0
+  - id: C3
+    row: 3
+    x: 0.8
+    next:
+    - B4
+    apex: 0
+  - id: A4
+    row: 4
+    x: 0.35
+    next:
+    - A5
+    apex: 0
+  - id: B4
+    row: 4
+    x: 0.7
+    next:
+    - A5
+    - B5
+    apex: 0
+  - id: A5
+    row: 5
+    x: 0.2
+    next:
+    - A6
+    - B6
+    apex: 0
+  - id: B5
+    row: 5
+    x: 0.75
+    next:
+    - B6
+    - C6
+    apex: 0
+  - id: A6
+    row: 6
+    x: 0.15
+    next:
+    - A7
+    apex: 0
+  - id: B6
+    row: 6
+    x: 0.5
+    next:
+    - A7
+    - B7
+    apex: 0
+  - id: C6
+    row: 6
+    x: 0.85
+    next:
+    - B7
+    apex: 0
+  - id: A7
+    row: 7
+    x: 0.3
+    next:
+    - A8
+    apex: 0
+  - id: B7
+    row: 7
+    x: 0.7
+    next:
+    - A8
+    - B8
+    apex: 0
+  - id: A8
+    row: 8
+    x: 0.25
+    next:
+    - A9
+    - B9
+    apex: 0
+  - id: B8
+    row: 8
+    x: 0.8
+    next:
+    - B9
+    - C9
+    apex: 0
+  - id: A9
+    row: 9
+    x: 0.15
+    next:
+    - A10
+    apex: 0
+  - id: B9
+    row: 9
+    x: 0.5
+    next:
+    - A10
+    - B10
+    apex: 0
+  - id: C9
+    row: 9
+    x: 0.85
+    next:
+    - B10
+    apex: 0
+  - id: A10
+    row: 10
+    x: 0.35
+    next:
+    - A11
+    apex: 0
+  - id: B10
+    row: 10
+    x: 0.75
+    next:
+    - A11
+    apex: 1
+  - id: A11
+    row: 11
+    x: 0.5
+    next: []
+    apex: 0

@@ -7,7 +7,7 @@
 
 Deepwater is a skill-based fishing roguelike built around three interconnected mechanics:
 
-- **Discover:** influence which creatures appear using a tag slot machine.
+- **Navigate:** choose a route through a branching underwater map whose nodes guarantee a characteristic of the next encounter.
 - **Land:** complete a short skill-based fishing challenge, generating Landing Points through accuracy and the current rig's synergies.
 - **Build / Upgrade:** insert a new species into an ordered rig, or automatically strengthen its existing position with a duplicate.
 
@@ -41,7 +41,13 @@ The reference supplies atmosphere and card presentation, not approval of every d
 
 Every new expedition starts in the first biome, **Shallows**, with an **empty rig**. Initially only Shallows is unlocked. Creatures collected during an expedition are temporary and never carry over as attachments into a future expedition; permanent unlocks and progression are preserved.
 
-### Phase 1 — Discover: slot machine
+### Phase 1 — Navigate: branching descent
+
+Decided 1 December 2026; this replaces the slot machine below. Each biome has a branching underwater map, read top (start) to bottom (end). At each depth the player chooses one of 1–3 connected encounter nodes (usually 2–3); each node guarantees one characteristic (a tag, a rarity, a duplicate or new species, a high-value creature, an unknown creature, or the biome's optional Apex near the end) while the creature itself stays unknown until chosen. Every route has at least 10 encounters; there is no backtracking. Guarantees are revealed when the map is generated and stay fixed. Reaching the bottom leads directly to the next biome's map, or ends the expedition successfully when there is no next biome. Treasure nodes are planned but not designed. See the [Branching Descent specification](../Branching%20Descent%20Mechanic.md).
+
+### Retired backup — Discover: slot machine
+
+The slot machine below is no longer part of the loop. It and its Harbor tag preparation remain in the project as a disabled backup.
 
 Before the expedition, select exactly four of the five supported tags in the Harbor: Schooling, Predator, Anchored, Armored and Elusive. These are the three independent reels' equally likely symbols (25% each) throughout the expedition. After the initial spin, accept or lock exactly one reel and respin the other two once. The respun result is fixed and stays visible with further lock/respin input disabled. Only Accept Tags reveals the creature, whenever the player is ready; there is no automatic continuation or timeout. After choosing the tags, the player accepts one of three [Black Market contracts](#black-market-contracts) before setting sail.
 
@@ -192,18 +198,18 @@ Achievement unlocks are under consideration. Illustrative objectives: capture 25
 
 Designed and implemented 28 November 2026. See the [Black Market supplement](../Black%20Market%20Mechanic.md) for the full rules, the contract pool and open questions.
 
-- After choosing the four reel tags in the Harbor, the player is offered three random contracts from the eligible pool and accepts exactly one. It stays active for the whole expedition and cannot be replaced.
+- Before setting sail from the Harbor, the player is offered three random contracts from the eligible pool and accepts exactly one. It stays active for the whole expedition and cannot be replaced.
 - A contract is an optional objective about the rig at expedition end: tags, a variety of tags, or tag combinations (met by the rig as a whole, since each species has one tag). Every contract counts **unique species**; there are no biome contracts.
 - It is evaluated when the expedition ends, on success or failure, against the creatures attached at that moment. It may have a partial and a full threshold; rewards are not cumulative.
 - Reward: `Final Haul Value = Normal Haul Value + ⌈Normal Haul Value × Black Market Bonus⌉` (rounded up), applied after the normal haul is resolved. An unfulfilled contract costs nothing. No new currency.
-- Contracts never change reel probabilities, symbols, rarity, eligibility or Landing difficulty, and never decide expedition success or failure. They stay separate from the Discovery Journal's permanent objectives.
+- Contracts never change map guarantees, rarity, eligibility or Landing difficulty, and never decide expedition success or failure. They stay separate from the Discovery Journal's permanent objectives.
 - Offers must be achievable with the available creatures, and avoid requiring one specific Rare or Legendary creature.
 
 ## 10. Equipment and Techniques
 
 ### Equipment
 
-Rod, Reel and Hook are the categories, and each owns one phase of the loop: the **Reel** shapes Discover (what you find), the **Rod** shapes Land (how you fight) and the **Hook** shapes Build (what you keep). For an expedition the player equips at most one item per category, set before setting sail and fixed for the expedition. Review all equipment against the new encounter, scoring and rig systems. Existing prices, purchase rules and permanent equipment ownership are not finalized progression.
+Rod, Reel and Hook are the categories, and each owns one phase of the loop: the **Reel** shapes Navigate (what you find), the **Rod** shapes Land (how you fight) and the **Hook** shapes Build (what you keep). For an expedition the player equips at most one item per category, set before setting sail and fixed for the expedition. Review all equipment against the new encounter, scoring and rig systems. Existing prices, purchase rules and permanent equipment ownership are not finalized progression.
 
 Individual effects need approval. Weight-, capacity- and overload-related effects need redesign. See [Equipment Passive Rules](../Equipment%20Passive%20Rules.md).
 
@@ -215,7 +221,7 @@ Do not carry forward challenge bypasses or arbitrary play windows merely because
 
 ## 11. Other encounter mechanics
 
-Events, treasure, encounter chains, concealment, replacements and Apex behavior need review against Discover → Land → Build. A reward effect must not silently grant an unchallenged creature where the core loop requires landing one.
+Events, treasure, encounter chains, concealment, replacements and Apex behavior need review against Navigate → Land → Build. A reward effect must not silently grant an unchallenged creature where the core loop requires landing one.
 
 Frequency, place in the sequence, Technique windows and completion implications remain open. Preserve separate presentation/data categories while those rules are designed. Do not invent extra tactical landing phases or combat. See [Event Rules Implementation Tasks](../Event%20Rules%20Implementation%20Tasks.md).
 
@@ -238,7 +244,7 @@ A focused playtest can evaluate proposed controls, attempt counts or formulas wi
 
 | Area | Decisions still required |
 | --- | --- |
-| Slot machine | Exact rarity probability tables; no secondary-tag preference or extra landing connection. Four-of-five preparation and match rules are specified in the Slot Machine Mechanic supplement. |
+| Branching descent | Treasure node rewards, final encounter type distribution and rarity weights, per-biome map artwork. Rules are specified in the Branching Descent supplement. The slot machine is a retired backup. |
 | Landing | Final gradient range, critical core share and multiplier, zone width, attempts, movement tuning and feedback balance. Space/button strikes, the gradient zone with a hidden critical core, and immediate terminal outcomes are specified. |
 | Scoring | Final base values, numeric precision/rounding/limits and special interactions. Initial flat-before-product model, ordinary Miss-zero rule and source attribution are specified. |
 | Difficulty | Resistance curves, rarity/characteristic influence and skill/build balance. |
