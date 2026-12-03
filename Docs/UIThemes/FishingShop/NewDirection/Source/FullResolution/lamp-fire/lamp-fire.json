@@ -1,0 +1,33 @@
+{
+  "image": "lamp-fire-sheet.png",
+  "lampReference": "../lamp-unlit-new-transparent.png",
+  "lampCanvas": {
+    "width": 1268,
+    "height": 1240
+  },
+  "frame": {
+    "width": 192,
+    "height": 216,
+    "count": 40,
+    "columns": 8,
+    "rows": 5,
+    "order": "left to right, top to bottom"
+  },
+  "fps": 20,
+  "loop": true,
+  "durationSeconds": 2,
+  "frameTopLeftOnLamp": {
+    "x": 536,
+    "y": 653
+  },
+  "wickPixelOnLamp": {
+    "x": 633.5,
+    "y": 849.5
+  },
+  "unityPivotFromBottomLeft": {
+    "x": 0.5078125,
+    "y": 0.09027777777777779
+  },
+  "notes": "Place each frame on top of the lamp. The internal glass reflection is on the flame layer. Frame 0 can serve as a static reduced-motion pose.",
+  "provenance": "Original effect authored in the local PixelFX painter. See PixelFX-LICENSE.txt and PixelFX-NOTICE.md."
+}

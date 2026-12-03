@@ -211,8 +211,8 @@ public static class TackleBlackMarketSetup
 
     private const string CandleLightMaterialPath = "Assets/UIThemes/TackleApparatus/Materials/CandleLight.mat";
 
-    /// <summary>The additive UI material the candle's lights draw with, so they brighten the painting instead of hazing it.</summary>
-    private static Material CandleLightMaterial()
+    /// <summary>The additive UI material candle and lamp lights draw with, so they brighten the painting instead of hazing it.</summary>
+    internal static Material CandleLightMaterial()
     {
         var shader = Shader.Find("Deepwater/UI Light") ?? throw new InvalidOperationException("Missing shader Deepwater/UI Light.");
         var material = AssetDatabase.LoadAssetAtPath<Material>(CandleLightMaterialPath);

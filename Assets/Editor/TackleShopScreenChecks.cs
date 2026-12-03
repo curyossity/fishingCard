@@ -54,17 +54,42 @@ public static class TackleShopScreenChecks
             Check(catalog.Items.Count(i => i.Slot == slot) <= 6, "More " + slot + " items than the board has places.");
         foreach (string file in Directory.GetFiles(TackleShopSetup.ArtRoot, "*.png", SearchOption.AllDirectories))
         {
-            var importer = (TextureImporter)AssetImporter.GetAtPath(file.Replace('\\', '/'));
-            Check(importer.textureType == TextureImporterType.Sprite && importer.filterMode == FilterMode.Point && !importer.mipmapEnabled
-                && importer.textureCompression == TextureImporterCompression.Uncompressed, "Shop art is not imported as crisp pixel art: " + file);
+            string path = file.Replace('\\', '/');
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            // The board's pixel art stays crisp; the scene's full-resolution renders are scaled smoothly.
+            var filter = path.StartsWith(TackleShopSetup.SceneRoot) ? FilterMode.Bilinear : FilterMode.Point;
+            Check(importer.textureType == TextureImporterType.Sprite && importer.filterMode == filter && !importer.mipmapEnabled
+                && importer.textureCompression == TextureImporterCompression.Uncompressed, "Shop art is imported with the wrong filtering or compression: " + file);
         }
         var idle = prefab.GetComponentInChildren<ShopKeeperIdle>(true);
-        var idleData = new SerializedObject(idle);
-        Check(idle != null && idle.FrameCount == 115 && idleData.FindProperty("lampDim").arraySize == idle.FrameCount
-            && Enumerable.Range(0, idle.FrameCount).All(i => idleData.FindProperty("frames").GetArrayElementAtIndex(i).objectReferenceValue != null),
-            "The keeper idle loop is missing frames or lamp states.");
-        foreach (string field in new[] { "keeper", "room", "counter", "roomLit", "roomDim", "counterLit", "counterDim" })
-            Check(idleData.FindProperty(field).objectReferenceValue != null, "Keeper idle field is unbound: " + field);
+        Check(idle != null, "The shop scene has no idle animation.");
+        if (idle != null)
+        {
+            var idleData = new SerializedObject(idle);
+            int frames = idle.FrameCount;
+            Check(frames == 115 && new[] { "breath", "lid", "flicker" }.All(f => idleData.FindProperty(f).arraySize == frames),
+                "The shop idle loop is missing per-frame states.");
+            foreach (string field in new[] { "upperBody", "lids", "lidsHalf", "lidsClosed", "lamp", "flame", "glassGlow", "light" })
+                Check(idleData.FindProperty(field).objectReferenceValue != null, "Shop idle field is unbound: " + field);
+            var lamp = (RectTransform)idleData.FindProperty("lamp").objectReferenceValue;
+            var flame = (UnityEngine.UI.Image)idleData.FindProperty("flame").objectReferenceValue;
+            var flames = idleData.FindProperty("flameFrames");
+            Check(lamp != null && flame != null && flame.transform.parent == lamp && Mathf.Approximately(lamp.anchoredPosition.y, 0)
+                && flames.arraySize == 40 && Enumerable.Range(0, 40).All(i => flames.GetArrayElementAtIndex(i).objectReferenceValue != null)
+                && flame.sprite == flames.GetArrayElementAtIndex(0).objectReferenceValue,
+                "The lamp does not swing about its chain top with its 40-frame flame resting on frame 0.");
+            var lids = (UnityEngine.UI.Image)idleData.FindProperty("lids").objectReferenceValue;
+            var upper = (RectTransform)idleData.FindProperty("upperBody").objectReferenceValue;
+            Check(lids != null && upper != null && lids.transform.parent == upper && !lids.enabled, "The blink lids do not ride on the breathing upper body.");
+            var light = (CanvasGroup)idleData.FindProperty("light").objectReferenceValue;
+            var glassGlow = (CanvasGroup)idleData.FindProperty("glassGlow").objectReferenceValue;
+            Check(light != null && glassGlow != null && new[] { light, glassGlow }.All(g => !g.blocksRaycasts
+                && g.GetComponent<UnityEngine.UI.Image>().material.shader.name == "Deepwater/UI Light"),
+                "The lamp light and glass glow are not additive, non-blocking layers.");
+            Check(light != null && lamp != null && light.transform.parent == lamp.parent && light.transform.GetSiblingIndex() > lamp.GetSiblingIndex()
+                && glassGlow != null && glassGlow.transform.parent == lamp, "The lamp light is not in front of the lamp, or the glass glow does not ride on it.");
+            Check(idleData.FindProperty("motes").arraySize > 0, "The shop has no dust motes.");
+        }
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(FindObjectsInactive.Include);
         if (harbor != null)
             Check(harbor.Shop != null && !harbor.Shop.gameObject.activeSelf && harbor.Shop.transform.parent == null

@@ -1,0 +1,58 @@
+{
+  "status": "Design exploration; not integrated into Unity",
+  "date": "2026-12-02",
+  "tool": "Built-in imagegen; deterministic alpha cleanup and nearest-neighbor normalization",
+  "generation_prompt": "Create a NEW original 16:9 1920x1080 pixel-art fishing shop concept for Deepwater. Supplied image is MATERIAL/PIXEL STYLE ONLY: match its coarse square pixel clusters (~640x360 native enlarged3x), weathered dark wooden grain, stepped outlines, restrained worn highlights, limited dark browns, petrol teal, muddy olive, aged ivory, dull brass and amber. Not a top-down desk: this is a straight-on interior viewed from customer's eye level. NO machine or tackle apparatus; furniture shelves are fine. Strong intentional composition: LEFT58% a richly cluttered cozy mysterious harbor shop, RIGHT42% a quiet recessed dark wooden wall reserved for a separate purchase UI, no baked UI, text or inventory panels there. Left room has asymmetrical open cupboards and crooked shelves overloaded with varied SMALL maritime stock: hanging handmade lures and hooks, stacked tackle tins, rope bundles, old brass diving helmet, tightly capped dark glass jars with small unusual marine specimens, coral chunks, shells, battered reel parts, rolled sea charts, small wooden boxes. Dense readable silhouettes, believable curated mess, not repeated generic bottle rows. Leave a clear face silhouette amid clutter. NEW walrus merchant at x550 y600: broad expressive weathered charcoal-brown walrus, long slightly uneven aged ivory tusks, bristly whiskers, one notched ear, welcoming shrewd heavy-lidded eyes, rust knitted vest over rolled-sleeve faded teal work shirt, dark leather apron, small battered dark fisherman's cap with tiny brass hook. Distinctive grounded personality, not cute mascot, not human with tusks. Upper body leaning gently forward behind worn wooden counter, one broad flipper resting on counter and the other touching a small lure, quiet rest pose suitable for later idle animation. Counter extends across left section at y820; restrained few props at outer edges, clear central service area. One hanging ceiling oil lamp above and slightly left of keeper at x490 y180, dark brass shade, subtle warm amber light on face tusks and counter, no extra lamps, room dark yet legible with cool teal shadow fill. Right UI reserve x1130-1870 y100-1000: plain low-contrast aged dark horizontal wood, sparse edge clutter ONLY, no shelves/items behind future text. Gentle physical separation via timber upright, no thick arcade/machine frame. Room feels deep and overstocked on left but is visually calm on right. Crisp true chunky pixel art, no smooth gradients, no soft digital painting, no 3D photorealism vector anime or modern electronics. No text numbers logos labels prices UI buttons cards. One polished full-scene composition, not a board of alternatives. Preserve subtle reference pixel texture; keeper/room/counter/lamp will be separate layers later so clear separable silhouettes.",
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "native_width": 640,
+    "native_height": 360,
+    "scale": 3
+  },
+  "layers": [
+    {
+      "file": "room.png",
+      "role": "Opaque clean room, stock and foreground counter"
+    },
+    {
+      "file": "keeper.png",
+      "role": "Transparent walrus rest pose with held lure; independent from room"
+    },
+    {
+      "file": "lamp-unlit.png",
+      "role": "Transparent hanging fixture without flame, aligned approximately to source; separate Unity lighting and flame needed"
+    },
+    {
+      "file": "layered-preview.png",
+      "role": "Room + keeper + unlit lamp composite"
+    },
+    {
+      "file": "concept-original.png",
+      "role": "Initial composition including baked flame"
+    }
+  ],
+  "ui": {
+    "reserved_rect": [
+      1190,
+      90,
+      1850,
+      990
+    ],
+    "note": "Separate future UI overlay; no text or controls baked in. Suggested category tabs, selected-item art/details, scrollable stock and purchase/equip controls; no gameplay effects or prices finalized."
+  },
+  "animation_ideas": [
+    "Slow breathing with stable hands at counter",
+    "Irregular blinks and rare whisker twitch",
+    "Small nod on accepted purchase",
+    "Very slight lamp swing and separate flame/light flicker",
+    "Sparse dust and occasional hanging-lure movement"
+  ],
+  "limitations": [
+    "Not animated or tested in Unity",
+    "Baseline warm lighting remains baked in artwork; dynamic Unity light should supplement it",
+    "Lamp and keeper cutouts are generated approximations rather than pixel-identical source extractions",
+    "Room stock is decorative, not an approved purchase catalog"
+  ],
+  "preservation": "Existing walrus shop assets, code, prefab and scene were not changed"
+}

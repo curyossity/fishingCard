@@ -95,15 +95,15 @@ The board is part of the shop's pixel art. Top to bottom:
 
 The shop is the Harbor's first screen in the comparison scene (see [Architecture](../../Architecture.md) and the [validation](../../Validation/FishingShop/README.md)).
 
-**Production art.** `make_shop_ui.py` and `make_keeper_idle.py` export the production art to `Assets/UIThemes/TackleApparatus/Art/Shop/`:
-- the scene crops, with lit and dimmed lamps;
+**Production art.** `make_shop_ui.py` exports the board's production art to `Assets/UIThemes/TackleApparatus/Art/Shop/`:
 - the board and planks;
 - the paper for each tab and card position, resting and lifted, with the board shadow baked in;
 - the item art at 26 and 40 px, the coin and the pin;
-- `layout.json` with the native rectangles;
-- in `KeeperIdle/`, the 115 keeper frames with the pipe smoke baked in, and `keeper-idle.json` (fps, frame box, lamp flicker).
+- `layout.json` with the native rectangles.
 
-**Building the screen.** **Fishing Cards → UI → Tackle Apparatus → Install Tackle Shop** (`TackleShopSetup`) imports the art point-filtered. It then builds the shop canvas at 4× from `layout.json` and binds the shop to `JournalHarborFlow`. Text is native TMP in PressStart2P and VT323.
+**Shop scene (2 December 2026).** The scene behind the board is now the [new direction](NewDirection/README.md): `make_walrus_shop_idle.py` exports it to `Art/Shop/Scene/`. The yellow-sou'wester walrus, his room, counter and idle loop described above are retired from the game; `make_keeper_idle.py` still rebuilds their preview.
+
+**Building the screen.** **Fishing Cards → UI → Tackle Apparatus → Install Tackle Shop** (`TackleShopSetup`) imports the art point-filtered. It then builds the board at 4× from `layout.json` and the scene, smoothly scaled, from `Scene/scene.json` and binds the shop to `JournalHarborFlow`. Text is native TMP in PressStart2P and VT323.
 
 **Behaviour.** The shop shows the real catalogue, Gold, ownership and loadout, and purchases and equips go through the controller. Space, gamepad Start or the prompt on the counter opens Prepare the Reels.
 

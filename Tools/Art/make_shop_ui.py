@@ -372,15 +372,7 @@ def export_production():
     PRODUCTION.mkdir(parents=True, exist_ok=True)
     out = {}
     save = lambda img, name: img.save(PRODUCTION / f"{name}.png")
-    # Scene: the visible crop of the room and counter (lit and dimmed lamps); the keeper frames come from make_keeper_idle.py.
-    kl = json.loads((LAYERS / "layout.json").read_text())
-    shift = (kl["keeper_box"][0] + kl["keeper_box"][2]) // 2 - SCENE_W // 2
-    crop = (shift, 0, shift + SCENE_W + 6, H)
-    for tag in ("", "-dim"):
-        save(Image.open(LAYERS / f"room{tag}.png").convert("RGBA").crop(crop), f"shop-room{tag}")
-        save(Image.open(LAYERS / f"counter{tag}.png").convert("RGBA").crop(crop), f"shop-counter{tag}")
-    out["scene"] = [0, 0, crop[2] - crop[0], H]
-    out["sceneShift"] = shift
+    # The shop scene behind the board comes from make_walrus_shop_idle.py (Art/Shop/Scene).
     bx0, by0, bx1, by1 = BOARD
     save(material("board", (bx1 - bx0, by1 - by0), .3, cut=False), "board"); out["board"] = list(BOARD)
     for name, rect, light in (("plank-header", HEADER, .35), ("plank-action", BUTTON, .65), ("plank-action-dim", BUTTON, .15)):
