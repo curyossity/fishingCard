@@ -6,8 +6,9 @@ generated with ChatGPT's built-in image generation; prompts in ChatGPTPrompt.txt
                          around it and every other pixel of the approved image stay unchanged. Scaled from 1672 x 941 to 1920 x 1080 like before.
 - candle-flame-0..7.png  the 8 frames of chatgpt-candle-flame-sheet.png (4 x 2 cells of 384 x 512), with the sheet's faint
                          painted halo removed (the game draws its own flickering glow), scaled so frame 0 matches the painted
-                         flame's height on the background, and placed on one shared canvas with every flame's base at the same
-                         bottom-centre point, so the frames swap without jitter.
+                         flame's height on the background, graded to the painted flame's saturation and brightness, and
+                         placed on one shared canvas with every flame's base at the same bottom-centre point, so the frames
+                         swap without jitter.
 - candle-glow.png        a soft, edgeless warm light the game flickers with the flame (filtered smoothly, not pixel art).
 - candle-layout.json     where the flame's base sits on the 1920 x 1080 stage and the frame canvas size, for the Unity setup.
 
@@ -56,11 +57,15 @@ def background():
     soft = Image.fromarray(mask).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
     patched = Image.composite(flameless, original, soft)
     patched.resize(STAGE, Image.LANCZOS).save(OUT / "market-back-room.png")
-    return flame, original.size
+    fx0, fy0, fx1, fy1 = flame
+    box = (slice(fy0, fy1), slice(fx0, fx1))
+    painted = a[box][(np.abs(a[box] - b[box]).sum(2) > 60) & (a[box][..., 0] > 120)]
+    return flame, original.size, painted
 
 
-def frames(target_height):
-    """The 8 flames, halo removed, scaled to target_height (frame 0), on one canvas with a shared bottom-centre base."""
+def frames(target_height, painted):
+    """The 8 flames, halo removed, scaled to target_height (frame 0), on one canvas with a shared bottom-centre base, and
+    colour-graded to the painted flame's saturation and brightness. Edges stay fully opaque, like the rest of the pixel art."""
     sheet = np.array(Image.open(SRC / "chatgpt-candle-flame-sheet.png").convert("RGBA"))
     cells = []
     for i in range(FRAMES):
@@ -79,11 +84,23 @@ def frames(target_height):
     right = max(np.nonzero(c[0][..., 3])[1].max() - c[1] for c in cells)
     top = max(c[2] - c[3] for c in cells)
     w = int(np.ceil((max(left, right) * 2 + 2) * scale)) + 2; h = int(np.ceil((top + 2) * scale)) + 2
-    for i, (cell, bx, by, _) in enumerate(cells):
+    shrunk = []
+    for cell, bx, by, _ in cells:
         src = Image.fromarray(cell, "RGBA").crop((int(bx - max(left, right) - 1), int(by - top - 1), int(bx + max(left, right) + 1), int(by + 1)))
-        small = src.resize((w, h), Image.LANCZOS)
-        a = np.array(small); a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)          # crisp edges, no grey fringe
+        a = np.array(src.resize((w, h), Image.LANCZOS)); a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)   # crisp edges
+        shrunk.append(a)
+    # Grade, not repaint: scale saturation and brightness by how the painted flame differs from the sheet (medians over
+    # the flame pixels), so every pixel keeps its place in the shading and the dark outline still defines the shape.
+    hsv = lambda rgb: np.array(Image.fromarray(rgb.reshape(1, -1, 3).astype(np.uint8)).convert("HSV")).reshape(-1, 3).astype(float)
+    target = hsv(painted)
+    source = np.concatenate([hsv(a[a[..., 3] > 0][:, :3]) for a in shrunk])
+    sat = np.median(target[:, 1]) / np.median(source[:, 1]); val = np.median(target[:, 2]) / np.median(source[:, 2])
+    for i, a in enumerate(shrunk):
+        graded = np.array(Image.fromarray(a[..., :3]).convert("HSV")).astype(float)
+        graded[..., 1] *= sat; graded[..., 2] *= val
+        a[..., :3] = np.array(Image.fromarray(graded.clip(0, 255).astype(np.uint8), "HSV").convert("RGB"))
         Image.fromarray(a, "RGBA").save(OUT / f"candle-flame-{i}.png")
+    print(f"grade: saturation x{sat:.2f}, brightness x{val:.2f}")
     return w, h
 
 
@@ -100,10 +117,10 @@ def glow(size=512):
 
 
 def main():
-    flame, source = background()
+    flame, source, painted = background()
     sx = STAGE[0] / source[0]; sy = STAGE[1] / source[1]
     height = (flame[3] - flame[1]) * sy
-    w, h = frames(height)
+    w, h = frames(height, painted)
     glow()
     base = ((flame[0] + flame[2]) / 2 * sx, flame[3] * sy)
     layout = {"flameBase": [round(base[0], 1), round(base[1], 1)], "frameSize": [w, h], "frames": FRAMES,
