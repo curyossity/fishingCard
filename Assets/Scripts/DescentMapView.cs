@@ -7,8 +7,9 @@ using UnityEngine.UI;
 /// <summary>
 /// The Navigate phase's map (mockup presentation until the final art is decided): the current biome's Branching Descent drawn
 /// top (start) to bottom (end) in a scrollable column, with path lines, one marker per node labelled with its guarantee, the
-/// visited path and current position, and the reachable nodes highlighted. Selecting a reachable node shows what it promises;
-/// Descend sends the choice to the controller with the map revision it was drawn from. It renders the controller's
+/// visited path and current position, and the reachable nodes highlighted. Selecting a reachable node (click, or moving the
+/// keyboard or gamepad focus onto it) marks it with a halo and a bright path from the current position and shows what it
+/// promises; Descend sends the choice to the controller with the map revision it was drawn from. It renders the controller's
 /// DescentMapRuntime and never decides guarantees, reachability or creatures.
 /// </summary>
 public sealed class DescentMapView : MonoBehaviour
@@ -29,6 +30,7 @@ public sealed class DescentMapView : MonoBehaviour
 
     private static readonly Color Dim = new Color(1, 1, 1, .28f), Passed = new Color(1, 1, 1, .45f);
     private static readonly Color PathGold = new Color32(238, 196, 102, 255), PathDim = new Color32(120, 150, 160, 90), PathWalked = new Color32(214, 170, 90, 200);
+    private static readonly Color PathOption = new Color32(238, 196, 102, 110);
 
     private readonly List<Button> nodeButtons = new List<Button>();
     private readonly List<(Image line, int from, int to)> edges = new List<(Image, int, int)>();
@@ -115,19 +117,45 @@ public sealed class DescentMapView : MonoBehaviour
             ring.enabled = open || current;
             ring.color = current ? Color.white : PathGold;
         }
+        ShowSelection(map);
+    }
+
+    /// <summary>The selected node's halo, and the path to it bright gold; paths to the other reachable nodes stay faint gold.</summary>
+    private void ShowSelection(DescentMapRuntime map)
+    {
+        var reachable = new HashSet<int>(); foreach (var node in map.Reachable()) reachable.Add(node.Index);
+        for (int i = 0; i < nodeButtons.Count; i++)
+        {
+            var halo = nodeButtons[i].transform.Find("Selection");
+            if (halo != null) halo.GetComponent<Image>().enabled = i == selected && reachable.Contains(i);
+        }
         foreach (var (line, from, to) in edges)
         {
             var a = map.Nodes[from]; var b = map.Nodes[to];
-            line.color = a.Visited && b.Visited ? PathWalked : from == map.CurrentIndex && reachable.Contains(to) ? PathGold : PathDim;
+            bool leaving = from == map.CurrentIndex && reachable.Contains(to);
+            line.color = a.Visited && b.Visited ? PathWalked : leaving ? (to == selected ? PathGold : PathOption) : PathDim;
         }
+    }
+
+    /// <summary>Keyboard or gamepad focus moving onto a reachable node selects it, like a click.</summary>
+    private void Update()
+    {
+        if (shownMap == null) return;
+        var focused = UnityEngine.EventSystems.EventSystem.current != null ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject : null;
+        if (focused == null) return;
+        for (int i = 0; i < nodeButtons.Count; i++)
+            if (nodeButtons[i] != null && nodeButtons[i].gameObject == focused && i != selected) { Select(i); return; }
     }
 
     /// <summary>Selects a reachable node to inspect; Descend confirms it.</summary>
     public void Select(int index)
     {
         if (shownMap == null || index < 0 || index >= nodeButtons.Count || !nodeButtons[index].interactable) return;
-        selected = index; ShowDetail(shownMap);
+        selected = index; ShowSelection(shownMap); ShowDetail(shownMap);
     }
+
+    /// <summary>The node index currently selected for Descend, or -1.</summary>
+    public int SelectedNode => selected;
 
     /// <summary>Sends the selected node to the controller with the revision this view drew.</summary>
     public void Descend()

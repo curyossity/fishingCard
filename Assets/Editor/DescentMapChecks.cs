@@ -164,6 +164,9 @@ public static class DescentMapChecks
         var node = (UnityEngine.UI.Button)view.FindProperty("nodeTemplate").objectReferenceValue;
         Check(!node.gameObject.activeSelf && node.transform.Find("Marker") && node.transform.Find("Ring") && node.transform.Find("Label") && node.GetComponent<CanvasGroup>(),
             "The node template is incomplete or visible.");
+        var hit = node.GetComponent<UnityEngine.UI.Image>(); var halo = node.transform.Find("Selection");
+        Check(hit != null && hit.raycastTarget && halo != null && !halo.GetComponent<UnityEngine.UI.Image>().enabled,
+            "The node template has no pointer hit area or no hidden selection halo.");
         var controller = UnityEngine.Object.FindAnyObjectByType<FishingRunController>(FindObjectsInactive.Include);
         if (controller != null)
         {
@@ -207,6 +210,22 @@ public static class DescentMapChecks
         yield return new WaitForSecondsRealtime(.4f); yield return new WaitForEndOfFrame(); Capture("Map");
 
         yield return Ready(owner);
+        // A pointer can reach every open node, and choosing another one moves the halo and the bright path onto it.
+        var es = UnityEngine.EventSystems.EventSystem.current;
+        var buttons = (List<UnityEngine.UI.Button>)typeof(DescentMapView).GetField("nodeButtons", Private).GetValue(mapView);
+        Check(map.Reachable().All(n =>
+        {
+            var b = buttons[n.Index];
+            var hits = new List<UnityEngine.EventSystems.RaycastResult>();
+            es.RaycastAll(new UnityEngine.EventSystems.PointerEventData(es) { position = RectTransformUtility.WorldToScreenPoint(null, b.transform.position) }, hits);
+            return hits.Count > 0 && hits[0].gameObject.GetComponentInParent<UnityEngine.UI.Button>() == b;
+        }), "A pointer click on an open node does not reach it.");
+        var other = map.Reachable().Last();
+        buttons[other.Index].onClick.Invoke();
+        Check(mapView.SelectedNode == other.Index && buttons[other.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled
+            && map.Reachable().Where(n => n != other).All(n => !buttons[n.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled),
+            "Choosing another open node does not move the selection halo onto it.");
+
         // Stale or unreachable choices change nothing.
         var rowOne = map.Nodes.First(n => n.Row == 1);
         Check(!owner.TryChooseDescentNode(map.Revision - 1, map.Reachable()[0].Index) && !owner.TryChooseDescentNode(map.Revision, rowOne.Index) && owner.AwaitingRouteChoice,

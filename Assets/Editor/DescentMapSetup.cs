@@ -203,12 +203,18 @@ public static class DescentMapSetup
         AssetDatabase.SaveAssets();
     }
 
-    /// <summary>The inactive node marker: a gold selection ring behind a coloured disc, with its guarantee label beneath.</summary>
+    /// <summary>
+    /// The inactive node marker: a cream halo shown on the selected node, a gold ring on reachable nodes, a coloured disc and
+    /// its guarantee label beneath. A transparent hit area covers the whole node, so a pointer click on the disc or the label
+    /// selects it (the drawn parts do not take pointer hits).
+    /// </summary>
     private static Button NodeTemplate(RectTransform content)
     {
         var rect = (RectTransform)new GameObject("Node template", typeof(RectTransform)).transform; rect.SetParent(content, false);
         rect.anchorMin = rect.anchorMax = new Vector2(0, 1); rect.pivot = new Vector2(.5f, .5f); rect.sizeDelta = new Vector2(150, 110);
         rect.gameObject.AddComponent<CanvasGroup>();
+        var hit = rect.gameObject.AddComponent<Image>(); hit.color = Color.clear; hit.raycastTarget = true;
+        var halo = Circle(rect, "Selection", new Rect(27, -12, 96, 96)); halo.color = Cream; halo.enabled = false;
         var ring = Circle(rect, "Ring", new Rect(37, -2, 76, 76)); ring.color = Brass;
         var marker = Circle(rect, "Marker", new Rect(45, 6, 60, 60));
         var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic = marker; button.transition = Selectable.Transition.ColorTint;
