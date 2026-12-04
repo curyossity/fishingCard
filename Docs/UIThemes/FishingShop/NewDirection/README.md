@@ -44,22 +44,49 @@ The shop's stock hangs on nails on the room's wooden wall, right of the shelves.
 **Sources:**
 - **`Source/Items/`:** the three hooks (Barbed, Living, Twinfang), painted, at 1254 × 1254 with real alpha. They were generated with ChatGPT's built-in image generation, and `manifest.json` records each prompt. For store disclosure, they count as pre-generated AI content.
 - **`Source/Items/PixelArt/`:** a pixel-art redraw of the same hooks (72 × 72 art pixels at 4×, with its own manifest and preview). It was tried on 4 December 2026 and set aside in favour of the painted hooks. It is kept as a record.
-- **Rods and reels have no hanging art yet.** In the game, their stand-ins are the old board icons (`../Layers/items/<id>-40.png`), enlarged with hard pixel edges, and `items.json` marks them `standIn`. They should be replaced by painted art in the hooks' style.
+- **`Source/Items/RodsAndReels/`:** the three rods and three reels, painted in the hooks' style.
+  - **Format:** 1254 × 1254, with `manifest.json` recording each prompt and eye. `tackle-preview.png` is ChatGPT's preview.
+  - **Provenance:** they were generated with ChatGPT's built-in image generation as redraws of the old board items, using a hook as the style reference. For store disclosure, they count as pre-generated AI content.
+- **`Source/Items/RodsAndReels/Set2/`:** three more rods (Bonecarve, Vermilion, Brassbound) and three more reels (Oakspool, Silverwake, Emberline), in the same style. Like the first set, they come with a manifest (prompts and eyes) and a preview.
+  - **Status:** in the shop since 4 December 2026, each at 300 Gold with the description "TBD". Their abilities are not designed yet, so they have no passive effects: buying and equipping one changes nothing in play.
 
 **Game parts:** [`Tools/Art/make_shop_hanging_items.py`](../../../../Tools/Art/make_shop_hanging_items.py) writes them to `Assets/UIThemes/TackleApparatus/Art/Shop/Hanging/`, at twice the stage's resolution. The game shows them smoothly scaled.
-- `item-<id>`: each item on a square canvas (185 reference px in the game), with the mockup's soft drop shadow baked in.
+- `item-<id>`: each item at 185 reference px per 1254 source px, with the mockup's soft drop shadow baked in. The renders' faint alpha haze is cleared.
+  - **Rods:** they are drawn diagonally, with their eye at the tip. Hung by that eye, each is turned until its weight (the alpha centroid) hangs straight under the nail, as a rod hung by its tip would. That keeps them inside their column, not reaching into the room's beam. `HANG_RODS` turns this off.
 - `outline-<id>`: a thin white ring around the item's silhouette (not its shadow), 1.5 reference px wide, which is 3 screen px at 4K. It is traced at four times the canvas and reduced, so its edges are smooth.
   - **Selected:** the game tints it a warm brass yellow (244, 198, 90), which stands off the dark walnut wall.
   - **Keyboard focus:** the focus outline uses the title's pale cream (244, 223, 181), so focus and selection read apart.
   - **Replaces:** this outline replaces the mockup's glow behind the item.
-- `items.json`: each item's eye (the point that rests on the nail), its size in texels, its reference px per texel, and whether it is a stand-in. The hooks' eyes come from the mockup.
-- `nail` / `nail-lit`: the brass nail. It is lit under the selected item.
-- `notch`: the gold marker above the selected item.
+- `items.json`: each item's eye (the point that rests on the nail), its size in texels and its reference px per texel. The hooks' eyes come from the mockup, and the rods' and reels' eyes come from their manifest.
+- `nail` / `nail-lit`: a round, domed brass nail head (11.6 reference px across). It is lit from the upper left like the stock, with a small glint, a dark rim and a soft contact shadow. Under the selected item it turns a warmer, brighter gold.
 - `tip-paper`: the inspection card's paper, cut from the Black Market contract and given a deckled 4 px edge. The game 9-slices it, so the card grows with its text.
 - `tip-point`: the card's pointer.
 - `buy-plank`: the purchase button, a strip of the wall's planks under the mockup's warm tint. The mockup's own crop of the concept fell on the walrus at the game's button size, so the strip comes from the wall instead.
 
+**Two rows:** rods and reels now have six items each, so the wall holds two rows of three nails. The nails sit at y 268 and 586 on the 1080p layout grid. A category with three items (hooks) uses the first row only.
+- **Inspection card:** for a first-row item, the card opens below the row. For a second-row item, it opens above, pointing down at it, so it never meets the Purchase rail. Either way it may cover the other row while it is open.
+- **Navigation:** keyboard and gamepad move over the grid. Up and down move between rows; down from the last row reaches the Purchase button.
+
 **Differences from the mockup:**
 - **Ability text:** the card shows the catalogue's ability text, not the mockup's flavour lines.
 - **Role line:** the role line names the phase each category shapes, as the GDD settles it: LAND for rods, NAVIGATE for reels, BUILD for hooks. The pixel font has no middle dot, so a dash separates the phase from its short description.
+
+**Motion:** `HangingItemSwing` lets each item swing on its nail. The item and its outlines sit on a swing transform pivoted on the nail, so the nail stays still.
+- **Brush:** a pointer passing over an item pushes its foot the way the pointer travels, harder for a faster pass. Leaving drags it a little after.
+- **Pendulum:** the item rocks as a damped pendulum and settles in a few seconds. A hook (150 px below its nail) swings 1.25 times per second, with damping 0.1, at most 11°. Longer items swing slower, by the square root of their reach, so a rod swings at about 0.9 per second.
+- **Independent motion:** each item's motion is its own. Switching category hangs the new items still; they never take over the swing of the item that hung on that nail before.
+- **Selection pop:** selecting an item pops it. It swells 10% in 0.06 s, then springs back with a small overshoot in 0.2 s. The pop scales from the nail, so the eye stays on it. The item does not move down on a press, and there is no arrow above it (the mockup's notch was dropped).
+- **Purchases:** a purchase swings the item hard and an equip moderately. Neighbouring nails swing opposite ways.
+- **Draught:** a faint idle sway (±0.35° over 5.2 s, out of step between nails) keeps the stock drifting, like the lamp.
+- **Gold:** on a purchase, the Gold count rolls down to the new balance over 0.6 s.
+- **Reduced motion:** all of it rests under reduced motion and when the shop is hidden.
+
+**Ownership marks and flourishes** (no text):
+- **Owned:** a red cloth bow is tied on the item's eye, just under the nail, and swings with the item.
+- **Equipped:** the bow turns gold. Equipping another item in the same category turns the old one's bow back to red.
+- **Buying:** a gold flash ring and a burst of flipping coins and glints fly up from the item and tumble away, and the bow ties on with a pop. The item also swings hard and the Gold count rolls down.
+- **Equipping:** two gold rings pulse out from the item, glints rise around it, and the gold bow pops on.
+- **Implementation:** `ShopStockEffects` draws the flourishes from a pool of 48 images on a layer above the stock. It runs on the unscaled clock with its own random source, so it never touches gameplay randomness. It restores everything when the shop is hidden.
+- **Reduced motion:** the bows simply appear.
+- **Art:** `ribbon-owned`, `ribbon-equipped`, `coin-burst`, `sparkle` and `ring` come from `make_shop_hanging_items.py`.
 

@@ -12,6 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a77c2e23cb2481bbaf8c4f9ae2bb3bf, type: 3}
   m_Name: clockwork_reel
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
+  primaryAbility:
+    name: 
+    description: 
+    effects: []
   uniqueId: equipment_clockwork_reel
   displayName: Clockwork Reel
   cardType: 2
@@ -37,6 +41,7 @@ MonoBehaviour:
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0
   maximumCaughtValue: 0
+  requiredCreatureUnlockId: 
   biomeIds: []
   minimumDepth: 0
   maximumDepth: -1
@@ -61,3 +66,6 @@ MonoBehaviour:
     reminderText: 
   hasExplicitBaitData: 0
   baitEffects: []
+  landingResistance: 0
+  landingCatchEffects: []
+  landingBaitEffects: []

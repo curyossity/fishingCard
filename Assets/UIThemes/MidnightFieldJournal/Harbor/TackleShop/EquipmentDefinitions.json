@@ -9,6 +9,12 @@
     { "id": "pearlwind_reel", "name": "Pearlwind Reel", "slot": "Reel", "price": 250, "description": "After a new creature Bait's effect resolves, draw 1 Technique, then choose 1 Technique to discard.", "effects": [{ "kind": "FilterAfterBaitAttachment", "amount": 1, "threshold": 1 }] },
     { "id": "barbed_hook", "name": "Barbed Hook", "slot": "Hook", "price": 100, "description": "Every 3rd new creature Catch gains +2 sale value until it leaves the chain. Count persists across biomes.", "effects": [{ "kind": "ValueEveryNthCatch", "amount": 2, "threshold": 3 }] },
     { "id": "living_hook", "name": "Living Hook", "slot": "Hook", "price": 250, "description": "While at least 2 creature Baits are attached, all creature Baits weigh 1 less. Minimum weight 0.", "effects": [{ "kind": "ReduceBaitWeightsWithMinimumCount", "amount": 1, "threshold": 2 }] },
-    { "id": "twinfang_hook", "name": "Twinfang Hook", "slot": "Hook", "price": 300, "description": "While at least 1 creature Bait is attached, every creature Catch gains +1 sale value.", "effects": [{ "kind": "CatchValueWithMinimumBaitCount", "amount": 1, "threshold": 1 }] }
+    { "id": "twinfang_hook", "name": "Twinfang Hook", "slot": "Hook", "price": 300, "description": "While at least 1 creature Bait is attached, every creature Catch gains +1 sale value.", "effects": [{ "kind": "CatchValueWithMinimumBaitCount", "amount": 1, "threshold": 1 }] },
+    { "id": "bonecarve_rod", "name": "Bonecarve Rod", "slot": "Rod", "price": 300, "description": "TBD", "effects": [] },
+    { "id": "vermilion_rod", "name": "Vermilion Rod", "slot": "Rod", "price": 300, "description": "TBD", "effects": [] },
+    { "id": "brassbound_rod", "name": "Brassbound Rod", "slot": "Rod", "price": 300, "description": "TBD", "effects": [] },
+    { "id": "oakspool_reel", "name": "Oakspool Reel", "slot": "Reel", "price": 300, "description": "TBD", "effects": [] },
+    { "id": "silverwake_reel", "name": "Silverwake Reel", "slot": "Reel", "price": 300, "description": "TBD", "effects": [] },
+    { "id": "emberline_reel", "name": "Emberline Reel", "slot": "Reel", "price": 300, "description": "TBD", "effects": [] }
   ]
 }

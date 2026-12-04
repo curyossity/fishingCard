@@ -1,0 +1,86 @@
+{
+  "generator": "Built-in imagegen",
+  "style": "Detailed original Deepwater hook artwork",
+  "export": "Native RGBA renders copied byte-for-byte",
+  "pivot": "Normalized x and y measured from the top left, centered on the transparent hanging eye",
+  "items": [
+    {
+      "file": "driftwood-rod.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.9141,
+        0.1002
+      ],
+      "styleReference": "barbed-hook.png",
+      "prompt": "Faithful art-style redraw of image ONE, the fishing-tackle sprite. Image TWO, the hook, is only the art-style reference. Draw only the item in image ONE. Match the original hook's fine painted pixel texture, rich small tonal steps, worn material detail and warm upper-left harbor lamp highlights. Fine pixel clusters on edges, hammered or carved small details and subtle layered shading; a high-detail stylized 2D game inventory illustration. Do not imitate the large uniform chunky pixels of image ONE: redraw texture and shading at native full detail. Heavy muted brown shadows and amber highlights, original colors still identifiable, distressed and handmade. Preserve the exact item design in image ONE: orientation, approximate scale and square placement, outer silhouette, all parts, the fully open hole in the hanging eye so it hangs on a nail, with no redesign. The hook from image TWO must not appear. One complete centered sprite with breathing room, on true RGBA alpha-zero transparency around and through the eye. No checkerboard, solid backdrop or matte, no drop shadow, glow, framing, text, hands, or unrelated objects. Keep diagonal lower-left to upper-right. Crooked honey wood with a knot, rope bands, dark cork handle, iron tip guide and the smaller original guides. Show worn grain and rope fibers with the same fine light as the copper bindings in the style image."
+    },
+    {
+      "file": "ironback-rod.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.902,
+        0.1049
+      ],
+      "styleReference": "barbed-hook.png",
+      "prompt": "Faithful art-style redraw of image ONE, the fishing-tackle sprite. Image TWO, the hook, is only the art-style reference. Draw only the item in image ONE. Match the original hook's fine painted pixel texture, rich small tonal steps, worn material detail and warm upper-left harbor lamp highlights. Fine pixel clusters on edges, hammered or carved small details and subtle layered shading; a high-detail stylized 2D game inventory illustration. Do not imitate the large uniform chunky pixels of image ONE: redraw texture and shading at native full detail. Heavy muted brown shadows and amber highlights, original colors still identifiable, distressed and handmade. Preserve the exact item design in image ONE: orientation, approximate scale and square placement, outer silhouette, all parts, the fully open hole in the hanging eye so it hangs on a nail, with no redesign. The hook from image TWO must not appear. One complete centered sprite with breathing room, on true RGBA alpha-zero transparency around and through the eye. No checkerboard, solid backdrop or matte, no drop shadow, glow, framing, text, hands, or unrelated objects. Keep the straight diagonal gunmetal-blue rod, sturdy angular riveted plates, dark wrapped leather grip, small copper detail, and big open angular guide at the upper-right tip. Give the shaft subtle cold forged-iron planes like the style image."
+    },
+    {
+      "file": "stormbent-rod.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.9394,
+        0.0974
+      ],
+      "styleReference": "twinfang-hook.png",
+      "prompt": "Faithful art-style redraw of image ONE, the fishing-tackle sprite. Image TWO, the hook, is only the art-style reference. Draw only the item in image ONE. Match the original hook's fine painted pixel texture, rich small tonal steps, worn material detail and warm upper-left harbor lamp highlights. Fine pixel clusters on edges, hammered or carved small details and subtle layered shading; a high-detail stylized 2D game inventory illustration. Do not imitate the large uniform chunky pixels of image ONE: redraw texture and shading at native full detail. Heavy muted brown shadows and amber highlights, original colors still identifiable, distressed and handmade. Preserve the exact item design in image ONE: orientation, approximate scale and square placement, outer silhouette, all parts, the fully open hole in the hanging eye so it hangs on a nail, with no redesign. The hook from image TWO must not appear. One complete centered sprite with breathing room, on true RGBA alpha-zero transparency around and through the eye. No checkerboard, solid backdrop or matte, no drop shadow, glow, framing, text, hands, or unrelated objects. Keep the sweeping bent upper tip, dark teal-stained ash laminate, aged brass ferrules and big open brass guide at the upper-right end, bottle-green crossed-lace grip, light butt cap. Render restrained seafoam wear and a fine brass patina."
+    },
+    {
+      "file": "tideglass-reel.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.4835,
+        0.1321
+      ],
+      "styleReference": "twinfang-hook.png",
+      "prompt": "Faithful art-style redraw of image ONE, the fishing-tackle sprite. Image TWO, the hook, is only the art-style reference. Draw only the item in image ONE. Match the original hook's fine painted pixel texture, rich small tonal steps, worn material detail and warm upper-left harbor lamp highlights. Fine pixel clusters on edges, hammered or carved small details and subtle layered shading; a high-detail stylized 2D game inventory illustration. Do not imitate the large uniform chunky pixels of image ONE: redraw texture and shading at native full detail. Heavy muted brown shadows and amber highlights, original colors still identifiable, distressed and handmade. Preserve the exact item design in image ONE: orientation, approximate scale and square placement, outer silhouette, all parts, the fully open hole in the hanging eye so it hangs on a nail, with no redesign. The hook from image TWO must not appear. One complete centered sprite with breathing room, on true RGBA alpha-zero transparency around and through the eye. No checkerboard, solid backdrop or matte, no drop shadow, glow, framing, text, hands, or unrelated objects. Keep the round aged brass cage, dark ocean green sea-glass face, three curved spokes, amber crank on the right, base foot, and open round hanger at the top. Make muted sea-glass reflections and warm worn brass detail, no glow."
+    },
+    {
+      "file": "clockwork-reel.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.4922,
+        0.1263
+      ],
+      "styleReference": "barbed-hook.png",
+      "prompt": "Faithful art-style redraw of image ONE, the fishing-tackle sprite. Image TWO, the hook, is only the art-style reference. Draw only the item in image ONE. Match the original hook's fine painted pixel texture, rich small tonal steps, worn material detail and warm upper-left harbor lamp highlights. Fine pixel clusters on edges, hammered or carved small details and subtle layered shading; a high-detail stylized 2D game inventory illustration. Do not imitate the large uniform chunky pixels of image ONE: redraw texture and shading at native full detail. Heavy muted brown shadows and amber highlights, original colors still identifiable, distressed and handmade. Preserve the exact item design in image ONE: orientation, approximate scale and square placement, outer silhouette, all parts, the fully open hole in the hanging eye so it hangs on a nail, with no redesign. The hook from image TWO must not appear. One complete centered sprite with breathing room, on true RGBA alpha-zero transparency around and through the eye. No checkerboard, solid backdrop or matte, no drop shadow, glow, framing, text, hands, or unrelated objects. Keep chunky square gunmetal housing, exposed burnt copper gear and copper spool side, dark wooden knob on its one crank, base foot, and open iron hanging ring. Give the metal a mottled forged finish, fine copper highlights and scuffed dark paint."
+    },
+    {
+      "file": "pearlwind-reel.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.4799,
+        0.1044
+      ],
+      "styleReference": "living-hook.png",
+      "prompt": "Faithful art-style redraw of image ONE, the fishing-tackle sprite. Image TWO, the hook, is only the art-style reference. Draw only the item in image ONE. Match the original hook's fine painted pixel texture, rich small tonal steps, worn material detail and warm upper-left harbor lamp highlights. Fine pixel clusters on edges, hammered or carved small details and subtle layered shading; a high-detail stylized 2D game inventory illustration. Do not imitate the large uniform chunky pixels of image ONE: redraw texture and shading at native full detail. Heavy muted brown shadows and amber highlights, original colors still identifiable, distressed and handmade. Preserve the exact item design in image ONE: orientation, approximate scale and square placement, outer silhouette, all parts, the fully open hole in the hanging eye so it hangs on a nail, with no redesign. The hook from image TWO must not appear. One complete centered sprite with breathing room, on true RGBA alpha-zero transparency around and through the eye. No checkerboard, solid backdrop or matte, no drop shadow, glow, framing, text, hands, or unrelated objects. Keep the open three-spoke shell spool, three actual see-through openings, aged bronze mounting frame and hub, pearl-knob crank, and open top hanging ring. Render fine mother-of-pearl grain and quiet iridescent pink and seafoam with the aged ivory palette of the style hook."
+    }
+  ]
+}

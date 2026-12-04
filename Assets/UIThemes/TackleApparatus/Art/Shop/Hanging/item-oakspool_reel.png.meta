@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 3b5353e9d952514418cd60bd636b5faa
+guid: 3568af3fa94310d4989409a73f74e948
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 199617471437283796
-    second: notch_0
+      213: -5491389916891572402
+    second: item-oakspool_reel_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: notch_0
+      name: item-oakspool_reel_0
       rect:
         serializedVersion: 2
-        x: 0
+        x: 6
         y: 0
-        width: 23
-        height: 19
+        width: 359
+        height: 357
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 4d12bfb580f25c200800000000000000
-      internalID: 199617471437283796
+      spriteID: e47148817f9aac3b0800000000000000
+      internalID: -5491389916891572402
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      notch_0: 199617471437283796
+      item-oakspool_reel_0: -5491389916891572402
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

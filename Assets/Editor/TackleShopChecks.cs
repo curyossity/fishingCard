@@ -22,7 +22,12 @@ public static class TackleShopChecks
         var catalog = AssetDatabase.LoadAssetAtPath<TackleShopCatalog>(JournalTackleShopSetup.CatalogPath); catalog.Validate();
         string saved = null;
         var shop = new TackleShopRuntime(catalog, 1000, 0, () => saved, json => saved = json);
-        Require(catalog.Items.Length == 9 && catalog.Items.Select(x => x.Price).SequenceEqual(new[] { 100, 250, 350, 150, 300, 250, 100, 250, 300 }), "Approved prices differ.");
+        Require(catalog.Items.Length == 15 && catalog.Items.Select(x => x.Price).SequenceEqual(new[] { 100, 250, 350, 150, 300, 250, 100, 250, 300, 300, 300, 300, 300, 300, 300 }),
+            "Approved prices differ.");
+        // The second set of rods and reels has no ability yet: no passives, and a description that says so.
+        var undesigned = new[] { "bonecarve_rod", "vermilion_rod", "brassbound_rod", "oakspool_reel", "silverwake_reel", "emberline_reel" };
+        Require(catalog.Items.All(x => undesigned.Contains(x.Id) == (x.PassiveEffects.Length == 0))
+            && undesigned.All(id => catalog.Find(id).Description == "TBD"), "Only the undesigned items may lack passives.");
         string reason;
         Require(shop.EquippedItems.Length == 0 && catalog.Items.All(x => !shop.Owns(x.Id)), "New players received equipment.");
         foreach (var item in catalog.Items)
@@ -71,8 +76,8 @@ public static class TackleShopChecks
                 "Same-category replacement disturbed the loadout: " + item.Id);
         }
         all = new TackleShopRuntime(catalog, 0, 0, () => allSaved, _ => { });
-        Require(catalog.Items.All(x => all.Owns(x.Id)) && all.EquippedItems.Length == 3 && all.Gold == 7950,
-            "Nine-item ownership/loadout failed to reload.");
+        Require(catalog.Items.All(x => all.Owns(x.Id)) && all.EquippedItems.Length == 3 && all.Gold == 10000 - catalog.Items.Sum(x => x.Price),
+            "Whole-catalogue ownership/loadout failed to reload.");
 
         EquipmentPassiveChecks.Validate(Output + "PassiveEngine/");
         var deck = new TechniqueDeckRuntime(); var techniques = Enumerable.Repeat(FindCard("cut_loose"), 12).ToArray();

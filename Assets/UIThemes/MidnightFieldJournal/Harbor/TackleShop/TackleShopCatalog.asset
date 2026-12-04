@@ -121,3 +121,51 @@ MonoBehaviour:
     - kind: 8
       amount: 1
       threshold: 1
+  - id: bonecarve_rod
+    displayName: Bonecarve Rod
+    category: Rod
+    description: TBD
+    price: 300
+    slot: 0
+    sourceCard: {fileID: 11400000, guid: 5bf419a48b409e34caa92bcd49ffd476, type: 2}
+    passiveEffects: []
+  - id: vermilion_rod
+    displayName: Vermilion Rod
+    category: Rod
+    description: TBD
+    price: 300
+    slot: 0
+    sourceCard: {fileID: 11400000, guid: 2f0669121ca1a724a815c2e6a7b13f96, type: 2}
+    passiveEffects: []
+  - id: brassbound_rod
+    displayName: Brassbound Rod
+    category: Rod
+    description: TBD
+    price: 300
+    slot: 0
+    sourceCard: {fileID: 11400000, guid: 361f4c226ecbedc44bc2e8726f896385, type: 2}
+    passiveEffects: []
+  - id: oakspool_reel
+    displayName: Oakspool Reel
+    category: Reel
+    description: TBD
+    price: 300
+    slot: 1
+    sourceCard: {fileID: 11400000, guid: a8449d30266e58a49bd2e1f51b549e3f, type: 2}
+    passiveEffects: []
+  - id: silverwake_reel
+    displayName: Silverwake Reel
+    category: Reel
+    description: TBD
+    price: 300
+    slot: 1
+    sourceCard: {fileID: 11400000, guid: d5d8a180b7c54ed44b10d942ffaa2d66, type: 2}
+    passiveEffects: []
+  - id: emberline_reel
+    displayName: Emberline Reel
+    category: Reel
+    description: TBD
+    price: 300
+    slot: 1
+    sourceCard: {fileID: 11400000, guid: 9c5d3eaa33b32004aa06f39e4baf7512, type: 2}
+    passiveEffects: []

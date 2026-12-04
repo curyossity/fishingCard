@@ -46,4 +46,4 @@ Keep authored effects reusable and runtime state separate from shared assets. Vi
 - Achievement objectives/rewards if adopted; do not treat examples as an unlock table.
 - Persistence and migration of existing saves once the new rules are approved.
 
-The code, nine-item data, current shop artwork and player saves remain unchanged. Existing implementation details and verification are historical references in [Architecture Implementation Reference](Architecture%20Implementation%20Reference.md) and [equipment validation](Validation/EquipmentPassives/README.md).
+The code, the original nine items' data and player saves remain unchanged. On 4 December 2026 six art-led items were added to the shop with no effects and the description "TBD", each at a placeholder 300 Gold: Bonecarve, Vermilion and Brassbound Rods, and Oakspool, Silverwake and Emberline Reels. Their effects are to be designed within these roles. Existing implementation details and verification are historical references in [Architecture Implementation Reference](Architecture%20Implementation%20Reference.md) and [equipment validation](Validation/EquipmentPassives/README.md).

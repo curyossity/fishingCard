@@ -5,21 +5,39 @@
 ## Hanging stock (4 December 2026)
 
 The pinned paper board was replaced by stock hanging on nails on the wall ([design](../../UIThemes/FishingShop/NewDirection/README.md#hanging-stock)). Both checks were rewritten for it:
-- **`ValidateAssets`:** passed 132 assertions. It was re-run after the selection glow became a thin outline.
-  - The view's fields, the three tabs and the three nails are bound.
+- **`ValidateAssets`:** passed 176 assertions. It was re-run after the ownership bows and the purchase and equip flourishes were added.
+  - It passed 170 assertions after the shop grew to six rods and six reels on two rows of nails.
+  - Earlier on the same day it passed 137 assertions. It was re-run after the selection glow became a thin outline and the items began swinging on their nails.
+  - The view's fields, the three tabs and the six nails (two rows of three) are bound.
   - Each nail marks keyboard focus with its own outline, not the shared corners.
   - Each catalogue item has hanging art, a matching outline ring, its size and an eye inside its sprite.
+  - Each item swings on a transform pivoted on its nail, with the nail drawn over it. A press does not move it down, and the old selection arrow is gone.
   - The inspection card is hidden, 9-sliced and never blocks the pointer.
   - The scene and hanging art are imported bilinear, and the coin point-filtered.
-- **`Begin` (live):** passed 37 assertions.
+- **`Begin` (live):** passed 64 assertions.
   - Each category opens with nothing selected and the button idle.
   - Each item hangs by its eye on its nail, its corner on whole reference pixels.
-  - Selecting an item lights only its nail, outline and notch, and buys nothing.
+  - Selecting an item pops it (then settles to rest), outlines it, lights only its nail, and buys nothing.
   - Hovering an item opens its card with its name, phase, ability and price, pointing at it. Leaving closes the card, and a click alone draws no frame.
+  - A brushed item starts swinging.
+  - Switching category starts the new items still.
+  - Down from the first row reaches the second.
+  - A second-row item's card opens above it, pointing down, clear of the Purchase rail. The capture is `SecondRow.png`.
   - Keyboard navigation frames the item and opens its card.
+  - After a purchase, the Gold count rolls down and settles exactly on the balance.
+  - An unowned item wears no bow.
+  - Buying ties the red bow on and plays the purchase flourish. The flourish finishes with the bow at rest.
+  - Equipping turns the bow gold and plays the equip flourish.
+  - The captures are `Bought.png` and `Equipped.png`.
+  - Hiding the shop leaves every item hanging straight.
   - Purchase, equip, the disabled NEED MORE GOLD, the Black Market hand-off and setting sail behave as before.
 
 The captures now show the hanging stock: FirstScreen, Reels, Purchase and BlackMarket, plus a new Inspected.png (a hovered reel's card). The 29 November captures of the board described below remain in the git history (up to commit 5d32e06).
+
+**Catalogue checks (scratch output, 4 December 2026, after the six TBD items were added):**
+- **`TackleShopChecks.ValidateRules`:** the catalogue assertions pass. They cover the 15 prices, that only the six TBD items lack passives, and whole-catalogue ownership with its Gold. The run still stops later at the known "Pearlwind drew before the Bait's own effect finished".
+- **`EquipmentControllerChecks.Validate`:** passed.
+- **`EquipmentPassiveChecks.Validate`:** fails with the same known Pearlwind failure.
 
 ## Checks (29 November 2026, pinned board)
 

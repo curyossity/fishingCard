@@ -13,6 +13,8 @@ public sealed class TackleButtonFeedback : MonoBehaviour, IPointerEnterHandler, 
 {
     [SerializeField] private RectTransform visual;
     [SerializeField] private GameObject focusCorners;
+    [Tooltip("Whether a press moves the face down; off for controls that answer a press their own way.")]
+    [SerializeField] private bool pressMoves = true;
     private UnityEngine.UI.Button button;
     private Vector2 origin;
     private bool hovered, selected;
@@ -47,7 +49,7 @@ public sealed class TackleButtonFeedback : MonoBehaviour, IPointerEnterHandler, 
     /// <summary>Gives accepted pointer, keyboard and submit commands the same bounded visual press without moving their hit area.</summary>
     public void SetActionPress(float strength) { actionPress = Mathf.Clamp01(strength); RenderFace(); }
     /// <summary>Combines held pointer feedback and accepted-command recoil under one transform owner.</summary>
-    private void RenderFace() { if (visual != null) visual.anchoredPosition = origin + Vector2.down * (4 * Mathf.Max(pressed ? 1 : 0, actionPress)); }
+    private void RenderFace() { if (visual != null) visual.anchoredPosition = origin + (pressMoves ? Vector2.down * (4 * Mathf.Max(pressed ? 1 : 0, actionPress)) : Vector2.zero); }
     /// <summary>Frames the control only when keyboard/gamepad navigation moved the selection here.</summary>
     public void OnSelect(BaseEventData data) { selected = !(data is PointerEventData) && NavigationInputHeld(); RefreshFocus(); }
     /// <summary>Releases keyboard/gamepad focus without clearing hover.</summary>

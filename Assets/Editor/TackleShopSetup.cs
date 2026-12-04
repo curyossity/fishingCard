@@ -37,12 +37,19 @@ public static class TackleShopSetup
 
     // The stock on the wall, in reference pixels (top-left origin), measured from the mockup at 1920 x 1080.
     private static readonly float[] Columns = { 1336, 1536, 1736 };
-    private const float ColumnWidth = 195, TabTop = 155, TabHeight = 47, UnderlineTop = 195, NailY = 289, PegTop = 225, PegHeight = 230;
+    /// <summary>The two rows of nails (six items per category); a category with three items uses the first row only.</summary>
+    private static readonly float[] Rows = { 268, 586 };
+    private const float ColumnWidth = 195, TabTop = 155, TabHeight = 47, UnderlineTop = 195, NailBelowPegTop = 40, PegHeight = 318;
+    /// <summary>Where the inspection card goes: its top under the first row's items, or its bottom above the second row's.</summary>
+    private const float TipTopBelowFirstRow = 536, TipBottomAboveSecondRow = 548;
     private static readonly Rect Title = new Rect(1240, 109, 420, 30), GoldBox = new Rect(1582, 104, 220, 40);
-    private static readonly Rect Tip = new Rect(1230, 557, 615, 0), Caption = new Rect(1242, 903, 320, 24), Selection = new Rect(1242, 932, 320, 22);
+    private static readonly Rect Tip = new Rect(1230, TipTopBelowFirstRow, 615, 0), Caption = new Rect(1242, 903, 320, 24), Selection = new Rect(1242, 932, 320, 22);
     private static readonly Rect ActionBox = new Rect(1571, 906, 267, 55), SetOutBox = new Rect(62, 985, 173, 47);
-    private static readonly Vector2 NotchSize = new Vector2(11.5f, 9.6f);
-    private const float NotchTop = 17, NailSize = 15.3f;
+    private const float NailSize = 15.3f;
+    /// <summary>The ownership bow: its sprite's square, where its knot sits in it, and how far below the nail the knot is tied.</summary>
+    private const float RibbonSize = 46, RibbonKnotY = .32f, RibbonBelowNail = 20;
+    /// <summary>Images in the purchase/equip flourish pool.</summary>
+    private const int EffectPool = 48;
     private static readonly Color Cream = new Color32(244, 223, 181, 255), TitleShadow = new Color32(39, 24, 14, 255), GoldText = new Color32(237, 193, 122, 255);
     private static readonly Color TabRest = new Color32(212, 186, 151, 255), TabOpen = new Color32(246, 206, 135, 255);
     private static readonly Color Ink = new Color32(64, 43, 30, 255), RoleInk = new Color32(112, 75, 51, 255), PriceInk = new Color32(103, 67, 33, 255);
@@ -55,9 +62,9 @@ public static class TackleShopSetup
 
 #pragma warning disable 0649
     [Serializable] private sealed class HangingData { public HangingItem[] items; }
-    /// <summary>One item of items.json: its id, the eye that rests on the nail (fractions of the sprite), its size in texels,
-    /// the reference pixels per texel it is shown at, and whether it is a stand-in.</summary>
-    [Serializable] private sealed class HangingItem { public string id; public float[] eye; public int size; public float pixel; public bool standIn; }
+    /// <summary>One item of items.json: its id, the eye that rests on the nail (fractions of the sprite), its size in texels
+    /// and the reference pixels per texel it is shown at.</summary>
+    [Serializable] private sealed class HangingItem { public string id; public float[] eye; public int[] size; public float pixel; }
     [Serializable] private sealed class SceneData
     {
         public int fps, frames;
@@ -164,10 +171,12 @@ public static class TackleShopSetup
             BuildGold(shop, view);
             var tabs = view.FindProperty("tabs"); tabs.arraySize = Columns.Length;
             for (int i = 0; i < Columns.Length; i++) BuildTab(shop, i, tabs.GetArrayElementAtIndex(i));
-            var pegs = view.FindProperty("pegs"); pegs.arraySize = Columns.Length;
-            for (int i = 0; i < Columns.Length; i++) BuildPeg(shop, i, pegs.GetArrayElementAtIndex(i));
+            var pegs = view.FindProperty("pegs"); pegs.arraySize = Columns.Length * Rows.Length;
+            for (int i = 0; i < pegs.arraySize; i++) BuildPeg(shop, i, pegs.GetArrayElementAtIndex(i));
             BuildPurchase(shop, view);
             BuildTip(shop, view);
+            BuildEffects(shop, view);
+            Bind(view, "ribbonOwned", Art("ribbon-owned")); Bind(view, "ribbonEquipped", Art("ribbon-equipped"));
             Bind(view, "nailRest", Art("nail")); Bind(view, "nailLit", Art("nail-lit"));
             BindItemArt(view, hanging);
             view.ApplyModifiedPropertiesWithoutUndo();
@@ -213,28 +222,40 @@ public static class TackleShopSetup
     }
 
     /// <summary>
-    /// One nail and its hanging item: the hit area covers the column under the nail; the item, its outlines and the nail ride
-    /// on the pressable face (a press tugs the item down), while the selection notch above stays put. The view hangs each
-    /// item by its eye on the nail and sizes it from its art.
+    /// One nail and its hanging item: the hit area covers the column under the nail. The item and its outlines sit on a
+    /// swing pivoted on the nail (HangingItemSwing rocks it and pops it on selection), so the nail stays put while they move;
+    /// a press does not move the face. The view hangs each item by its eye on the nail and sizes it from its art.
     /// </summary>
     private static void BuildPeg(RectTransform shop, int index, SerializedProperty data)
     {
-        var bounds = new Rect(Columns[index] - ColumnWidth / 2, PegTop, ColumnWidth, PegHeight);
+        float nailRow = Rows[index / Columns.Length];
+        var bounds = new Rect(Columns[index % Columns.Length] - ColumnWidth / 2, nailRow - NailBelowPegTop, ColumnWidth, PegHeight);
         var button = Button(shop, "Peg " + (index + 1), bounds, null, out var face, out var feedback);
-        float cx = ColumnWidth / 2, nailY = NailY - PegTop;
-        var art = Image(face, "Item", (Sprite)null, new Rect(0, 0, 180, 180));
-        var outline = Image(face, "Selected outline", (Sprite)null, new Rect(0, 0, 180, 180)); outline.color = OutlineSelected; outline.enabled = false;
+        float cx = ColumnWidth / 2, nailY = NailBelowPegTop;
+        // The swing covers the face with its pivot on the nail, so the item keeps the face's top-left coordinates.
+        var swingRect = Rect(face, "Swing", new Rect(0, 0, ColumnWidth, PegHeight));
+        swingRect.pivot = new Vector2(cx / ColumnWidth, 1 - nailY / PegHeight); swingRect.anchoredPosition = new Vector2(cx, -nailY);
+        var art = Image(swingRect, "Item", (Sprite)null, new Rect(0, 0, 180, 180));
+        var outline = Image(swingRect, "Selected outline", (Sprite)null, new Rect(0, 0, 180, 180)); outline.color = OutlineSelected; outline.enabled = false;
         // The keyboard/gamepad focus outline replaces the shared focus corners: TackleButtonFeedback shows it for navigation only.
         var corners = button.transform.Find("Focus").gameObject; UnityEngine.Object.DestroyImmediate(corners);
-        var focusOutline = Image(face, "Focus outline", (Sprite)null, new Rect(0, 0, 180, 180)); focusOutline.color = OutlineFocus;
+        var focusOutline = Image(swingRect, "Focus outline", (Sprite)null, new Rect(0, 0, 180, 180)); focusOutline.color = OutlineFocus;
         focusOutline.gameObject.SetActive(false);
+        // The ownership bow is tied on the item's eye, just under the nail, and swings with it.
+        var ribbon = Image(swingRect, "Ribbon", "ribbon-owned", new Rect(0, 0, RibbonSize, RibbonSize));
+        ribbon.rectTransform.pivot = new Vector2(.5f, 1 - RibbonKnotY);
+        ribbon.rectTransform.anchoredPosition = new Vector2(cx, -(nailY + RibbonBelowNail)); ribbon.enabled = false;
         var nail = Image(face, "Nail", "nail", new Rect(cx - NailSize / 2, nailY - NailSize / 2, NailSize, NailSize));
         nail.rectTransform.pivot = new Vector2(.5f, .5f); nail.rectTransform.anchoredPosition = new Vector2(cx, -nailY);
-        var notch = Image(button.transform, "Selection notch", "notch", new Rect(cx - NotchSize.x / 2, NotchTop, NotchSize.x, NotchSize.y)); notch.enabled = false;
         var feedbackData = new SerializedObject(feedback); feedbackData.FindProperty("focusCorners").objectReferenceValue = focusOutline.gameObject;
+        feedbackData.FindProperty("pressMoves").boolValue = false;
         feedbackData.ApplyModifiedPropertiesWithoutUndo();
-        Bind(data, "button", button); Bind(data, "feedback", feedback); Bind(data, "art", art); Bind(data, "nail", nail);
-        Bind(data, "outline", outline); Bind(data, "focusOutline", focusOutline); Bind(data, "notch", notch);
+        var swing = button.gameObject.AddComponent<HangingItemSwing>(); var swingData = new SerializedObject(swing);
+        swingData.FindProperty("swing").objectReferenceValue = swingRect;
+        swingData.FindProperty("idlePhase").floatValue = new[] { 0f, .37f, .71f, .55f, .12f, .86f }[index % 6];
+        swingData.ApplyModifiedPropertiesWithoutUndo();
+        Bind(data, "button", button); Bind(data, "feedback", feedback); Bind(data, "swing", swing); Bind(data, "art", art); Bind(data, "nail", nail);
+        Bind(data, "outline", outline); Bind(data, "focusOutline", focusOutline); Bind(data, "ribbon", ribbon);
     }
 
     /// <summary>The purchase rail: the selected item's caption and name, and the wooden Purchase / Equip button with its price.</summary>
@@ -295,6 +316,9 @@ public static class TackleShopSetup
         var amount = Text(price, "Amount", "", default, 26, false, PriceInk); amount.textWrappingMode = TextWrappingModes.NoWrap;
         tip.gameObject.SetActive(false);
         Bind(view, "tip", tip.rectTransform); Bind(view, "tipPoint", point.rectTransform);
+        view.FindProperty("tipTopBelowFirstRow").floatValue = TipTopBelowFirstRow;
+        view.FindProperty("tipBottomAboveSecondRow").floatValue = TipBottomAboveSecondRow;
+        view.FindProperty("pegsPerRow").intValue = Columns.Length;
         Bind(view, "tipName", name); Bind(view, "tipRole", role); Bind(view, "tipDescription", description);
         Bind(view, "tipCoin", coin); Bind(view, "tipPrice", amount);
     }
@@ -381,6 +405,26 @@ public static class TackleShopSetup
         for (int i = 0; i < count; i++) set(array.GetArrayElementAtIndex(i), i);
     }
 
+    /// <summary>The flourish layer over the stock: a pool of hidden, non-blocking images that ShopStockEffects animates.</summary>
+    private static void BuildEffects(RectTransform shop, SerializedObject view)
+    {
+        var layer = Rect(shop, "Effects", new Rect(0, 0, 1920, 1080));
+        layer.pivot = new Vector2(.5f, .5f); layer.anchoredPosition = new Vector2(960, -540);
+        var effects = layer.gameObject.AddComponent<ShopStockEffects>(); var data = new SerializedObject(effects);
+        Fill(data.FindProperty("pool"), EffectPool, (p, i) =>
+        {
+            var image = Image(layer, "Particle " + i, (Sprite)null, new Rect(0, 0, 16, 16)); image.enabled = false;
+            image.rectTransform.anchorMin = image.rectTransform.anchorMax = image.rectTransform.pivot = new Vector2(.5f, .5f);
+            image.rectTransform.anchoredPosition = Vector2.zero;
+            p.objectReferenceValue = image;
+        });
+        data.FindProperty("coin").objectReferenceValue = Art("coin-burst");
+        data.FindProperty("sparkle").objectReferenceValue = Art("sparkle");
+        data.FindProperty("ring").objectReferenceValue = Art("ring");
+        data.ApplyModifiedPropertiesWithoutUndo();
+        Bind(view, "effects", effects);
+    }
+
     /// <summary>Matches each catalogue item to its hanging sprite, outline, size and eye by the item's stable id.</summary>
     private static void BindItemArt(SerializedObject view, HangingData hanging)
     {
@@ -394,7 +438,7 @@ public static class TackleShopSetup
             entry.FindPropertyRelative("id").stringValue = items[i].Id;
             entry.FindPropertyRelative("sprite").objectReferenceValue = Art("item-" + items[i].Id);
             entry.FindPropertyRelative("outline").objectReferenceValue = Art("outline-" + items[i].Id);
-            entry.FindPropertyRelative("size").vector2Value = Vector2.one * data.size * data.pixel;
+            entry.FindPropertyRelative("size").vector2Value = new Vector2(data.size[0], data.size[1]) * data.pixel;
             entry.FindPropertyRelative("eye").vector2Value = new Vector2(data.eye[0], data.eye[1]);
         }
     }

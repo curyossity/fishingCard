@@ -1,0 +1,86 @@
+{
+  "generator": "Built-in imagegen",
+  "style": "Detailed original Deepwater hook artwork",
+  "export": "Native RGBA renders copied byte-for-byte",
+  "pivot": "Normalized x and y measured from the top left, centered on the transparent hanging eye",
+  "items": [
+    {
+      "file": "bonecarve-rod.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.9163,
+        0.099
+      ],
+      "styleReference": "driftwood-rod.png",
+      "prompt": "Create one fresh variant for the same Deepwater fishing shop asset family. The attached transparent sprite is a reference for framing, object type, lighting and detailed style; replace its design with the specific new design below. Match its native high-detail painted pixel texture, fine crisp small pixel clusters, warm upper-left lamp highlights, worn antique materials, selective shadow edges and dark muted nautical palette. Readable silhouette on dark wooden shop wall. Full-resolution square transparent PNG, one entire centered item, margins, actual alpha transparency around the object and through its hanging eye. No checkerboard, backdrop, panel, text, lettering, label, badge, watermark, props, hands, floating glow or cast shadow. No coarse 72px pixel grid, no plastic or photorealism. Use texture and shading as detailed as the reference. An antique fishing rod going from the large lower-left grip to the upper-right tip, legible continuous taper, one open metal line eye at the very upper-right tip and 2 small intermediate line guides, comparable overall framing to reference. No reel, string, hook or fish attached. Bonecarve Rod. Pale carved drift-bone sections joined by small browned copper ferrules, with restrained carved spiral grooves and an offset ridged ivory middle shaft, slimmer bone tip and dark petrol leather over a stubby thick ridged grip. Aged tooth ivory, tobacco-tan scars, warm edge light. The pale ridged shaft and blocky dark grip are the visual identity. No text or item name in the finished art."
+    },
+    {
+      "file": "vermilion-rod.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.9401,
+        0.0966
+      ],
+      "styleReference": "stormbent-rod.png",
+      "prompt": "Create one fresh variant for the same Deepwater fishing shop asset family. The attached transparent sprite is a reference for framing, object type, lighting and detailed style; replace its design with the specific new design below. Match its native high-detail painted pixel texture, fine crisp small pixel clusters, warm upper-left lamp highlights, worn antique materials, selective shadow edges and dark muted nautical palette. Readable silhouette on dark wooden shop wall. Full-resolution square transparent PNG, one entire centered item, margins, actual alpha transparency around the object and through its hanging eye. No checkerboard, backdrop, panel, text, lettering, label, badge, watermark, props, hands, floating glow or cast shadow. No coarse 72px pixel grid, no plastic or photorealism. Use texture and shading as detailed as the reference. An antique fishing rod going from the large lower-left grip to the upper-right tip, legible continuous taper, one open metal line eye at the very upper-right tip and 2 small intermediate line guides, comparable overall framing to reference. No reel, string, hook or fish attached. Vermilion Rod. A slender almost straight red-lacquered split-cane rod, subtle squared cane facets and short visible banded joints, deeper red ochre rather than bright red, with worn honey bamboo exposed at chipped edges. A long slim tan woven grip and small smoky-black iron line guides. A dark red sailcloth knot at the upper end of the grip with no loose tails. Clean light silhouette, understated black and old lacquer-red. No text or item name in the finished art."
+    },
+    {
+      "file": "brassbound-rod.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.9,
+        0.1056
+      ],
+      "styleReference": "ironback-rod.png",
+      "prompt": "Create one fresh variant for the same Deepwater fishing shop asset family. The attached transparent sprite is a reference for framing, object type, lighting and detailed style; replace its design with the specific new design below. Match its native high-detail painted pixel texture, fine crisp small pixel clusters, warm upper-left lamp highlights, worn antique materials, selective shadow edges and dark muted nautical palette. Readable silhouette on dark wooden shop wall. Full-resolution square transparent PNG, one entire centered item, margins, actual alpha transparency around the object and through its hanging eye. No checkerboard, backdrop, panel, text, lettering, label, badge, watermark, props, hands, floating glow or cast shadow. No coarse 72px pixel grid, no plastic or photorealism. Use texture and shading as detailed as the reference. An antique fishing rod going from the large lower-left grip to the upper-right tip, legible continuous taper, one open metal line eye at the very upper-right tip and 2 small intermediate line guides, comparable overall framing to reference. No reel, string, hook or fish attached. Brassbound Rod. Compact segmented rod, warmly burnished ribbed brass telescopic sleeves across the middle section and slender dark bronze tip, with a thick chamfered dark walnut grip and a short mechanical brass reel seat showing a small single exposed knurled collar. Brass has deep straw gold and green oxidation hints. Sturdy stepped tube silhouette with three pronounced cylindrical collars, distinctive from the steel paneled Ironback. No text or item name in the finished art."
+    },
+    {
+      "file": "oakspool-reel.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.498,
+        0.1511
+      ],
+      "styleReference": "clockwork-reel.png",
+      "prompt": "Create one fresh variant for the same Deepwater fishing shop asset family. The attached transparent sprite is a reference for framing, object type, lighting and detailed style; replace its design with the specific new design below. Match its native high-detail painted pixel texture, fine crisp small pixel clusters, warm upper-left lamp highlights, worn antique materials, selective shadow edges and dark muted nautical palette. Readable silhouette on dark wooden shop wall. Full-resolution square transparent PNG, one entire centered item, margins, actual alpha transparency around the object and through its hanging eye. No checkerboard, backdrop, panel, text, lettering, label, badge, watermark, props, hands, floating glow or cast shadow. No coarse 72px pixel grid, no plastic or photorealism. Use texture and shading as detailed as the reference. An antique fishing reel in slight three-quarter view, one visibly open circular hanging loop fixed to the top center, a base mounting foot and one side crank with knob. Keep the silhouette readable at approximately 185px display size. No rod or protruding fishing line. Oakspool Reel. A broad low hexagonal reel with smoked oak cheek plates, visible muted russet cord windings and a thick braided line visible within the side gap, small blackened iron rivets and dark iron crank with a worn wooden mushroom knob. Pale wood end-grain on chamfered corners. Hexagonal shape and bold warm wood planes with very little metal, no gear on the front. Lower and wider than the reference. No text or item name in the finished art."
+    },
+    {
+      "file": "silverwake-reel.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.4803,
+        0.1057
+      ],
+      "styleReference": "pearlwind-reel.png",
+      "prompt": "Create one fresh variant for the same Deepwater fishing shop asset family. The attached transparent sprite is a reference for framing, object type, lighting and detailed style; replace its design with the specific new design below. Match its native high-detail painted pixel texture, fine crisp small pixel clusters, warm upper-left lamp highlights, worn antique materials, selective shadow edges and dark muted nautical palette. Readable silhouette on dark wooden shop wall. Full-resolution square transparent PNG, one entire centered item, margins, actual alpha transparency around the object and through its hanging eye. No checkerboard, backdrop, panel, text, lettering, label, badge, watermark, props, hands, floating glow or cast shadow. No coarse 72px pixel grid, no plastic or photorealism. Use texture and shading as detailed as the reference. An antique fishing reel in slight three-quarter view, one visibly open circular hanging loop fixed to the top center, a base mounting foot and one side crank with knob. Keep the silhouette readable at approximately 185px display size. No rod or protruding fishing line. Silverwake Reel. A compact lightweight cold brushed pewter reel with a narrow asymmetric swept frame around a mostly cylindrical silver spool, an offset L-shaped brace and one smooth slim crank with a navy blue cloth-wrapped knob. Cool slate, brushed pewter and a few restrained icy glints with amber shop reflections. A sparse cutout frame and narrow profile distinguishes it from ornate ivory Pearlwind. No gear teeth. No text or item name in the finished art."
+    },
+    {
+      "file": "emberline-reel.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "eye": [
+        0.4858,
+        0.139
+      ],
+      "styleReference": "tideglass-reel.png",
+      "prompt": "Create one fresh variant for the same Deepwater fishing shop asset family. The attached transparent sprite is a reference for framing, object type, lighting and detailed style; replace its design with the specific new design below. Match its native high-detail painted pixel texture, fine crisp small pixel clusters, warm upper-left lamp highlights, worn antique materials, selective shadow edges and dark muted nautical palette. Readable silhouette on dark wooden shop wall. Full-resolution square transparent PNG, one entire centered item, margins, actual alpha transparency around the object and through its hanging eye. No checkerboard, backdrop, panel, text, lettering, label, badge, watermark, props, hands, floating glow or cast shadow. No coarse 72px pixel grid, no plastic or photorealism. Use texture and shading as detailed as the reference. An antique fishing reel in slight three-quarter view, one visibly open circular hanging loop fixed to the top center, a base mounting foot and one side crank with knob. Keep the silhouette readable at approximately 185px display size. No rod or protruding fishing line. Emberline Reel. Oval deep burgundy enamel side plate over an antique blackened brass barrel and narrow open slit that reveals ochre line on the inner spool. Small chipped enamel corners expose brass. Flat burgundy plate with no emblem, patinated dark iron top hardware, angled rectangular crank with a muted honey knob. A low rounded oval solid housing with black brass rims, distinctly red and maroon, independent of the green glass reel. No text or item name in the finished art."
+    }
+  ]
+}

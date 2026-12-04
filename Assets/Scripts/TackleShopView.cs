@@ -10,7 +10,10 @@ using UnityEngine.UI;
 /// The walrus's tackle shop, the first screen of the Harbor: the animated shop scene, with the stock hanging on nails on the
 /// shop's wooden wall (Rods / Reels / Hooks categories, Gold, the category's items, an inspection card and the Purchase /
 /// Equip button). Pointing at an item, or reaching it with keyboard/gamepad navigation, shows its inspection card;
-/// clicking (or submitting) selects it for the button. It renders the controller's TackleShopRuntime and forwards purchase
+/// clicking (or submitting) selects it for the button. An owned item wears a cloth bow tied on its eye (red; gold while
+/// equipped). The items swing on their nails (HangingItemSwing) when brushed, bought or equipped and pop when selected;
+/// buying and equipping play their flourishes (ShopStockEffects) and the Gold count rolls down to a purchase's new
+/// balance. All of that is presentation only. It renders the controller's TackleShopRuntime and forwards purchase
 /// and equip commands to the controller; it never decides prices, ownership or affordability. Space (or the on-screen
 /// prompt) hands off to the Harbor's next step (the Black Market, then setting sail).
 /// </summary>
@@ -32,7 +35,8 @@ public sealed class TackleShopView : MonoBehaviour
     {
         public Button button;
         public TackleButtonFeedback feedback;
-        public Image art, outline, focusOutline, nail, notch;
+        public HangingItemSwing swing;
+        public Image art, outline, focusOutline, nail, ribbon;
     }
 
     /// <summary>The hanging art for one catalogue item, matched by its stable id: the item, its thin outline ring, its size in
@@ -52,6 +56,10 @@ public sealed class TackleShopView : MonoBehaviour
     [SerializeField] private TMP_Text goldLabel;
     [Header("Inspection card")]
     [SerializeField] private RectTransform tip, tipPoint;
+    [Tooltip("Nails per row; the first row's items show their card below the row, later rows above theirs.")]
+    [SerializeField, Min(1)] private int pegsPerRow = 3;
+    [Tooltip("Stage y (reference px, from the top) of the card's top under the first row, and of its bottom above the second.")]
+    [SerializeField] private float tipTopBelowFirstRow = 536, tipBottomAboveSecondRow = 548;
     [SerializeField] private TMP_Text tipName, tipRole, tipDescription, tipPrice;
     [SerializeField] private Image tipCoin;
     [Header("Purchase")]
@@ -61,14 +69,25 @@ public sealed class TackleShopView : MonoBehaviour
     [SerializeField] private TMP_Text actionLabel, actionLabelShadow, actionPrice;
     [SerializeField] private GameObject actionPriceGroup;
     [SerializeField] private Color tabRest = new Color32(212, 186, 151, 255), tabOpen = new Color32(246, 206, 135, 255);
+    [Header("Ownership marks and flourishes")]
+    [SerializeField] private Sprite ribbonOwned, ribbonEquipped;
+    [SerializeField] private ShopStockEffects effects;
+    [Header("Motion")]
+    [Tooltip("Angular speed (degrees per second) given to an item when it is bought and equipped.")]
+    [SerializeField] private float purchaseSwing = 130, equipSwing = 70;
+    [Tooltip("Seconds the Gold count takes to roll down to a purchase's new balance.")]
+    [SerializeField, Min(0)] private float goldRollSeconds = .6f;
 
     private FishingRunController controller;
     private Func<bool> continueToNextStep;
     private InputAction setOutAction;
     private EquipmentSlot category;
     private int selected = -1, inspected = -1;
+    private int goldFrom, goldTo;
+    private float goldRollStart = -1;
     private string notice;
     private readonly List<TackleShopCatalog.Item> shown = new List<TackleShopCatalog.Item>();
+    private readonly List<string> hung = new List<string>();
 
     public bool IsOpen => gameObject.activeSelf;
     public EquipmentSlot Category => category;
@@ -93,8 +112,8 @@ public sealed class TackleShopView : MonoBehaviour
     /// <summary>Listens for Set Out only while the shop is visible.</summary>
     private void OnEnable() { setOutAction?.Enable(); }
 
-    /// <summary>Stops listening and drops any inspection when hidden or unloaded.</summary>
-    private void OnDisable() { setOutAction?.Disable(); inspected = -1; if (tip != null) tip.gameObject.SetActive(false); }
+    /// <summary>Stops listening and drops any inspection or Gold roll when hidden or unloaded.</summary>
+    private void OnDisable() { setOutAction?.Disable(); inspected = -1; goldRollStart = -1; if (tip != null) tip.gameObject.SetActive(false); }
 
     /// <summary>Shows the shop for the controller's progression; continueTo is the Harbor's next step (the Black Market),
     /// which returns true when it took over.</summary>
@@ -119,7 +138,7 @@ public sealed class TackleShopView : MonoBehaviour
     }
 
     /// <summary>Hides the shop (the expedition started); the next Harbor visit reopens it.</summary>
-    public void Close() { gameObject.SetActive(false); controller = null; continueToNextStep = null; }
+    public void Close() { gameObject.SetActive(false); controller = null; continueToNextStep = null; hung.Clear(); }
 
     /// <summary>Opens a category with nothing selected; focus rests on its first item without opening its card.</summary>
     public void ShowCategory(EquipmentSlot slot)
@@ -131,11 +150,13 @@ public sealed class TackleShopView : MonoBehaviour
         Focus(shown.Count > 0 ? pegs[0].button : tabs[(int)slot].button);
     }
 
-    /// <summary>Selects a hanging item for the Purchase / Equip button; nothing is bought or equipped.</summary>
+    /// <summary>Selects a hanging item for the Purchase / Equip button (the item pops on its nail); nothing is bought or
+    /// equipped.</summary>
     public void Select(int index)
     {
         if (index < 0 || index >= shown.Count || index == selected) return;
         selected = index; notice = null; Refresh();
+        pegs[index].swing?.Pop();
     }
 
     /// <summary>Buys the selected item, or equips it when owned, through the controller's validated commands.</summary>
@@ -143,9 +164,18 @@ public sealed class TackleShopView : MonoBehaviour
     {
         var shop = controller?.TackleShop; var item = SelectedItem;
         if (shop == null || item == null) return;
-        if (!shop.Owns(item.Id)) controller.TryPurchaseEquipment(item.Id, out notice);
-        else if (!shop.IsEquipped(item.Id)) controller.TryEquipEquipment(item.Id, out notice);
+        int before = controller.TotalGold;
+        bool bought = false, equippedNow = false;
+        if (!shop.Owns(item.Id)) bought = controller.TryPurchaseEquipment(item.Id, out notice);
+        else if (!shop.IsEquipped(item.Id)) equippedNow = controller.TryEquipEquipment(item.Id, out notice);
         Refresh();
+        if (bought || equippedNow)
+        {
+            var peg = pegs[selected]; var art = peg.art.rectTransform;
+            var centre = art.TransformPoint(art.rect.center);
+            if (bought) { Swing(selected, purchaseSwing); RollGold(before); effects?.Purchase(centre, peg.ribbon.rectTransform); }
+            else { Swing(selected, equipSwing); effects?.Equip(centre, peg.ribbon.rectTransform); }
+        }
         if (!action.interactable) Focus(pegs[selected].button);
     }
 
@@ -156,10 +186,17 @@ public sealed class TackleShopView : MonoBehaviour
         continueToNextStep?.Invoke();
     }
 
-    /// <summary>Opens the inspection card for the item under the pointer, or else the one reached by navigation.</summary>
+    /// <summary>Opens the inspection card for the item under the pointer, or else the one reached by navigation, and rolls
+    /// the Gold count.</summary>
     private void Update()
     {
         if (controller == null) return;
+        if (goldRollStart >= 0)
+        {
+            float t = goldRollSeconds > 0 ? (Time.unscaledTime - goldRollStart) / goldRollSeconds : 1;
+            if (t >= 1 || LandingScoreRush.ReducedMotionPreferred) { goldRollStart = -1; goldLabel.text = controller.TotalGold.ToString(); }
+            else goldLabel.text = Mathf.RoundToInt(Mathf.Lerp(goldFrom, goldTo, 1 - (1 - t) * (1 - t))).ToString();
+        }
         int pointed = -1, navigated = -1;
         for (int i = 0; i < pegs.Length && i < shown.Count; i++)
         {
@@ -178,7 +215,8 @@ public sealed class TackleShopView : MonoBehaviour
         if (shop == null) return;
         Collect();
         if (selected >= shown.Count) selected = -1;
-        goldLabel.text = controller.TotalGold.ToString();
+        if (goldRollStart < 0) goldLabel.text = controller.TotalGold.ToString();
+        else goldTo = controller.TotalGold;
         for (int i = 0; i < tabs.Length; i++)
         {
             bool open = i == (int)category;
@@ -205,7 +243,7 @@ public sealed class TackleShopView : MonoBehaviour
     }
 
     /// <summary>
-    /// One nail: the item hanging by its eye (hidden when the category has no item here), outlined, lit and marked when
+    /// One nail: the item hanging by its eye (hidden when the category has no item here), outlined and its nail lit when
     /// selected. The sprite's corner is kept on whole reference pixels, so the art is never resampled at a half-pixel offset.
     /// </summary>
     private void RefreshPeg(Peg peg, int index)
@@ -214,6 +252,13 @@ public sealed class TackleShopView : MonoBehaviour
         peg.button.gameObject.SetActive(has);
         if (!has) return;
         var art = Art(shown[index].Id);
+        while (hung.Count <= index) hung.Add(null);
+        if (hung[index] != shown[index].Id)
+        {
+            // A different item now hangs here (another category): it starts still, with its own pendulum pace.
+            hung[index] = shown[index].Id;
+            peg.swing?.Rehang(art != null ? (1 - art.eye.y) * art.size.y : 0);
+        }
         peg.art.sprite = art?.sprite; peg.art.enabled = art?.sprite != null;
         peg.outline.sprite = peg.focusOutline.sprite = art?.outline;
         if (art != null)
@@ -226,11 +271,15 @@ public sealed class TackleShopView : MonoBehaviour
             }
         }
         peg.nail.sprite = chosen ? nailLit : nailRest;
-        peg.outline.enabled = chosen && art?.outline != null; peg.notch.enabled = chosen;
+        var shop = controller.TackleShop; string id = shown[index].Id;
+        peg.ribbon.enabled = shop.Owns(id);
+        peg.ribbon.sprite = shop.IsEquipped(id) ? ribbonEquipped : ribbonOwned;
+        peg.outline.enabled = chosen && art?.outline != null;
     }
 
     /// <summary>The inspection card: name, the phase the category shapes, the item's ability, and its price or ownership,
-    /// pointing at the inspected item.</summary>
+    /// pointing at the inspected item: under the first row's items, or above a later row's (so it never meets the
+    /// Purchase rail), with its pointer on the edge facing the item.</summary>
     private void ShowTip()
     {
         var item = InspectedItem; var shop = controller?.TackleShop;
@@ -242,24 +291,34 @@ public sealed class TackleShopView : MonoBehaviour
         tipDescription.text = item.Description;
         tipCoin.gameObject.SetActive(!owned);
         tipPrice.text = equipped ? "Equipped" : owned ? "Owned" : item.Price + " gold";
+        bool below = inspected < pegsPerRow;
+        tip.pivot = new Vector2(0, below ? 1 : 0);
+        tip.anchoredPosition = new Vector2(tip.anchoredPosition.x, -(below ? tipTopBelowFirstRow : tipBottomAboveSecondRow));
+        tipPoint.anchorMin = tipPoint.anchorMax = new Vector2(0, below ? 1 : 0);
+        tipPoint.localRotation = below ? Quaternion.identity : Quaternion.Euler(0, 0, 180);
         var peg = (RectTransform)pegs[inspected].button.transform;
         float x = tip.InverseTransformPoint(peg.TransformPoint(peg.rect.center)).x;
-        tipPoint.anchoredPosition = new Vector2(Mathf.Clamp(x - tip.rect.xMin, 28, tip.rect.width - 28), tipPoint.anchoredPosition.y);
+        tipPoint.anchoredPosition = new Vector2(Mathf.Clamp(x - tip.rect.xMin, 28, tip.rect.width - 28), below ? -2 : 2);
     }
 
     /// <summary>
-    /// Explicit keyboard/gamepad navigation: the tabs in a row, then the hanging items, then the Purchase button; left from
-    /// the first tab or item reaches the Set Out prompt. Focus never leaves the shop.
+    /// Explicit keyboard/gamepad navigation: the tabs in a row, then the hanging items as a grid (rows of pegsPerRow), then
+    /// the Purchase button; left from the first tab or a row's first item reaches the Set Out prompt. Focus never leaves the shop.
     /// </summary>
     private void Wire()
     {
-        var row = new List<Selectable>();
-        for (int i = 0; i < pegs.Length && i < shown.Count; i++) row.Add(pegs[i].button);
-        Selectable Item(int i) => i >= 0 && i < row.Count ? row[i] : null;
+        var grid = new List<Selectable>();
+        for (int i = 0; i < pegs.Length && i < shown.Count; i++) grid.Add(pegs[i].button);
+        Selectable Item(int i) => i >= 0 && i < grid.Count ? grid[i] : null;
         Selectable openTab = tabs[(int)category].button, first = Item(0), down = first != null ? first : action;
         for (int i = 0; i < tabs.Length; i++)
             Set(tabs[i].button, i > 0 ? tabs[i - 1].button : setOut, i < tabs.Length - 1 ? tabs[i + 1].button : null, null, down);
-        for (int i = 0; i < row.Count; i++) Set(row[i], i > 0 ? Item(i - 1) : setOut, Item(i + 1), openTab, action);
+        for (int i = 0; i < grid.Count; i++)
+        {
+            int column = i % pegsPerRow;
+            Set(grid[i], column > 0 ? Item(i - 1) : setOut, column < pegsPerRow - 1 ? Item(i + 1) : null,
+                i >= pegsPerRow ? Item(i - pegsPerRow) : openTab, Item(i + pegsPerRow) ?? action);
+        }
         Set(action, setOut, null, Item(selected) ?? first ?? openTab, null);
         if (setOut != null) Set(setOut, null, first ?? openTab, null, null);
     }
@@ -268,6 +327,19 @@ public sealed class TackleShopView : MonoBehaviour
     {
         if (control == null) return;
         control.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = left, selectOnRight = right, selectOnUp = up, selectOnDown = down };
+    }
+
+    /// <summary>Sets an item swinging; alternate nails swing opposite ways so a row never moves in lockstep.</summary>
+    private void Swing(int index, float degreesPerSecond)
+    {
+        if (index >= 0 && index < pegs.Length && pegs[index].swing != null) pegs[index].swing.Kick(index % 2 == 0 ? degreesPerSecond : -degreesPerSecond);
+    }
+
+    /// <summary>Rolls the shown Gold down from the balance before a purchase to the controller's new balance.</summary>
+    private void RollGold(int from)
+    {
+        if (LandingScoreRush.ReducedMotionPreferred || goldRollSeconds <= 0) return;
+        goldFrom = from; goldTo = controller.TotalGold; goldRollStart = Time.unscaledTime;
     }
 
     /// <summary>The current category's items in catalogue order.</summary>

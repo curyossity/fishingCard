@@ -6,9 +6,11 @@
         0.355,
         0.173
       ],
-      "size": 370,
-      "pixel": 0.5,
-      "standIn": false
+      "size": [
+        370,
+        370
+      ],
+      "pixel": 0.5
     },
     {
       "id": "living_hook",
@@ -16,9 +18,11 @@
         0.275,
         0.193
       ],
-      "size": 370,
-      "pixel": 0.5,
-      "standIn": false
+      "size": [
+        370,
+        370
+      ],
+      "pixel": 0.5
     },
     {
       "id": "twinfang_hook",
@@ -26,69 +30,155 @@
         0.5,
         0.2
       ],
-      "size": 370,
-      "pixel": 0.5,
-      "standIn": false
+      "size": [
+        370,
+        370
+      ],
+      "pixel": 0.5
     },
     {
       "id": "driftwood_rod",
       "eye": [
-        0.7905,
-        0.1919
+        0.443,
+        0.0652
       ],
-      "size": 370,
-      "pixel": 0.5,
-      "standIn": true
+      "size": [
+        91,
+        493
+      ],
+      "pixel": 0.5
     },
     {
       "id": "ironback_rod",
       "eye": [
-        0.7743,
-        0.1919
+        0.5132,
+        0.0663
       ],
-      "size": 370,
-      "pixel": 0.5,
-      "standIn": true
+      "size": [
+        78,
+        481
+      ],
+      "pixel": 0.5
     },
     {
       "id": "stormbent_rod",
       "eye": [
-        0.7743,
-        0.1919
+        0.4679,
+        0.0577
       ],
-      "size": 370,
-      "pixel": 0.5,
-      "standIn": true
+      "size": [
+        110,
+        496
+      ],
+      "pixel": 0.5
     },
     {
       "id": "tideglass_reel",
       "eye": [
-        0.4581,
-        0.1919
+        0.4835,
+        0.1321
       ],
-      "size": 370,
-      "pixel": 0.5,
-      "standIn": true
+      "size": [
+        370,
+        370
+      ],
+      "pixel": 0.5
     },
     {
       "id": "clockwork_reel",
       "eye": [
-        0.5392,
-        0.1919
+        0.4922,
+        0.1263
       ],
-      "size": 370,
-      "pixel": 0.5,
-      "standIn": true
+      "size": [
+        370,
+        370
+      ],
+      "pixel": 0.5
     },
     {
       "id": "pearlwind_reel",
       "eye": [
-        0.4014,
-        0.1919
+        0.4799,
+        0.1044
       ],
-      "size": 370,
-      "pixel": 0.5,
-      "standIn": true
+      "size": [
+        370,
+        370
+      ],
+      "pixel": 0.5
+    },
+    {
+      "id": "bonecarve_rod",
+      "eye": [
+        0.4326,
+        0.0668
+      ],
+      "size": [
+        94,
+        495
+      ],
+      "pixel": 0.5
+    },
+    {
+      "id": "vermilion_rod",
+      "eye": [
+        0.4487,
+        0.0544
+      ],
+      "size": [
+        92,
+        494
+      ],
+      "pixel": 0.5
+    },
+    {
+      "id": "brassbound_rod",
+      "eye": [
+        0.4866,
+        0.0675
+      ],
+      "size": [
+        77,
+        481
+      ],
+      "pixel": 0.5
+    },
+    {
+      "id": "oakspool_reel",
+      "eye": [
+        0.498,
+        0.1511
+      ],
+      "size": [
+        370,
+        370
+      ],
+      "pixel": 0.5
+    },
+    {
+      "id": "silverwake_reel",
+      "eye": [
+        0.4803,
+        0.1057
+      ],
+      "size": [
+        370,
+        370
+      ],
+      "pixel": 0.5
+    },
+    {
+      "id": "emberline_reel",
+      "eye": [
+        0.4858,
+        0.139
+      ],
+      "size": [
+        370,
+        370
+      ],
+      "pixel": 0.5
     }
   ]
 }

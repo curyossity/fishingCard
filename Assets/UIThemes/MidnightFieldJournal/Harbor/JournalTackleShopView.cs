@@ -70,7 +70,11 @@ public sealed class JournalTackleShopView : MonoBehaviour
         if (overflow > 0) catalogScroll.verticalNormalizedPosition = Mathf.Clamp01(catalogScroll.verticalNormalizedPosition + direction * 665f / overflow);
     }
 
-    /// <summary>Refreshes prices, effects, actions and all shared loadout captions from authoritative progression.</summary>
+    /// <summary>
+    /// Refreshes prices, effects, actions and all shared loadout captions from authoritative progression. This page has a
+    /// fixed card and portrait for each of the first catalogue items only; items past them (added later) have no card here
+    /// and show no portrait.
+    /// </summary>
     public void Refresh()
     {
         if (flow == null || flow.Controller == null) return;
@@ -78,7 +82,7 @@ public sealed class JournalTackleShopView : MonoBehaviour
         if (shop == null) return;
         var items = shop.Catalog.Items;
         selected = Mathf.Clamp(selected, 0, items.Length - 1);
-        for (int i = 0; i < cardStates.Length; i++)
+        for (int i = 0; i < cardStates.Length && i < items.Length; i++)
         {
             var item = items[i]; bool owned = shop.Owns(item.Id);
             cardStates[i].text = shop.IsEquipped(item.Id) ? "EQUIPPED" : owned ? "OWNED" : item.Price + " GOLD";
@@ -92,7 +96,7 @@ public sealed class JournalTackleShopView : MonoBehaviour
         detailCategory.text = choice.Slot.ToString().ToUpperInvariant();
         detailName.text = choice.DisplayName.ToUpperInvariant(); detailEffect.text = choice.Description;
         detailState.text = equipped ? "EQUIPPED" : purchased ? "OWNED · READY TO EQUIP" : "PERMANENT UNLOCK";
-        detailArt.sprite = portraits[selected]; detailArt.preserveAspect = true;
+        detailArt.sprite = Portrait(selected); detailArt.preserveAspect = true;
         actionLabel.text = !purchased ? "BUY · " + choice.Price + " GOLD" : equipped ? "UNEQUIP" : "EQUIP";
         action.interactable = !controller.RunActive && (purchased ? shop.CanEdit : shop.CanPurchase(choice.Id, controller.TotalGold, false, out _));
         message.text = !string.IsNullOrEmpty(notification) ? notification : !string.IsNullOrEmpty(shop.Error) ? shop.Error
@@ -104,10 +108,14 @@ public sealed class JournalTackleShopView : MonoBehaviour
         {
             var item = shop.GetEquipped((EquipmentSlot)i); slotArt[i].enabled = item != null;
             slotPluses[i].gameObject.SetActive(item == null); slotNames[i].text = item == null ? "" : item.DisplayName;
-            if (item != null) slotArt[i].sprite = portraits[Array.FindIndex(items, entry => entry.Id == item.Id)];
+            if (item != null) slotArt[i].sprite = Portrait(Array.FindIndex(items, entry => entry.Id == item.Id));
+            slotArt[i].enabled = item != null && slotArt[i].sprite != null;
         }
         if (filterMarks != null) for (int i = 0; i < filterMarks.Length; i++) filterMarks[i].enabled = i == filter;
         if (catalogCount != null) catalogCount.text = catalogCards.Count(card => card.activeSelf) + " ITEMS";
         if (collectionHand != null) collectionHand.text = "Starting hand: " + controller.NextExpeditionHandSize + " Techniques";
     }
+
+    /// <summary>The page's portrait for a catalogue position, or null for an item this page has no portrait for.</summary>
+    private Sprite Portrait(int index) => portraits != null && index >= 0 && index < portraits.Length ? portraits[index] : null;
 }

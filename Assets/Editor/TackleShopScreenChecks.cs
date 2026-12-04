@@ -40,19 +40,35 @@ public static class TackleShopScreenChecks
                      "actionPriceGroup", "nailRest", "nailLit" })
             Check(view.FindProperty(field).objectReferenceValue != null, "Shop field is unbound: " + field);
         var pegs = view.FindProperty("pegs");
-        Check(view.FindProperty("tabs").arraySize == 3 && pegs.arraySize == 3, "The wall needs three category tabs and three nails.");
+        Check(view.FindProperty("tabs").arraySize == 3 && pegs.arraySize == 6 && view.FindProperty("pegsPerRow").intValue == 3,
+            "The wall needs three category tabs and two rows of three nails.");
         for (int i = 0; i < pegs.arraySize; i++)
         {
             var peg = pegs.GetArrayElementAtIndex(i);
-            Check(new[] { "button", "feedback", "art", "outline", "focusOutline", "nail", "notch" }.All(f => peg.FindPropertyRelative(f).objectReferenceValue != null),
+            Check(new[] { "button", "feedback", "swing", "art", "outline", "focusOutline", "nail", "ribbon" }.All(f => peg.FindPropertyRelative(f).objectReferenceValue != null),
                 "Nail " + i + " is not fully bound.");
+            var swingTransform = (RectTransform)new SerializedObject(peg.FindPropertyRelative("swing").objectReferenceValue).FindProperty("swing").objectReferenceValue;
+            var nailImage = (UnityEngine.UI.Image)peg.FindPropertyRelative("nail").objectReferenceValue;
+            var itemImage = (UnityEngine.UI.Image)peg.FindPropertyRelative("art").objectReferenceValue;
+            Check(swingTransform != null && itemImage.transform.parent == swingTransform && nailImage.transform.parent == swingTransform.parent
+                && nailImage.transform.GetSiblingIndex() > swingTransform.GetSiblingIndex()
+                && (swingTransform.anchoredPosition - nailImage.rectTransform.anchoredPosition).sqrMagnitude < .01f
+                && (swingTransform.anchoredPosition + new Vector2(-swingTransform.pivot.x * swingTransform.rect.width, (1 - swingTransform.pivot.y) * swingTransform.rect.height)).sqrMagnitude < .01f,
+                "Nail " + i + "'s item does not swing about the nail, or the nail is not drawn over it.");
             var feedback = (TackleButtonFeedback)peg.FindPropertyRelative("feedback").objectReferenceValue;
             var focus = (GameObject)new SerializedObject(feedback).FindProperty("focusCorners").objectReferenceValue;
             Check(focus != null && focus == ((UnityEngine.UI.Image)peg.FindPropertyRelative("focusOutline").objectReferenceValue).gameObject && !focus.activeSelf,
                 "Nail " + i + " does not mark keyboard focus with its outline.");
-            Check(!((UnityEngine.UI.Image)peg.FindPropertyRelative("outline").objectReferenceValue).enabled
-                && !((UnityEngine.UI.Image)peg.FindPropertyRelative("notch").objectReferenceValue).enabled, "Nail " + i + " starts selected.");
+            Check(!((UnityEngine.UI.Image)peg.FindPropertyRelative("outline").objectReferenceValue).enabled, "Nail " + i + " starts selected.");
+            Check(!new SerializedObject(feedback).FindProperty("pressMoves").boolValue && feedback.transform.Find("Selection notch") == null,
+                "Nail " + i + " still moves its item down on a press or shows the old selection arrow.");
         }
+        var effects = (ShopStockEffects)view.FindProperty("effects").objectReferenceValue;
+        var pool = effects != null ? new SerializedObject(effects).FindProperty("pool") : null;
+        Check(effects != null && pool.arraySize > 0 && view.FindProperty("ribbonOwned").objectReferenceValue != null
+            && view.FindProperty("ribbonEquipped").objectReferenceValue != null && effects.transform.GetSiblingIndex() == effects.transform.parent.childCount - 1
+            && Enumerable.Range(0, pool.arraySize).All(i => pool.GetArrayElementAtIndex(i).objectReferenceValue is UnityEngine.UI.Image img && !img.enabled && !img.raycastTarget),
+            "The purchase/equip flourish layer is missing, not on top, or its particles are visible or catch the pointer.");
         var tip = (RectTransform)view.FindProperty("tip").objectReferenceValue;
         Check(!tip.gameObject.activeSelf && tip.GetComponent<CanvasGroup>() is var tipGroup && tipGroup != null && !tipGroup.blocksRaycasts
             && tip.GetComponent<UnityEngine.UI.Image>().type == UnityEngine.UI.Image.Type.Sliced, "The inspection card is visible, blocks the pointer or is not 9-sliced.");
@@ -176,13 +192,16 @@ public static class TackleShopScreenChecks
                     && peg.outline.rectTransform.anchoredPosition == corner, expected[i].Id + " does not hang by its eye on its nail on whole pixels.");
             }
         }
-        // Selecting an item changes only the selection: its nail lights and the notch marks it; nothing is bought.
+        // Selecting an item changes only the selection: it pops and is outlined, its nail lights; nothing is bought.
         shop.ShowCategory(EquipmentSlot.Reel);
         int gold = owner.TotalGold; var ownedBefore = catalog.Count(i => owner.TackleShop.Owns(i.Id));
         shop.Select(1);
+        Check(LandingScoreRush.ReducedMotionPreferred || Peg(1).swing.Popping, "Selecting an item did not pop it.");
+        yield return new WaitForSecondsRealtime(.4f); yield return null;
+        Check(Mathf.Approximately(Peg(1).swing.Scale, 1), "The selection pop did not settle back to rest.");
         var reels = catalog.Where(i => i.Slot == EquipmentSlot.Reel).ToArray();
         Check(shop.SelectedItem.Id == reels[1].Id && owner.TotalGold == gold && catalog.Count(i => owner.TackleShop.Owns(i.Id)) == ownedBefore
-            && Enumerable.Range(0, 3).All(i => Peg(i).notch.enabled == (i == 1) && Peg(i).outline.enabled == (i == 1)),
+            && Enumerable.Range(0, pegs.arraySize).All(i => Peg(i).outline.enabled == (i == 1)),
             "Selecting an item bought something or marked the wrong nail.");
         Check(((TMPro.TMP_Text)view.FindProperty("selectedName").objectReferenceValue).text == reels[1].DisplayName.ToUpperInvariant(),
             "The purchase rail does not name the selected item.");
@@ -193,7 +212,7 @@ public static class TackleShopScreenChecks
         var tip = (RectTransform)view.FindProperty("tip").objectReferenceValue;
         var feedback2 = Peg(2).feedback; var focus2 = (GameObject)new SerializedObject(feedback2).FindProperty("focusCorners").objectReferenceValue;
         es.SetSelectedGameObject(null);
-        feedback2.OnPointerEnter(pointer); es.SetSelectedGameObject(Peg(2).button.gameObject, pointer); yield return null;
+        feedback2.OnPointerEnter(pointer); Peg(2).swing.OnPointerEnter(pointer); es.SetSelectedGameObject(Peg(2).button.gameObject, pointer); yield return null;
         var point = (RectTransform)view.FindProperty("tipPoint").objectReferenceValue;
         float pointX = point.TransformPoint(Vector3.zero).x, pegX = ((RectTransform)Peg(2).button.transform).TransformPoint(((RectTransform)Peg(2).button.transform).rect.center).x;
         Check(shop.InspectedItem?.Id == reels[2].Id && tip.gameObject.activeSelf && !focus2.activeSelf
@@ -201,6 +220,9 @@ public static class TackleShopScreenChecks
             && ((TMPro.TMP_Text)view.FindProperty("tipDescription").objectReferenceValue).text == reels[2].Description
             && ((TMPro.TMP_Text)view.FindProperty("tipRole").objectReferenceValue).text.StartsWith("NAVIGATE")
             && Mathf.Abs(pointX - pegX) < 2, "Hovering an item does not open its inspection card pointing at it, or frames it.");
+        // The brushed item rocks on its nail, then settles back to the draught's faint sway.
+        yield return new WaitForSecondsRealtime(.15f);
+        Check(LandingScoreRush.ReducedMotionPreferred || Mathf.Abs(Peg(2).swing.SwingAngle) > 1, "Brushing an item did not set it swinging.");
         yield return new WaitForEndOfFrame(); Capture("Inspected");
         feedback2.OnPointerExit(pointer); yield return null;
         Check(shop.InspectedItem == null && !tip.gameObject.activeSelf, "The inspection card stays open after the pointer leaves.");
@@ -212,8 +234,29 @@ public static class TackleShopScreenChecks
         InputSystem.QueueStateEvent(keys, new KeyboardState()); InputSystem.Update(); yield return null;
         Check(Peg(0).feedback.NavigationFocused && shop.InspectedItem?.Id == reels[0].Id && tip.gameObject.activeSelf,
             "Keyboard navigation to an item does not frame it and open its card.");
+        // Keyboard navigation runs over the grid: down from the first row reaches the item below it.
+        Check(reels.Length <= 3 || Peg(0).button.navigation.selectOnDown == Peg(3).button, "Down from the first row does not reach the second.");
         es.SetSelectedGameObject(null); yield return null;
         Check(!tip.gameObject.activeSelf, "The inspection card stays open after focus leaves.");
+        // A second-row item's card opens above it, pointing down at it, clear of the Purchase rail.
+        if (reels.Length > 3)
+        {
+            Peg(4).feedback.OnPointerEnter(pointer); yield return null; Canvas.ForceUpdateCanvases(); yield return null;
+            var rail = (RectTransform)((UnityEngine.UI.Button)view.FindProperty("action").objectReferenceValue).transform;
+            var corners = new Vector3[4]; tip.GetWorldCorners(corners);
+            var railCorners = new Vector3[4]; rail.GetWorldCorners(railCorners);
+            var itemCorners = new Vector3[4]; Peg(4).art.rectTransform.GetWorldCorners(itemCorners);
+            Check(shop.InspectedItem?.Id == reels[4].Id && tip.gameObject.activeSelf && tip.pivot.y == 0 && corners[0].y > railCorners[1].y
+                && corners[0].y > itemCorners[1].y - 40 && Mathf.Abs(point.localEulerAngles.z - 180) < .1f,
+                "A second-row item's card does not open above it, pointing down, clear of the Purchase rail.");
+            yield return new WaitForEndOfFrame(); Capture("SecondRow");
+            Peg(4).feedback.OnPointerExit(pointer); yield return null;
+        }
+        // Each item's motion is its own: switching category hangs still items, never the swing of the one that hung there.
+        Peg(1).swing.Kick(120); yield return new WaitForSecondsRealtime(.1f);
+        shop.ShowCategory(EquipmentSlot.Hook);
+        Check(Enumerable.Range(0, pegs.arraySize).All(i => Peg(i).swing.SwingAngle == 0), "Switching category carried an item's swing over to another item.");
+        shop.ShowCategory(EquipmentSlot.Reel);
         yield return new WaitForEndOfFrame(); Capture("Reels");
         // Purchase through the controller when affordable; otherwise the plank reports the shortfall and stays disabled.
         var target = catalog.Where(i => !owner.TackleShop.Owns(i.Id)).OrderBy(i => i.Price).FirstOrDefault();
@@ -224,10 +267,30 @@ public static class TackleShopScreenChecks
             if (owner.TotalGold >= target.Price)
             {
                 Check(shop.Action.interactable && shop.ActionText == "PURCHASE", "An affordable item does not offer PURCHASE.");
+                int targetPeg = catalog.Where(i => i.Slot == target.Slot).ToList().FindIndex(i => i.Id == target.Id);
+                var shopEffects = (ShopStockEffects)view.FindProperty("effects").objectReferenceValue;
+                Check(!Peg(targetPeg).ribbon.enabled, "An unowned item wears an ownership bow.");
                 shop.Action.onClick.Invoke();
+                // Buying ties a red bow on the item and plays the purchase flourish.
+                Check(Peg(targetPeg).ribbon.enabled && Peg(targetPeg).ribbon.sprite == view.FindProperty("ribbonOwned").objectReferenceValue
+                    && (LandingScoreRush.ReducedMotionPreferred || (shopEffects.ActiveCount > 0 && shopEffects.Tying)),
+                    "Buying did not tie the owned bow on the item or play the purchase flourish.");
+                yield return new WaitForSecondsRealtime(.12f); yield return new WaitForEndOfFrame(); Capture("Bought");
                 Check(owner.TackleShop.Owns(target.Id) && owner.TotalGold == gold - target.Price && shop.ActionText == "EQUIP", "Purchasing did not spend Gold and offer EQUIP.");
+                // The Gold count rolls down to the new balance and ends exactly on it.
+                var goldText = (TMPro.TMP_Text)view.FindProperty("goldLabel").objectReferenceValue;
+                yield return new WaitForSecondsRealtime(view.FindProperty("goldRollSeconds").floatValue + .15f);
+                Check(goldText.text == owner.TotalGold.ToString(), "The Gold count did not settle on the balance after a purchase.");
+                yield return new WaitForSecondsRealtime(1.2f);
+                Check(shopEffects.ActiveCount == 0 && !shopEffects.Tying && Peg(targetPeg).ribbon.rectTransform.localScale == Vector3.one,
+                    "The purchase flourish did not finish and leave the bow at rest.");
                 shop.Action.onClick.Invoke();
                 Check(owner.TackleShop.IsEquipped(target.Id) && shop.ActionText == "EQUIPPED" && !shop.Action.interactable, "Equipping did not mark the item EQUIPPED.");
+                // Equipping turns the bow gold and plays the equip flourish.
+                Check(Peg(targetPeg).ribbon.sprite == view.FindProperty("ribbonEquipped").objectReferenceValue
+                    && (LandingScoreRush.ReducedMotionPreferred || shopEffects.ActiveCount > 0),
+                    "Equipping did not turn the bow gold or play the equip flourish.");
+                yield return new WaitForSecondsRealtime(.25f); yield return new WaitForEndOfFrame(); Capture("Equipped");
                 purchase = "bought and equipped " + target.Id;
             }
             else
@@ -253,6 +316,7 @@ public static class TackleShopScreenChecks
         // Setting sail closes the shop and opens the first biome's map.
         BlackMarketChecks.SetSailThroughMarket(); yield return null;
         Check(owner.RunActive && !shop.IsOpen && !harbor.HubVisible && owner.AwaitingRouteChoice, "Setting sail did not close the shop and open the map.");
+        Check(Enumerable.Range(0, pegs.arraySize).All(i => Peg(i).swing.Angle == 0), "A hidden shop left an item swung.");
         Result = "PASSED " + checks + " checks"; File.WriteAllText(Output + "LiveVerification.json",
             "{\"passed\":true,\"checks\":" + checks + ",\"purchase\":\"" + purchase + "\",\"timeUtc\":\"" + DateTime.UtcNow.ToString("o") + "\"}");
         Debug.Log("Tackle Shop live check " + Result + " (" + purchase + ")");

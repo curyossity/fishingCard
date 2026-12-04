@@ -12,7 +12,10 @@ public static class JournalEquipmentCatalogAuthoring
     [Serializable] private sealed class Row { public string id, name, slot, description; public int price = -1; public Effect[] effects; }
     [Serializable] private sealed class Effect { public string kind; public int amount, threshold; }
 
-    /// <summary>Validates the complete source before updating authored assets; stable identities preserve purchases and equip saves.</summary>
+    /// <summary>
+    /// Validates the complete source before updating authored assets; stable identities preserve purchases and equip saves.
+    /// An item may list no effects: its ability is still to be designed, so it has no passive in play yet.
+    /// </summary>
     public static void Rebuild()
     {
         var source = JsonUtility.FromJson<Source>(File.ReadAllText(SourcePath));
@@ -22,7 +25,7 @@ public static class JournalEquipmentCatalogAuthoring
         {
             if (row == null || string.IsNullOrWhiteSpace(row.id) || !ids.Add(row.id) || string.IsNullOrWhiteSpace(row.name)
                 || !Enum.TryParse(row.slot, out EquipmentSlot slot) || !Enum.IsDefined(typeof(EquipmentSlot), slot)
-                || row.price < 0 || row.effects == null || row.effects.Length == 0 || string.IsNullOrWhiteSpace(row.description))
+                || row.price < 0 || row.effects == null || string.IsNullOrWhiteSpace(row.description))
                 throw new InvalidOperationException("Malformed equipment item source.");
             foreach (var effect in row.effects)
                 if (effect == null || !Enum.TryParse(effect.kind, out EquipmentPassiveKind kind) || !Enum.IsDefined(typeof(EquipmentPassiveKind), kind)

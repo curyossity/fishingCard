@@ -3,7 +3,10 @@ using UnityEngine;
 
 public enum EquipmentSlot { Rod, Reel, Hook }
 
-/// <summary>Authored prices and equipment benefits; ownership and expedition counters live elsewhere.</summary>
+/// <summary>
+/// Authored prices and equipment benefits; ownership and expedition counters live elsewhere. An item may have no passive
+/// yet: its ability is still to be designed (its description says so), and equipping it changes nothing in play.
+/// </summary>
 public sealed class TackleShopCatalog : ScriptableObject
 {
     [Serializable] public sealed class Item
@@ -28,7 +31,8 @@ public sealed class TackleShopCatalog : ScriptableObject
     /// <summary>Looks up an authored stable identity, never trusting UI prices or effect amounts.</summary>
     public Item Find(string id) { return Array.Find(items, item => item.Id == id); }
 
-    /// <summary>Rejects malformed equipment before it can enter a purchase or expedition.</summary>
+    /// <summary>Rejects malformed equipment before it can enter a purchase or expedition; an item without passives is allowed
+    /// (its ability is not designed yet), as long as its source card has no effects either.</summary>
     public void Validate()
     {
         if (items == null || items.Length == 0) throw new InvalidOperationException("Equipment catalog must contain an item.");
@@ -37,7 +41,7 @@ public sealed class TackleShopCatalog : ScriptableObject
         {
             if (item == null || string.IsNullOrWhiteSpace(item.Id) || !ids.Add(item.Id) || item.Price < 0
                 || !Enum.IsDefined(typeof(EquipmentSlot), item.Slot) || item.SourceCard?.CardType != CardType.Equipment
-                || item.PassiveEffects.Length == 0 || item.SourceCard.Effects.Length != item.PassiveEffects.Length)
+                || string.IsNullOrWhiteSpace(item.Description) || item.SourceCard.Effects.Length != item.PassiveEffects.Length)
                 throw new InvalidOperationException("Invalid Tackle Shop equipment catalog.");
             var effects = item.PassiveEffects;
             for (int i = 0; i < effects.Length; i++)
