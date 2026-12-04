@@ -10,20 +10,22 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Authors the walrus's tackle shop, the Harbor's first screen: imports its art, builds the 1920 x 1080 shop canvas and binds
-/// it to JournalHarborFlow in the comparison scene. The shop scene behind the board (room, walrus, hanging lamp, light and
-/// dust) comes from Tools/Art/make_walrus_shop_idle.py (Scene/ and scene.json: ChatGPT's 1672 x 941 renders, scaled smoothly
-/// to the stage); the board and its items come from Tools/Art/make_shop_ui.py (layout.json, native 480 x 270 pixel art shown
-/// at 4x). Idempotent; SlotMachineSetup.Install re-applies the scene binding when the game scene is regenerated.
+/// it to JournalHarborFlow in the comparison scene. The shop scene (room, walrus, hanging lamp, light and dust) comes from
+/// Tools/Art/make_walrus_shop_idle.py (Scene/ and scene.json: ChatGPT's 1672 x 941 renders, scaled smoothly to the stage).
+/// The stock hangs on nails on the room's wooden wall, laid out after the clickable mockup in
+/// Docs/UIThemes/FishingShop/NewDirection/HangingMockup; its art comes from Tools/Art/make_shop_hanging_items.py (Hanging/
+/// and items.json). Idempotent; SlotMachineSetup.Install re-applies the scene binding when the game scene is regenerated.
 /// </summary>
 public static class TackleShopSetup
 {
     public const string ArtRoot = TackleDiscoverArtSetup.Root + "Art/Shop/";
     public const string SceneRoot = ArtRoot + "Scene/";
+    public const string HangingRoot = ArtRoot + "Hanging/";
     public const string PrefabPath = TackleDiscoverArtSetup.Root + "Prefabs/TackleShop.prefab";
     /// <summary>Above the Harbor (80) and the phase canvases, below the transition overlay and Prepare the Reels (500).</summary>
     public const int SortingOrder = 200;
-    /// <summary>Reference pixels per native art pixel: the board and its items are drawn on a 480 x 270 grid.</summary>
-    public const int Scale = 4;
+    /// <summary>Reference size of the inspection card's 9-slice border (the deckled edge of tip-paper).</summary>
+    public const int TipBorder = 16;
     /// <summary>Reference size of the lamp's soft light (the edgeless candle-glow sprite).</summary>
     private const float LightSize = 1300;
     /// <summary>Reference size of the small glow on the lamp's chimney glass.</summary>
@@ -32,21 +34,30 @@ public static class TackleShopSetup
     /// <summary>Reference size of a dust mote: a few screen pixels, about the size of the art's own pixel clusters.</summary>
     private const float MoteSize = 3;
     private const string CommonRoot = TackleDiscoverArtSetup.Root + "Art/Common/";
-    private static readonly Color Cream = new Color32(222, 211, 165, 255), Ink = new Color32(58, 46, 34, 255), Brass = new Color32(238, 196, 102, 255);
-    private static readonly Color Gold = new Color32(196, 152, 66, 255), TextCream = new Color32(222, 210, 182, 255), Muted = new Color32(190, 178, 152, 255);
+
+    // The stock on the wall, in reference pixels (top-left origin), measured from the mockup at 1920 x 1080.
+    private static readonly float[] Columns = { 1336, 1536, 1736 };
+    private const float ColumnWidth = 195, TabTop = 155, TabHeight = 47, UnderlineTop = 195, NailY = 289, PegTop = 225, PegHeight = 230;
+    private static readonly Rect Title = new Rect(1240, 109, 420, 30), GoldBox = new Rect(1582, 104, 220, 40);
+    private static readonly Rect Tip = new Rect(1230, 557, 615, 0), Caption = new Rect(1242, 903, 320, 24), Selection = new Rect(1242, 932, 320, 22);
+    private static readonly Rect ActionBox = new Rect(1571, 906, 267, 55), SetOutBox = new Rect(62, 985, 173, 47);
+    private static readonly Vector2 NotchSize = new Vector2(11.5f, 9.6f);
+    private const float NotchTop = 17, NailSize = 15.3f;
+    private static readonly Color Cream = new Color32(244, 223, 181, 255), TitleShadow = new Color32(39, 24, 14, 255), GoldText = new Color32(237, 193, 122, 255);
+    private static readonly Color TabRest = new Color32(212, 186, 151, 255), TabOpen = new Color32(246, 206, 135, 255);
+    private static readonly Color Ink = new Color32(64, 43, 30, 255), RoleInk = new Color32(112, 75, 51, 255), PriceInk = new Color32(103, 67, 33, 255);
+    private static readonly Color CaptionText = new Color32(192, 163, 131, 255), SelectionText = new Color32(246, 223, 182, 255);
+    private static readonly Color ButtonText = new Color32(255, 224, 168, 255), ButtonShadow = new Color32(56, 35, 18, 255), ButtonPrice = new Color32(255, 220, 158, 255);
+    /// <summary>The selected item's outline (a warm brass yellow that stands off the dark walnut wall) and the keyboard focus
+    /// outline (the title's pale cream, so focus and selection read apart when both are shown).</summary>
+    private static readonly Color OutlineSelected = new Color32(244, 198, 90, 255), OutlineFocus = new Color32(244, 223, 181, 255);
+    private static readonly Color PromptBack = new Color32(33, 23, 18, 233), PromptKey = new Color32(238, 193, 138, 255);
 
 #pragma warning disable 0649
-    [Serializable] private sealed class Layout
-    {
-        public int[] board, plankHeader, plankAction, header, button;
-        public int lift;
-        public TabLayout[] tabs;
-        public SheetLayout sheet;
-        public CellLayout[] cells;
-    }
-    [Serializable] private sealed class TabLayout { public int[] rect, rest, open, icon; }
-    [Serializable] private sealed class SheetLayout { public int[] rect, sprite, art, nameBand, priceBand; public int textX; }
-    [Serializable] private sealed class CellLayout { public int[] rect, icon, band, pin, rest, lifted; }
+    [Serializable] private sealed class HangingData { public HangingItem[] items; }
+    /// <summary>One item of items.json: its id, the eye that rests on the nail (fractions of the sprite), its size in texels,
+    /// the reference pixels per texel it is shown at, and whether it is a stand-in.</summary>
+    [Serializable] private sealed class HangingItem { public string id; public float[] eye; public int size; public float pixel; public bool standIn; }
     [Serializable] private sealed class SceneData
     {
         public int fps, frames;
@@ -81,8 +92,9 @@ public static class TackleShopSetup
 
     // ------------------------------------------------------------------------------------------------------------- art
     /// <summary>
-    /// Imports every shop sprite uncompressed and without mipmaps: the board's pixel art point-filtered so its 4x grid stays
-    /// crisp, the scene's full-resolution renders (Scene/) filtered smoothly as they are scaled to the stage.
+    /// Imports every shop sprite uncompressed and without mipmaps: the scene's full-resolution renders (Scene/) and the hanging
+    /// stock (Hanging/, drawn at twice the stage's resolution) filtered smoothly as they are scaled to the stage, the 6 px
+    /// pixel-art coin point-filtered so it stays crisp. The inspection card's paper is 9-sliced.
     /// </summary>
     public static void ImportArt()
     {
@@ -91,23 +103,28 @@ public static class TackleShopSetup
             string path = file.Replace('\\', '/');
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            if (importer == null) throw new InvalidOperationException("Generate the shop art first (Tools/Art/make_shop_ui.py): " + path);
+            if (importer == null) throw new InvalidOperationException("Generate the shop art first (Tools/Art/make_shop_hanging_items.py): " + path);
             importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = 100; importer.spritePivot = new Vector2(.5f, .5f); importer.spriteBorder = Vector4.zero;
-            importer.filterMode = path.StartsWith(SceneRoot) ? FilterMode.Bilinear : FilterMode.Point;
+            importer.spritePixelsPerUnit = 100; importer.spritePivot = new Vector2(.5f, .5f);
+            importer.spriteBorder = path == HangingRoot + "tip-paper.png" ? Vector4.one * TipBorder : Vector4.zero;
+            importer.filterMode = IsPixelArt(path) ? FilterMode.Point : FilterMode.Bilinear;
             importer.wrapMode = TextureWrapMode.Clamp; importer.mipmapEnabled = false;
             importer.isReadable = false; importer.alphaIsTransparency = true; importer.npotScale = TextureImporterNPOTScale.None;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings); settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings); importer.SaveAndReimport();
         }
-        foreach (string json in new[] { ArtRoot + "layout.json", SceneRoot + "scene.json" })
+        foreach (string json in new[] { HangingRoot + "items.json", SceneRoot + "scene.json" })
             AssetDatabase.ImportAsset(json, ImportAssetOptions.ForceSynchronousImport);
     }
 
+    /// <summary>True for the shop's pixel art, shown point-filtered: the 6 px coin (everything outside Scene/ and Hanging/).</summary>
+    public static bool IsPixelArt(string path) => !path.StartsWith(SceneRoot) && !path.StartsWith(HangingRoot);
+
     private static Sprite Art(string name)
     {
-        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArtRoot + name + ".png") ?? AssetDatabase.LoadAssetAtPath<Sprite>(CommonRoot + name + ".png")
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(ArtRoot + name + ".png") ?? AssetDatabase.LoadAssetAtPath<Sprite>(HangingRoot + name + ".png")
+            ?? AssetDatabase.LoadAssetAtPath<Sprite>(CommonRoot + name + ".png")
             ?? AssetDatabase.LoadAssetAtPath<Sprite>(TackleBlackMarketSetup.ArtRoot + name + ".png");
         return sprite != null ? sprite : throw new InvalidOperationException("Missing Tackle Shop art: " + name);
     }
@@ -120,10 +137,10 @@ public static class TackleShopSetup
     }
 
     // ------------------------------------------------------------------------------------------------------------- screen
-    /// <summary>Builds the shop canvas: the animated scene, the board and its native text, bound to TackleShopView.</summary>
+    /// <summary>Builds the shop canvas: the animated scene and the stock hanging on its wall, bound to TackleShopView.</summary>
     public static void BuildPrefab()
     {
-        var layout = Json<Layout>(ArtRoot + "layout.json");
+        var hanging = Json<HangingData>(HangingRoot + "items.json");
         var data = Json<SceneData>(SceneRoot + "scene.json");
         var root = new GameObject("Tackle Shop", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(TackleShopView));
         try
@@ -136,43 +153,150 @@ public static class TackleShopSetup
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(.5f, .5f); stage.anchoredPosition = Vector2.zero;
             var view = new SerializedObject(root.GetComponent<TackleShopView>());
 
-            // The shop scene, full-stage behind the board: the room, the walrus (planted forearms, a breathing upper body with
-            // blink lids), drifting dust, the lamp's soft light, and the hanging lamp that swings about its chain top.
+            // The shop scene, full-stage: the room, the walrus (planted forearms, a breathing upper body with blink lids),
+            // drifting dust, and the hanging lamp that swings about its chain top, with its light in front.
             var scene = Rect(stage, "Shop Scene", new Rect(0, 0, 1920, 1080));
             BuildScene(scene, data);
-            // The Set Out prompt on the counter front; Space does the same.
-            var setOut = Button(scene, "Set Out", new Rect(176, 1004, 800, 52), null, out var setOutFace, out _);
-            Text(setOutFace, "Prompt", "PRESS SPACE TO SET OUT", new Rect(0, 0, 800, 52), 16, true, Muted);
-
-            // The board and everything pinned inside its frame.
-            Image(stage, "Board", "board", Box(layout.board));
-            var tabs = view.FindProperty("tabs"); tabs.arraySize = layout.tabs.Length;
-            for (int i = 0; i < layout.tabs.Length; i++) BuildTab(stage, i, layout.tabs[i], tabs.GetArrayElementAtIndex(i));
-            Image(stage, "Header plank", "plank-header", Native(layout.plankHeader));
-            int[] h = layout.header;
-            var category = Text(stage, "Category", "RODS", Native(new[] { h[0] + 6, h[1], 60, h[3] - h[1] }), 20, true, Gold); category.alignment = TextAlignmentOptions.MidlineLeft;
-            var gold = Text(stage, "Gold", "0", Native(new[] { h[2] - 60, h[1], 45, h[3] - h[1] }), 36, false, TextCream); gold.alignment = TextAlignmentOptions.MidlineRight;
-            Image(stage, "Gold coin", "coin", Native(new[] { h[2] - 13, (h[1] + h[3]) / 2 - 3, 6, 6 }));
-            BuildSheet(stage, layout.sheet, view);
-            var cards = view.FindProperty("cards"); cards.arraySize = layout.cells.Length;
-            for (int i = 0; i < layout.cells.Length; i++) BuildCard(stage, i, layout.cells[i], cards.GetArrayElementAtIndex(i));
-            var action = Button(stage, "Action", Box(layout.button), null, out var actionFace, out _);
-            int[] b = layout.button, p = layout.plankAction;
-            var plank = Image(actionFace, "Plank", "plank-action", Native(new[] { p[0] - b[0], p[1] - b[1], p[2], p[3] }));
-            var actionLabel = Text(actionFace, "Label", "PURCHASE", Native(new[] { 0, 0, b[2] - b[0], b[3] - b[1] }), 24, true, Cream);
-            actionLabel.rectTransform.anchoredPosition += new Vector2(0, -2);
-
-            Bind(view, "categoryLabel", category); Bind(view, "goldLabel", gold);
-            Bind(view, "action", action); Bind(view, "setOut", setOut); Bind(view, "actionPlank", plank); Bind(view, "actionLabel", actionLabel);
-            Bind(view, "actionLit", Art("plank-action")); Bind(view, "actionDim", Art("plank-action-dim"));
-            view.FindProperty("lift").floatValue = layout.lift * Scale;
-            BindItemArt(view);
+            BuildSetOut(stage, view);
+            // The stock, straight on the room's wooden wall.
+            var shop = Rect(stage, "Stock", new Rect(0, 0, 1920, 1080));
+            Shadowed(shop, "Title", "TACKLE SHOP", Title, 24, true, Cream, TitleShadow, TextAlignmentOptions.MidlineLeft);
+            BuildGold(shop, view);
+            var tabs = view.FindProperty("tabs"); tabs.arraySize = Columns.Length;
+            for (int i = 0; i < Columns.Length; i++) BuildTab(shop, i, tabs.GetArrayElementAtIndex(i));
+            var pegs = view.FindProperty("pegs"); pegs.arraySize = Columns.Length;
+            for (int i = 0; i < Columns.Length; i++) BuildPeg(shop, i, pegs.GetArrayElementAtIndex(i));
+            BuildPurchase(shop, view);
+            BuildTip(shop, view);
+            Bind(view, "nailRest", Art("nail")); Bind(view, "nailLit", Art("nail-lit"));
+            BindItemArt(view, hanging);
             view.ApplyModifiedPropertiesWithoutUndo();
             root.SetActive(false);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
         AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>The Set Out prompt in the bottom-left corner (the SPACE key cap and its label on a dark plate); Space does the same.</summary>
+    private static void BuildSetOut(RectTransform stage, SerializedObject view)
+    {
+        var setOut = Button(stage, "Set Out", SetOutBox, null, out var face, out _);
+        var plate = Image(face, "Plate", (Sprite)null, new Rect(0, 0, SetOutBox.width, SetOutBox.height)); plate.color = PromptBack;
+        Text(face, "Key", "SPACE", new Rect(13, 0, 52, SetOutBox.height), 8.8f, true, PromptKey);
+        var label = Text(face, "Label", "Set out", new Rect(77, 0, 90, SetOutBox.height), 28, false, Cream); label.alignment = TextAlignmentOptions.MidlineLeft;
+        Bind(view, "setOut", setOut);
+    }
+
+    /// <summary>The Gold balance, right-aligned with its coin before it.</summary>
+    private static void BuildGold(RectTransform shop, SerializedObject view)
+    {
+        var box = Rect(shop, "Gold", GoldBox);
+        var row = box.gameObject.AddComponent<HorizontalLayoutGroup>();
+        row.childAlignment = TextAnchor.MiddleRight; row.spacing = 7; row.childControlWidth = row.childControlHeight = true;
+        row.childForceExpandWidth = row.childForceExpandHeight = false;
+        var coin = Image(box, "Coin", "coin", new Rect(0, 0, 15, 15)); Fixed(coin.gameObject, 15, 15);
+        var gold = Text(box, "Amount", "0", new Rect(0, 0, 60, 40), 28, false, GoldText); gold.textWrappingMode = TextWrappingModes.NoWrap;
+        Bind(view, "goldLabel", gold);
+    }
+
+    /// <summary>A category tab: its name centred over its column, with the underline the open tab shows.</summary>
+    private static void BuildTab(RectTransform shop, int index, SerializedProperty data)
+    {
+        var bounds = new Rect(Columns[index] - ColumnWidth / 2, TabTop, ColumnWidth, TabHeight);
+        var button = Button(shop, "Tab " + (EquipmentSlot)index, bounds, null, out var face, out _);
+        var label = Text(face, "Label", new[] { "RODS", "REELS", "HOOKS" }[index], new Rect(0, 0, ColumnWidth, TabHeight), 12.5f, true, TabRest);
+        var underline = Image(face, "Underline", (Sprite)null, new Rect(0, UnderlineTop - TabTop, 70, 2)); underline.color = TabOpen; underline.enabled = false;
+        underline.rectTransform.anchorMin = underline.rectTransform.anchorMax = new Vector2(.5f, 1); underline.rectTransform.pivot = new Vector2(.5f, 1);
+        underline.rectTransform.anchoredPosition = new Vector2(0, -(UnderlineTop - TabTop));
+        Bind(data, "button", button); Bind(data, "label", label); Bind(data, "underline", underline);
+    }
+
+    /// <summary>
+    /// One nail and its hanging item: the hit area covers the column under the nail; the item, its outlines and the nail ride
+    /// on the pressable face (a press tugs the item down), while the selection notch above stays put. The view hangs each
+    /// item by its eye on the nail and sizes it from its art.
+    /// </summary>
+    private static void BuildPeg(RectTransform shop, int index, SerializedProperty data)
+    {
+        var bounds = new Rect(Columns[index] - ColumnWidth / 2, PegTop, ColumnWidth, PegHeight);
+        var button = Button(shop, "Peg " + (index + 1), bounds, null, out var face, out var feedback);
+        float cx = ColumnWidth / 2, nailY = NailY - PegTop;
+        var art = Image(face, "Item", (Sprite)null, new Rect(0, 0, 180, 180));
+        var outline = Image(face, "Selected outline", (Sprite)null, new Rect(0, 0, 180, 180)); outline.color = OutlineSelected; outline.enabled = false;
+        // The keyboard/gamepad focus outline replaces the shared focus corners: TackleButtonFeedback shows it for navigation only.
+        var corners = button.transform.Find("Focus").gameObject; UnityEngine.Object.DestroyImmediate(corners);
+        var focusOutline = Image(face, "Focus outline", (Sprite)null, new Rect(0, 0, 180, 180)); focusOutline.color = OutlineFocus;
+        focusOutline.gameObject.SetActive(false);
+        var nail = Image(face, "Nail", "nail", new Rect(cx - NailSize / 2, nailY - NailSize / 2, NailSize, NailSize));
+        nail.rectTransform.pivot = new Vector2(.5f, .5f); nail.rectTransform.anchoredPosition = new Vector2(cx, -nailY);
+        var notch = Image(button.transform, "Selection notch", "notch", new Rect(cx - NotchSize.x / 2, NotchTop, NotchSize.x, NotchSize.y)); notch.enabled = false;
+        var feedbackData = new SerializedObject(feedback); feedbackData.FindProperty("focusCorners").objectReferenceValue = focusOutline.gameObject;
+        feedbackData.ApplyModifiedPropertiesWithoutUndo();
+        Bind(data, "button", button); Bind(data, "feedback", feedback); Bind(data, "art", art); Bind(data, "nail", nail);
+        Bind(data, "outline", outline); Bind(data, "focusOutline", focusOutline); Bind(data, "notch", notch);
+    }
+
+    /// <summary>The purchase rail: the selected item's caption and name, and the wooden Purchase / Equip button with its price.</summary>
+    private static void BuildPurchase(RectTransform shop, SerializedObject view)
+    {
+        var caption = Text(shop, "Selected caption", "Selected hook", Caption, 19.8f, false, CaptionText); caption.alignment = TextAlignmentOptions.MidlineLeft;
+        var name = Text(shop, "Selected name", "Choose a hook", Selection, 12.1f, true, SelectionText); name.alignment = TextAlignmentOptions.MidlineLeft;
+        var action = Button(shop, "Action", ActionBox, null, out var face, out _);
+        Image(face, "Plank", "buy-plank", new Rect(0, 0, ActionBox.width, ActionBox.height));
+        var content = Rect(face, "Content", new Rect(0, 0, ActionBox.width, ActionBox.height));
+        var row = content.gameObject.AddComponent<HorizontalLayoutGroup>();
+        row.childAlignment = TextAnchor.MiddleCenter; row.spacing = 9; row.childControlWidth = row.childControlHeight = true;
+        row.childForceExpandWidth = row.childForceExpandHeight = false;
+        // The label's shadow is the laid-out text; the label itself rides on it two pixels higher, drawn after it.
+        var shadow = Text(content, "Label", "PURCHASE", default, 12.5f, true, ButtonShadow);
+        var label = Text(shadow.transform, "Text", "PURCHASE", default, 12.5f, true, ButtonText);
+        shadow.textWrappingMode = label.textWrappingMode = TextWrappingModes.NoWrap;
+        Stretch(label.rectTransform); label.rectTransform.anchoredPosition = new Vector2(0, 2);
+        var price = Rect(content, "Price", new Rect(0, 0, 60, 30));
+        var priceRow = price.gameObject.AddComponent<HorizontalLayoutGroup>();
+        priceRow.childAlignment = TextAnchor.MiddleLeft; priceRow.spacing = 5; priceRow.childControlWidth = priceRow.childControlHeight = true;
+        priceRow.childForceExpandWidth = priceRow.childForceExpandHeight = false;
+        var coin = Image(price, "Coin", "coin", new Rect(0, 0, 15, 15)); Fixed(coin.gameObject, 15, 15);
+        var amount = Text(price, "Amount", "0", new Rect(0, 0, 40, 30), 26, false, ButtonPrice); amount.textWrappingMode = TextWrappingModes.NoWrap;
+        price.gameObject.SetActive(false);
+        Bind(view, "selectedCaption", caption); Bind(view, "selectedName", name);
+        Bind(view, "action", action); Bind(view, "actionFace", face.GetComponent<CanvasGroup>());
+        Bind(view, "actionLabel", label); Bind(view, "actionLabelShadow", shadow); Bind(view, "actionPrice", amount); Bind(view, "actionPriceGroup", price.gameObject);
+    }
+
+    /// <summary>
+    /// The inspection card: deckled paper (9-sliced) that grows with its text, pointing up at the inspected item, holding the
+    /// name, the phase its category shapes, the ability and the price row. It never takes pointer hits, so it cannot steal
+    /// the hover from the items above it.
+    /// </summary>
+    private static void BuildTip(RectTransform shop, SerializedObject view)
+    {
+        var tip = Image(shop, "Inspection card", "tip-paper", new Rect(Tip.x, Tip.y, Tip.width, 200));
+        tip.type = UnityEngine.UI.Image.Type.Sliced;
+        var group = tip.gameObject.AddComponent<CanvasGroup>(); group.blocksRaycasts = group.interactable = false;
+        var column = tip.gameObject.AddComponent<VerticalLayoutGroup>();
+        column.padding = new RectOffset(19, 19, 18, 14); column.spacing = 0;
+        column.childControlWidth = column.childControlHeight = true; column.childForceExpandWidth = true; column.childForceExpandHeight = false;
+        tip.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        var point = Image(tip.transform, "Point", "tip-point", new Rect(0, 0, 24, 12));
+        point.rectTransform.pivot = new Vector2(.5f, 0); point.rectTransform.anchoredPosition = new Vector2(Tip.width / 2, -2);
+        point.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        var name = Text(tip.transform, "Name", "ITEM", default, 16, true, Ink); name.alignment = TextAlignmentOptions.TopLeft;
+        var role = Text(tip.transform, "Role", "", default, 9.4f, true, RoleInk); role.alignment = TextAlignmentOptions.TopLeft;
+        role.margin = new Vector4(0, 12, 0, 4);
+        var description = Text(tip.transform, "Ability", "", default, 27, false, Ink); description.alignment = TextAlignmentOptions.TopLeft;
+        description.lineSpacing = -8; description.margin = new Vector4(0, 4, 0, 8);
+        var price = Rect(tip.transform, "Price", default);
+        var row = price.gameObject.AddComponent<HorizontalLayoutGroup>();
+        row.childAlignment = TextAnchor.MiddleLeft; row.spacing = 6; row.childControlWidth = row.childControlHeight = true;
+        row.childForceExpandWidth = row.childForceExpandHeight = false;
+        var coin = Image(price, "Coin", "coin", new Rect(0, 0, 15, 15)); Fixed(coin.gameObject, 15, 15);
+        var amount = Text(price, "Amount", "", default, 26, false, PriceInk); amount.textWrappingMode = TextWrappingModes.NoWrap;
+        tip.gameObject.SetActive(false);
+        Bind(view, "tip", tip.rectTransform); Bind(view, "tipPoint", point.rectTransform);
+        Bind(view, "tipName", name); Bind(view, "tipRole", role); Bind(view, "tipDescription", description);
+        Bind(view, "tipCoin", coin); Bind(view, "tipPrice", amount);
     }
 
     /// <summary>
@@ -257,58 +381,8 @@ public static class TackleShopSetup
         for (int i = 0; i < count; i++) set(array.GetArrayElementAtIndex(i), i);
     }
 
-    /// <summary>A category tab: resting and lifted paper inside the pressable face, and the icon that lifts with the tab.</summary>
-    private static void BuildTab(RectTransform stage, int index, TabLayout tab, SerializedProperty data)
-    {
-        var button = Button(stage, "Tab " + (EquipmentSlot)index, Native(tab.rect), "card-corners", out var press, out _);
-        var rest = Image(press, "Rest paper", $"tab-{index}-rest", Native(tab.rest)).gameObject;
-        var open = Image(press, "Open paper", $"tab-{index}-open", Native(tab.open)).gameObject; open.SetActive(false);
-        var face = Rect(press, "Face", Native(new[] { 0, 0, tab.rect[2], tab.rect[3] }));
-        var icon = Image(face, "Icon", $"tab-{index}-icon-dim", Native(new[] { tab.icon[0], tab.icon[1], tab.icon[2], tab.icon[2] }));
-        Bind(data, "button", button); Bind(data, "restPaper", rest); Bind(data, "openPaper", open); Bind(data, "face", face); Bind(data, "icon", icon);
-        Bind(data, "iconLit", Art($"tab-{index}-icon")); Bind(data, "iconDim", Art($"tab-{index}-icon-dim"));
-    }
-
-    /// <summary>The selected item's sheet: large art, the name in the dark title band, the ability in ink, the price row.</summary>
-    private static void BuildSheet(RectTransform stage, SheetLayout sheet, SerializedObject view)
-    {
-        Image(stage, "Sheet", "sheet", Native(sheet.sprite));
-        var art = Image(stage, "Preview art", "item-driftwood_rod-40", Native(new[] { sheet.art[0], sheet.art[1], sheet.art[2], sheet.art[2] }));
-        int[] n = sheet.nameBand, p = sheet.priceBand, r = sheet.rect;
-        var name = Text(stage, "Name", "ITEM", Native(new[] { n[0], n[1], n[2] - n[0], n[3] - n[1] }), 16, true, Cream);
-        name.rectTransform.anchoredPosition += new Vector2(0, -2); name.enableAutoSizing = true; name.fontSizeMin = 10; name.fontSizeMax = 16;
-        var ability = Text(stage, "Ability", "", Native(new[] { sheet.textX, r[1] + 16, r[2] - sheet.textX - 5, p[1] - r[1] - 17 }), 26, false, Ink);
-        ability.alignment = TextAlignmentOptions.TopLeft; ability.lineSpacing = -22; ability.overflowMode = TextOverflowModes.Ellipsis;
-        var coin = Image(stage, "Price coin", "coin", Native(new[] { p[0] + 6, (p[1] + p[3]) / 2 - 3, 6, 6 }));
-        var price = Text(stage, "Price", "0", Native(new[] { p[0] + 15, p[1], p[2] - p[0] - 17, p[3] - p[1] }), 32, false, Cream);
-        price.alignment = TextAlignmentOptions.MidlineLeft;
-        var state = Text(stage, "State", "OWNED", Native(new[] { p[0], p[1], p[2] - p[0], p[3] - p[1] }), 12, true, Brass);
-        state.rectTransform.anchoredPosition += new Vector2(0, -2);
-        Bind(view, "previewArt", art); Bind(view, "previewCoin", coin); Bind(view, "previewName", name); Bind(view, "previewAbility", ability);
-        Bind(view, "previewPrice", price); Bind(view, "previewState", state);
-    }
-
-    /// <summary>One item place: the card (resting and lifted paper) with its art and price row, and the lone pin for empty places.</summary>
-    private static void BuildCard(RectTransform stage, int index, CellLayout cell, SerializedProperty data)
-    {
-        var pin = Image(stage, "Pin " + (index + 1), "pin", Native(new[] { cell.rect[0] + cell.pin[0], cell.rect[1] + cell.pin[1], 3, 3 })).gameObject;
-        var button = Button(stage, "Card " + (index + 1), Native(cell.rect), "card-corners", out var press, out _);
-        var rest = Image(press, "Rest paper", $"card-{index}-rest", Native(cell.rest)).gameObject;
-        var lifted = Image(press, "Lifted paper", $"card-{index}-lifted", Native(cell.lifted)).gameObject; lifted.SetActive(false);
-        var face = Rect(press, "Face", Native(new[] { 0, 0, cell.rect[2], cell.rect[3] }));
-        var art = Image(face, "Art", "item-driftwood_rod-26", Native(new[] { cell.icon[0], cell.icon[1], cell.icon[2], cell.icon[2] }));
-        int[] band = cell.band;
-        var coin = Image(face, "Coin", "coin", Native(new[] { band[0] + 9, (band[1] + band[3]) / 2 - 3, 6, 6 }));
-        var price = Text(face, "Price", "0", Native(new[] { band[0] + 17, band[1], band[2] - band[0] - 17, band[3] - band[1] }), 30, false, Cream);
-        price.alignment = TextAlignmentOptions.MidlineLeft;
-        var state = Text(face, "State", "OWNED", Native(new[] { band[0], band[1], band[2] - band[0], band[3] - band[1] }), 10, true, Cream);
-        state.rectTransform.anchoredPosition += new Vector2(0, -2);
-        Bind(data, "button", button); Bind(data, "restPaper", rest); Bind(data, "liftedPaper", lifted); Bind(data, "pin", pin);
-        Bind(data, "face", face); Bind(data, "art", art); Bind(data, "coin", coin); Bind(data, "price", price); Bind(data, "state", state);
-    }
-
-    /// <summary>Matches each catalogue item to its card and preview sprites by the item's stable id.</summary>
-    private static void BindItemArt(SerializedObject view)
+    /// <summary>Matches each catalogue item to its hanging sprite, outline, size and eye by the item's stable id.</summary>
+    private static void BindItemArt(SerializedObject view, HangingData hanging)
     {
         var catalog = AssetDatabase.FindAssets("t:TackleShopCatalog").Select(g => AssetDatabase.LoadAssetAtPath<TackleShopCatalog>(AssetDatabase.GUIDToAssetPath(g))).Single();
         var items = catalog.Items;
@@ -316,9 +390,12 @@ public static class TackleShopSetup
         for (int i = 0; i < items.Length; i++)
         {
             var entry = art.GetArrayElementAtIndex(i);
+            var data = hanging.items.SingleOrDefault(h => h.id == items[i].Id) ?? throw new InvalidOperationException("No hanging art for " + items[i].Id);
             entry.FindPropertyRelative("id").stringValue = items[i].Id;
-            entry.FindPropertyRelative("card").objectReferenceValue = Art($"item-{items[i].Id}-26");
-            entry.FindPropertyRelative("preview").objectReferenceValue = Art($"item-{items[i].Id}-40");
+            entry.FindPropertyRelative("sprite").objectReferenceValue = Art("item-" + items[i].Id);
+            entry.FindPropertyRelative("outline").objectReferenceValue = Art("outline-" + items[i].Id);
+            entry.FindPropertyRelative("size").vector2Value = Vector2.one * data.size * data.pixel;
+            entry.FindPropertyRelative("eye").vector2Value = new Vector2(data.eye[0], data.eye[1]);
         }
     }
 
@@ -339,12 +416,6 @@ public static class TackleShopSetup
     }
 
     // ------------------------------------------------------------------------------------------------------------- helpers
-    /// <summary>A native (x, y, w, h) rectangle in reference pixels.</summary>
-    private static Rect Native(int[] r) => new Rect(r[0] * Scale, r[1] * Scale, r[2] * Scale, r[3] * Scale);
-
-    /// <summary>A native (x0, y0, x1, y1) box in reference pixels (layout.json's board, header, button and sheet boxes).</summary>
-    private static Rect Box(int[] r) => new Rect(r[0] * Scale, r[1] * Scale, (r[2] - r[0]) * Scale, (r[3] - r[1]) * Scale);
-
     private static RectTransform Rect(Transform parent, string name, Rect bounds)
     {
         var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform; rect.SetParent(parent, false);
@@ -395,6 +466,27 @@ public static class TackleShopSetup
         feedback = rect.gameObject.AddComponent<TackleButtonFeedback>(); var data = new SerializedObject(feedback);
         data.FindProperty("visual").objectReferenceValue = press; data.FindProperty("focusCorners").objectReferenceValue = focus.gameObject; data.ApplyModifiedPropertiesWithoutUndo();
         return button;
+    }
+
+    /// <summary>A line of text with a hard drop shadow: a darker copy of it two pixels lower, drawn first.</summary>
+    private static TMP_Text Shadowed(Transform parent, string name, string content, Rect bounds, float size, bool display, Color color, Color shadow, TextAlignmentOptions alignment)
+    {
+        var back = Text(parent, name + " shadow", content, new Rect(bounds.x, bounds.y + 2, bounds.width, bounds.height), size, display, shadow);
+        var text = Text(parent, name, content, bounds, size, display, color);
+        back.alignment = text.alignment = alignment;
+        return text;
+    }
+
+    /// <summary>Gives a layout child a fixed size.</summary>
+    private static void Fixed(GameObject child, float width, float height)
+    {
+        var element = child.AddComponent<LayoutElement>(); element.minWidth = element.preferredWidth = width; element.minHeight = element.preferredHeight = height;
+    }
+
+    /// <summary>Stretches a rectangle over its parent.</summary>
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.pivot = new Vector2(.5f, .5f); rect.offsetMin = rect.offsetMax = Vector2.zero;
     }
 
     private static void Bind(SerializedObject data, string property, UnityEngine.Object value)

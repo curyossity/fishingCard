@@ -1,0 +1,94 @@
+{
+  "items": [
+    {
+      "id": "barbed_hook",
+      "eye": [
+        0.355,
+        0.173
+      ],
+      "size": 370,
+      "pixel": 0.5,
+      "standIn": false
+    },
+    {
+      "id": "living_hook",
+      "eye": [
+        0.275,
+        0.193
+      ],
+      "size": 370,
+      "pixel": 0.5,
+      "standIn": false
+    },
+    {
+      "id": "twinfang_hook",
+      "eye": [
+        0.5,
+        0.2
+      ],
+      "size": 370,
+      "pixel": 0.5,
+      "standIn": false
+    },
+    {
+      "id": "driftwood_rod",
+      "eye": [
+        0.7905,
+        0.1919
+      ],
+      "size": 370,
+      "pixel": 0.5,
+      "standIn": true
+    },
+    {
+      "id": "ironback_rod",
+      "eye": [
+        0.7743,
+        0.1919
+      ],
+      "size": 370,
+      "pixel": 0.5,
+      "standIn": true
+    },
+    {
+      "id": "stormbent_rod",
+      "eye": [
+        0.7743,
+        0.1919
+      ],
+      "size": 370,
+      "pixel": 0.5,
+      "standIn": true
+    },
+    {
+      "id": "tideglass_reel",
+      "eye": [
+        0.4581,
+        0.1919
+      ],
+      "size": 370,
+      "pixel": 0.5,
+      "standIn": true
+    },
+    {
+      "id": "clockwork_reel",
+      "eye": [
+        0.5392,
+        0.1919
+      ],
+      "size": 370,
+      "pixel": 0.5,
+      "standIn": true
+    },
+    {
+      "id": "pearlwind_reel",
+      "eye": [
+        0.4014,
+        0.1919
+      ],
+      "size": 370,
+      "pixel": 0.5,
+      "standIn": true
+    }
+  ]
+}

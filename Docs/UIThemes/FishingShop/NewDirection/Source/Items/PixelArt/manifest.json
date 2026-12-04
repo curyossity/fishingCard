@@ -1,0 +1,42 @@
+{
+  "method": "Built-in ImageGen restyling of the original three Deepwater shop hooks. Each redraw was normalized to a 72 × 72 logical grid with a limited palette and saved at 4× nearest-neighbor scale.",
+  "logicalSize": [
+    72,
+    72
+  ],
+  "pngSize": [
+    288,
+    288
+  ],
+  "alpha": "0 or 255. Canvas margins and hook eyes are transparent.",
+  "eyeCoordinates": "Normalized x and y measured from the top left, for nail placement.",
+  "items": [
+    {
+      "file": "barbed-hook.png",
+      "eye": [
+        0.3566,
+        0.1875
+      ],
+      "opaqueColors": 22,
+      "prompt": "Redraw the supplied exact inventory hook as authentic hand-placed 2D PIXEL ART for Deepwater's dark harbor tackle shop. This is a faithful restyling of the same item, not a new design. Preserve its front view, silhouette, proportions, line-eye opening, number of points, iconic colors, crop and orientation. DELIBERATELY use a coarse common 72x72 logical sprite grid enlarged by nearest-neighbor into the final PNG. The pixels must be large and visibly square at full preview size. Draw stepped diagonal edges on a consistent grid, deliberate flat clusters of 2–6 pixels, grouped highlights and selective one-native-pixel deep warm shadow on the outer edge. Use about 16–24 discrete colors total, including warm muted highlights from top left and near-black shadow. Large solid stepped bands of color, only limited pixel clusters for wear. Strong silhouette on dark walnut wood and pale parchment. This style resembles hand-pixeled 16-bit inventory art. No antialiasing, gradients, smooth painting, blurred bevels, 3D, speckled photograph textures, smooth airbrush, fine painterly shading or glow. Exactly one object, centered within the square, with clean real RGBA alpha outside the object and inside the line eye, no backing plate, line, wall, text, shadow or other items. The line eye remains empty as a visible opening so the item can hang on a nail. Keep the dark cool forged iron single J silhouette, copper wraps below the eye and exactly one pointed inner barb. Use blue-gray flat iron planes and small clustered copper-orange highlights."
+    },
+    {
+      "file": "living-hook.png",
+      "eye": [
+        0.2778,
+        0.2014
+      ],
+      "opaqueColors": 20,
+      "prompt": "Redraw the supplied exact inventory hook as authentic hand-placed 2D PIXEL ART for Deepwater's dark harbor tackle shop. This is a faithful restyling of the same item, not a new design. Preserve its front view, silhouette, proportions, line-eye opening, number of points, iconic colors, crop and orientation. DELIBERATELY use a coarse common 72x72 logical sprite grid enlarged by nearest-neighbor into the final PNG. The pixels must be large and visibly square at full preview size. Draw stepped diagonal edges on a consistent grid, deliberate flat clusters of 2–6 pixels, grouped highlights and selective one-native-pixel deep warm shadow on the outer edge. Use about 16–24 discrete colors total, including warm muted highlights from top left and near-black shadow. Large solid stepped bands of color, only limited pixel clusters for wear. Strong silhouette on dark walnut wood and pale parchment. This style resembles hand-pixeled 16-bit inventory art. No antialiasing, gradients, smooth painting, blurred bevels, 3D, speckled photograph textures, smooth airbrush, fine painterly shading or glow. Exactly one object, centered within the square, with clean real RGBA alpha outside the object and inside the line eye, no backing plate, line, wall, text, shadow or other items. The line eye remains empty as a visible opening so the item can hang on a nail. Keep the broad organic crescent with an aged mother-of-pearl ivory body, one inward point, scalloped shell underside and two olive kelp-fiber turns below the eye. Express pearl with stepped cream, honey-tan and muted seafoam facets in flat clusters."
+    },
+    {
+      "file": "twinfang-hook.png",
+      "eye": [
+        0.4979,
+        0.2035
+      ],
+      "opaqueColors": 21,
+      "prompt": "Redraw the supplied exact inventory hook as authentic hand-placed 2D PIXEL ART for Deepwater's dark harbor tackle shop. This is a faithful restyling of the same item, not a new design. Preserve its front view, silhouette, proportions, line-eye opening, number of points, iconic colors, crop and orientation. DELIBERATELY use a coarse common 72x72 logical sprite grid enlarged by nearest-neighbor into the final PNG. The pixels must be large and visibly square at full preview size. Draw stepped diagonal edges on a consistent grid, deliberate flat clusters of 2–6 pixels, grouped highlights and selective one-native-pixel deep warm shadow on the outer edge. Use about 16–24 discrete colors total, including warm muted highlights from top left and near-black shadow. Large solid stepped bands of color, only limited pixel clusters for wear. Strong silhouette on dark walnut wood and pale parchment. This style resembles hand-pixeled 16-bit inventory art. No antialiasing, gradients, smooth painting, blurred bevels, 3D, speckled photograph textures, smooth airbrush, fine painterly shading or glow. Exactly one object, centered within the square, with clean real RGBA alpha outside the object and inside the line eye, no backing plate, line, wall, text, shadow or other items. The line eye remains empty as a visible opening so the item can hang on a nail. Keep the antique bronze center stem with one round line eye and exactly two symmetrical hooked points with barbs. Keep the small rivet and use dark bronze, a warm golden rim and muted green patina in stepped clusters."
+    }
+  ]
+}

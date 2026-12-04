@@ -2,7 +2,26 @@
 
 29 November 2026. Validation of the walrus's tackle shop as the Harbor's first screen (`TackleShopView`, `ShopKeeperIdle`, `TackleShopSetup`). The design and art sources are in [UIThemes/FishingShop](../../UIThemes/FishingShop/README.md).
 
-## Checks
+## Hanging stock (4 December 2026)
+
+The pinned paper board was replaced by stock hanging on nails on the wall ([design](../../UIThemes/FishingShop/NewDirection/README.md#hanging-stock)). Both checks were rewritten for it:
+- **`ValidateAssets`:** passed 132 assertions. It was re-run after the selection glow became a thin outline.
+  - The view's fields, the three tabs and the three nails are bound.
+  - Each nail marks keyboard focus with its own outline, not the shared corners.
+  - Each catalogue item has hanging art, a matching outline ring, its size and an eye inside its sprite.
+  - The inspection card is hidden, 9-sliced and never blocks the pointer.
+  - The scene and hanging art are imported bilinear, and the coin point-filtered.
+- **`Begin` (live):** passed 37 assertions.
+  - Each category opens with nothing selected and the button idle.
+  - Each item hangs by its eye on its nail, its corner on whole reference pixels.
+  - Selecting an item lights only its nail, outline and notch, and buys nothing.
+  - Hovering an item opens its card with its name, phase, ability and price, pointing at it. Leaving closes the card, and a click alone draws no frame.
+  - Keyboard navigation frames the item and opens its card.
+  - Purchase, equip, the disabled NEED MORE GOLD, the Black Market hand-off and setting sail behave as before.
+
+The captures now show the hanging stock: FirstScreen, Reels, Purchase and BlackMarket, plus a new Inspected.png (a hovered reel's card). The 29 November captures of the board described below remain in the git history (up to commit 5d32e06).
+
+## Checks (29 November 2026, pinned board)
 
 **`TackleShopScreenChecks.ValidateAssets`** (Fishing Cards → Validation → Tackle Shop (Assets)) ran in edit mode and passed 206 assertions. It covers:
 - The prefab is hidden by default, and its canvas sits between the Harbor (80) and the transition and preparation layers.

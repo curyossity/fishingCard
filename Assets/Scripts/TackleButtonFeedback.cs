@@ -20,6 +20,11 @@ public sealed class TackleButtonFeedback : MonoBehaviour, IPointerEnterHandler, 
     private float actionPress;
     private CanvasGroup visualGroup;
 
+    /// <summary>True while the pointer is over the control.</summary>
+    public bool Hovered => hovered;
+    /// <summary>True while keyboard/gamepad navigation (not the pointer or code) holds the selection on an interactable control.</summary>
+    public bool NavigationFocused => selected && button != null && button.IsInteractable();
+
     /// <summary>Caches the input surface and its resting visual offset once.</summary>
     private void Awake() { button = GetComponent<UnityEngine.UI.Button>(); visualGroup = visual.GetComponent<CanvasGroup>(); origin = visual.anchoredPosition; }
     /// <summary>Applies disabled styling to artwork and text together when the authoritative command availability changes.</summary>

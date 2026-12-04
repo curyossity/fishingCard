@@ -17,7 +17,9 @@ Board, top to bottom: category cards (rod / reel / hook), a sign plank (category
 lone pin. Text is native UI in Unity (PressStart2P / VT323, the game's fonts); here it is set at display scale.
 
 Run: .local-tools/earshot/venv/Scripts/python.exe -I Tools/Art/make_shop_ui.py
-Writes Docs/UIThemes/FishingShop/ShopUI-<Category>.png (1920 x 1080) and the processed item sprites in Layers/items.
+Writes Docs/UIThemes/FishingShop/ShopUI-<Category>.png (1920 x 1080), the processed item sprites in Layers/items and the
+game's gold coin (Assets/UIThemes/TackleApparatus/Art/Shop/coin.png). The board itself is no longer in the game: the shop
+hangs its stock on the wall (make_shop_hanging_items.py).
 """
 import json
 import sys
@@ -357,70 +359,17 @@ PRODUCTION = ROOT / "Assets/UIThemes/TackleApparatus/Art/Shop"
 COIN_SHAPE = [" #### ", "######", "######", "######", "######", " #### "]
 
 
-def shadow_baked(layer, lifted):
-    """A pinned sprite with its board shadow baked in, and the offset of the sprite's top-left from the item's rest place:
-    resting cards cast a 1 px shadow; a lifted card sits 3 px up-left with a deeper shadow (see pinned)."""
-    probe = Image.new("RGBA", (layer.width + 10, layer.height + 10), (0, 0, 0, 0))
-    x, y = pinned(probe, layer, (3, 3), lifted=lifted)
-    box = probe.getbbox()
-    return probe.crop(box), (box[0] - 3, box[1] - 3)
-
-
 def export_production():
-    """Writes the game's shop sprites (native pixels; the Unity setup shows them at 4x, point-filtered) and layout.json, the
-    native rectangles the setup builds the screen from. Item and paper sprites are stable per catalogue position."""
+    """Writes the one sprite the game still takes from this mockup: the 6 x 6 gold coin (the shop's Gold and prices; the
+    hanging stock itself comes from make_shop_hanging_items.py)."""
     PRODUCTION.mkdir(parents=True, exist_ok=True)
-    out = {}
-    save = lambda img, name: img.save(PRODUCTION / f"{name}.png")
-    # The shop scene behind the board comes from make_walrus_shop_idle.py (Art/Shop/Scene).
-    bx0, by0, bx1, by1 = BOARD
-    save(material("board", (bx1 - bx0, by1 - by0), .3, cut=False), "board"); out["board"] = list(BOARD)
-    for name, rect, light in (("plank-header", HEADER, .35), ("plank-action", BUTTON, .65), ("plank-action-dim", BUTTON, .15)):
-        sprite, off = shadow_baked(material("plank", (rect[2] - rect[0], rect[3] - rect[1]), light), False)
-        save(sprite, name); out[{"plank-header": "plankHeader", "plank-action": "plankAction", "plank-action-dim": "plankActionDim"}[name]] = [rect[0] + off[0], rect[1] + off[1], sprite.width, sprite.height]
-    out["header"], out["button"] = list(HEADER), list(BUTTON)
-    tab_h = TABS_Y[1] - TABS_Y[0]
-    out["tabs"] = []
-    for i, (cat, tx) in enumerate(tabs()):
-        entry = {"rect": [tx, TABS_Y[0], TAB_W, tab_h]}
-        for state, dim, lifted in (("rest", .55, False), ("open", 1.0, True)):
-            sprite, off = shadow_baked(contract_paper(TAB_W, tab_h, 60 + i, [], [], dim), lifted)
-            save(sprite, f"tab-{i}-{state}"); entry[state] = [off[0], off[1], sprite.width, sprite.height]
-        icon = item_sprite(TAB_ITEM[cat], ICON_TAB); save(icon, f"tab-{i}-icon")
-        a = np.array(icon); a[..., :3] = to_palette(a[..., :3].astype(float) * .7); save(Image.fromarray(a, "RGBA"), f"tab-{i}-icon-dim")
-        entry["icon"] = [(TAB_W - ICON_TAB) // 2, 4, ICON_TAB]
-        out["tabs"].append(entry)
-    sx0, sy0, sx1, sy1 = SHEET
-    sw, shh = sx1 - sx0, sy1 - sy0
-    name_band = (TEXT_X0 - sx0 - 2, 4, sw - 5, 14)
-    price_band = (TEXT_X0 - sx0 - 2, shh - 12, TEXT_X0 - sx0 + 52, shh - 3)
-    sprite, off = shadow_baked(contract_paper(sw, shh, 70, [], [name_band, price_band]), False)
-    save(sprite, "sheet")
-    out["sheet"] = {"rect": list(SHEET), "sprite": [sx0 + off[0], sy0 + off[1], sprite.width, sprite.height],
-                    "art": list(PREVIEW_ART), "textX": TEXT_X0, "nameBand": [sx0 + name_band[0], sy0 + name_band[1], sx0 + name_band[2], sy0 + name_band[3]],
-                    "priceBand": [sx0 + price_band[0], sy0 + price_band[1], sx0 + price_band[2], sy0 + price_band[3]]}
-    out["cells"] = []
-    for i, (x, y) in enumerate(cells()):
-        entry = {"rect": [x, y, CELL_W, CELL_H], "icon": [(CELL_W - ICON_CARD) // 2, 4, ICON_CARD], "band": [3, CELL_H - 11, CELL_W - 3, CELL_H - 3],
-                 "pin": [CELL_W // 2 - 1, 4]}
-        for state, dim, lifted in (("rest", .8, False), ("lifted", 1.0, True)):
-            sprite, off = shadow_baked(contract_paper(CELL_W, CELL_H, 80 + i, [], [(3, CELL_H - 11, CELL_W - 3, CELL_H - 3)], dim), lifted)
-            save(sprite, f"card-{i}-{state}"); entry[state] = [off[0], off[1], sprite.width, sprite.height]
-        out["cells"].append(entry)
-    out["lift"] = 3
-    for cat, items in CATALOG.items():
-        for item_id, *_ in items:
-            for size in (ICON_CARD, ICON_PREVIEW):
-                save(item_sprite(item_id, size), f"item-{item_id.replace('-', '_')}-{size}")
     coin = np.zeros((6, 6, 4), np.uint8)
     for j, row in enumerate(COIN_SHAPE):
         for i, ch in enumerate(row):
             if ch == "#":
                 coin[j, i, :3] = OCHRE[3] if j == 0 or (i == 0 and j < 5) else OCHRE[1] if j >= 4 else GOLD; coin[j, i, 3] = 255
-    save(Image.fromarray(coin, "RGBA"), "coin")
-    pin = Image.new("RGBA", (3, 3), (0, 0, 0, 0)); lone_pin(pin, 0, 0); save(pin, "pin")
-    (PRODUCTION / "layout.json").write_text(json.dumps(out, indent=1))
-    print("production sprites", PRODUCTION)
+    Image.fromarray(coin, "RGBA").save(PRODUCTION / "coin.png")
+    print("production sprite", PRODUCTION / "coin.png")
 
 
 def main():

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepwater · Hanging Hook Inventory</title>
+<style>
+  @font-face {
+    font-family: Press;
+    src: url("../../../../../Assets/UIThemes/TackleApparatus/Fonts/PressStart2P-Regular.ttf");
+  }
+  @font-face {
+    font-family: Terminal;
+    src: url("../../../../../Assets/UIThemes/TackleApparatus/Fonts/VT323-Regular.ttf");
+  }
+  :root {
+    color-scheme: dark;
+    --wood: url("../Source/FullResolution/shop-concept-source.png");
+    --paper: url("../../../../../Docs/UIThemes/BlackMarketConcept/Assets/contract-card.png");
+    --coin: url("../../../../../Assets/UIThemes/TackleApparatus/Art/Shop/coin.png");
+    --display: Press, monospace;
+    --body: Terminal, monospace;
+    --cream: #f4dfb5;
+    --gold: #edc17a;
+    --ink: #402b1e;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    color: var(--cream);
+    background: #100c0a;
+    font-family: var(--body);
+  }
+  button { color: inherit; font: inherit; cursor: pointer; }
+  button:focus-visible { outline: none; }
+  h1, h2, p { margin: 0; }
+  .scene {
+    position: relative;
+    width: min(100vw, calc(100svh * 16 / 9));
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    container-type: inline-size;
+    background: var(--wood) center / 100% 100%;
+  }
+  .shop {
+    position: absolute;
+    inset: 8% 3.25% auto 63.4%;
+    height: 82.2%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .board { padding: 1.04cqw 1.08cqw .52cqw; }
+  .heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .15cqw .12cqw .88cqw;
+  }
+  h1 { font: 1.24cqw/1.25 var(--display); text-shadow: 0 2px #27180e; }
+  .gold {
+    padding: .2cqw .56cqw;
+    display: inline-flex;
+    align-items: center;
+    gap: .35cqw;
+    color: var(--gold);
+    font-size: 1.46cqw;
+    line-height: 1;
+  }
+  .coin {
+    inline-size: .8cqw;
+    block-size: .8cqw;
+    display: inline-block;
+    background: var(--coin) center / contain no-repeat;
+    image-rendering: pixelated;
+  }
+  .categories {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .35cqw;
+  }
+  .category {
+    min-height: 2.45cqw;
+    display: grid;
+    place-items: center;
+    color: #d4ba97;
+    font: .65cqw var(--display);
+  }
+  .category[aria-current="page"] {
+    color: #f6ce87;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: .52cqw;
+  }
+  .pegboard {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .3cqw;
+    height: 16cqw;
+    margin-top: .82cqw;
+  }
+  .hook {
+    position: relative;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    align-self: stretch;
+  }
+  .hook-art {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    isolation: isolate;
+  }
+  .hook-art::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 8cqw;
+    width: 11.5cqw;
+    height: 12.2cqw;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(ellipse, #c4793c77, #b66d382c 47%, transparent 72%);
+    z-index: -1;
+    opacity: 0;
+  }
+  .hook[aria-pressed="true"] .hook-art::before { opacity: 1; }
+  .hook:focus-visible .hook-art::before {
+    opacity: 1;
+    background: radial-gradient(ellipse, #c4a17b77, #b89d792c 47%, transparent 72%);
+  }
+  .hook img {
+    position: absolute;
+    inline-size: 9.65cqw;
+    block-size: 9.65cqw;
+    left: calc(50% - var(--eye-x) * 9.65cqw);
+    top: calc(3.55cqw - var(--eye-y) * 9.65cqw);
+    object-fit: contain;
+    filter: drop-shadow(.13cqw .25cqw .14cqw #080503e8);
+  }
+  .nail {
+    position: absolute;
+    top: 3.55cqw;
+    left: 50%;
+    width: .64cqw;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    box-shadow: 1px 2px 1px #0a0604;
+    border: 1px solid #483122;
+    background: linear-gradient(135deg, #d1a668 12%, #977246 41%, #66482d 43%, #806240 72%, #493221);
+    border-radius: 30%;
+  }
+  .hook[aria-pressed="true"] .nail { background: linear-gradient(135deg, #ffe6ae 15%, #ac753e 55%, #54351d); }
+  .selection-notch {
+    position: absolute;
+    left: 50%;
+    top: 1.5cqw;
+    width: .6cqw;
+    height: .5cqw;
+    background: #e9b86f;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform: translateX(-50%);
+    visibility: hidden;
+  }
+  .hook[aria-pressed="true"] .selection-notch { visibility: visible; }
+  .tip {
+    --point: 82%;
+    z-index: 1;
+    position: absolute;
+    top: 53%;
+    left: 2%;
+    right: 2%;
+    padding: .77cqw .91cqw .64cqw;
+    color: var(--ink);
+    background: var(--paper) 57% 25% / 165% 460%;
+    box-shadow: 0 .3cqw .9cqw #000c;
+  }
+  .tip::before {
+    position: absolute;
+    content: "";
+    left: var(--point);
+    top: -.57cqw;
+    inline-size: .85cqw;
+    block-size: .85cqw;
+    rotate: 45deg;
+    translate: -50%;
+    background: #e4c197;
+  }
+  .tip h2 {
+    position: relative;
+    padding: .31cqw .08cqw .1cqw;
+    font: .84cqw/1.3 var(--display);
+    color: #402b1e;
+  }
+  .role {
+    margin: .63cqw .08cqw .3cqw;
+    color: #704b33;
+    font: .49cqw/1.3 var(--display);
+  }
+  .description { margin: .3cqw .08cqw .5cqw; font-size: 1.42cqw; line-height: 1.03; }
+  .tip-price {
+    display: flex;
+    align-items: center;
+    gap: .31cqw;
+    padding: .31cqw .08cqw 0;
+    color: #674321;
+    font-size: 1.35cqw;
+  }
+  .purchase-rail { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .8cqw; padding: .68cqw .75cqw; }
+  .selected-item { min-width: 0; padding-left: .18cqw; }
+  .selected-item span { display: block; font-size: 1.03cqw; color: #c0a383; }
+  .selected-item strong { display: block; font: .63cqw/1.5 var(--display); color: #f6dfb6; }
+  .buy {
+    display: flex;
+    align-items: center;
+    gap: .47cqw;
+    justify-content: center;
+    min-height: 2.95cqw;
+    min-width: 12.2cqw;
+    padding: .3cqw .6cqw;
+    border: 0;
+    background: linear-gradient(#d1945e50, #6f401d15), var(--wood) right 74% / auto 390%, #694527;
+    color: #ffe0a8;
+    font: .65cqw/1.3 var(--display);
+    text-shadow: 0 2px #382312;
+  }
+  .buy:hover:not(:disabled), .buy:focus-visible { filter: brightness(1.22); }
+  .buy:disabled { cursor: default; opacity: .64; }
+  .buy-price { display: inline-flex; align-items: center; gap: .27cqw; color: #ffdc9e; font: 1.35cqw/1 var(--body); }
+  .travel {
+    position: absolute;
+    left: 3.25%;
+    bottom: 4.4%;
+    display: flex;
+    align-items: center;
+    gap: .63cqw;
+    padding: .49cqw .69cqw;
+    background: #211712e9;
+    font-size: 1.46cqw;
+  }
+  .travel kbd { color: #eec18a; padding: .25cqw; font: .46cqw var(--display); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<main class="scene" aria-label="Deepwater tackle shop mockup">
+  <div class="travel"><kbd>SPACE</kbd><span>Set out</span></div>
+  <section class="shop" aria-labelledby="shopTitle">
+    <div class="board">
+      <header class="heading">
+        <h1 id="shopTitle">TACKLE SHOP</h1>
+        <span class="gold" aria-label="640 gold"><i class="coin"></i><span id="balance">640</span></span>
+      </header>
+      <div class="categories" aria-label="Equipment categories">
+        <span class="category">RODS</span><span class="category">REELS</span>
+        <span class="category" aria-current="page">HOOKS</span>
+      </div>
+      <div class="pegboard" aria-label="Hooks hanging in stock">
+        <button type="button" class="hook" aria-label="Barbed Hook" aria-pressed="false" style="--eye-x:.355;--eye-y:.173">
+          <i class="selection-notch"></i><span class="hook-art"><img src="../Source/Items/barbed-hook.png" alt=""><i class="nail"></i></span>
+        </button>
+        <button type="button" class="hook" aria-label="Living Hook" aria-pressed="false" style="--eye-x:.275;--eye-y:.193">
+          <i class="selection-notch"></i><span class="hook-art"><img src="../Source/Items/living-hook.png" alt=""><i class="nail"></i></span>
+        </button>
+        <button type="button" class="hook" aria-label="Twinfang Hook" aria-pressed="false" style="--eye-x:.50;--eye-y:.20">
+          <i class="selection-notch"></i><span class="hook-art"><img src="../Source/Items/twinfang-hook.png" alt=""><i class="nail"></i></span>
+        </button>
+      </div>
+    </div>
+    <section class="tip" id="itemTip" role="tooltip" hidden>
+      <h2 id="tipName"></h2>
+      <p class="role">BUILD · RIG &amp; HAUL</p>
+      <p class="description" id="tipDescription"></p>
+      <div class="tip-price"><i class="coin" id="tipCoin"></i><span id="tipPrice"></span></div>
+    </section>
+    <div class="purchase-rail">
+      <div class="selected-item"><span>Selected hook</span><strong id="selectedName">Choose a hook</strong></div>
+      <button class="buy" id="buy" type="button" disabled>
+        <span id="buyLabel">PURCHASE</span>
+        <span class="buy-price" id="buyPrice" hidden><i class="coin"></i><span></span></span>
+      </button>
+    </div>
+    <span class="sr-only" id="status" role="status"></span>
+  </section>
+</main>
+<script>
+  const items = [
+    { name: 'Barbed Hook', price: 100, detail: 'Hammered iron with a copper binding and a single sharp barb.' },
+    { name: 'Living Hook', price: 250, detail: 'A mother-of-pearl crescent bound with dried kelp fiber.' },
+    { name: 'Twinfang Hook', price: 300, detail: 'Two inward barbs forged from a single piece of bronze.' },
+  ];
+  const get = id => document.getElementById(id);
+  const hooks = [...document.querySelectorAll('.hook')];
+  const tooltip = get('itemTip');
+  const owned = new Set();
+  let hovered = -1;
+  let focused = -1;
+  let selected = -1;
+  let equipped = -1;
+  let gold = 640;
+
+  function showTooltip() {
+    const inspected = hovered >= 0 ? hovered : focused;
+    hooks.forEach((hook, index) => {
+      if (index === inspected) hook.setAttribute('aria-describedby', tooltip.id);
+      else hook.removeAttribute('aria-describedby');
+    });
+    tooltip.hidden = inspected < 0;
+    if (inspected < 0) return;
+    const item = items[inspected];
+    tooltip.style.setProperty('--point', ['15%', '50%', '84%'][inspected]);
+    get('tipName').textContent = item.name.toUpperCase();
+    get('tipDescription').textContent = item.detail;
+    get('tipCoin').hidden = owned.has(inspected);
+    get('tipPrice').textContent = equipped === inspected ? 'Equipped' : owned.has(inspected) ? 'Owned' : `${item.price} gold`;
+  }
+
+  function showPurchaseState() {
+    hooks.forEach((hook, index) => hook.setAttribute('aria-pressed', String(index === selected)));
+    const item = items[selected];
+    const isOwned = owned.has(selected);
+    const isEquipped = selected >= 0 && selected === equipped;
+    const affordable = item && gold >= item.price;
+    get('selectedName').textContent = item?.name.toUpperCase() ?? 'Choose a hook';
+    get('balance').textContent = gold;
+    get('balance').parentElement.setAttribute('aria-label', `${gold} gold`);
+    get('buy').disabled = !item || isEquipped || (!isOwned && !affordable);
+    get('buyLabel').textContent = isEquipped ? 'EQUIPPED' : isOwned ? 'EQUIP' : item && !affordable ? 'NEED MORE GOLD' : 'PURCHASE';
+    get('buyPrice').hidden = !item || isOwned || !affordable;
+    get('buyPrice').lastElementChild.textContent = item?.price ?? '';
+  }
+
+  hooks.forEach((hook, index) => {
+    hook.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch') return;
+      hovered = index;
+      showTooltip();
+    });
+    hook.addEventListener('pointerleave', () => {
+      hovered = -1;
+      showTooltip();
+    });
+    hook.addEventListener('focus', () => {
+      // Mouse focus should not leave an inspection card stuck open after the pointer leaves.
+      if (!hook.matches(':focus-visible')) return;
+      focused = index;
+      showTooltip();
+    });
+    hook.addEventListener('blur', () => {
+      focused = -1;
+      showTooltip();
+    });
+    hook.addEventListener('click', event => {
+      selected = index;
+      if (event.pointerType === 'touch') {
+        focused = index;
+        showTooltip();
+      }
+      showPurchaseState();
+    });
+    hook.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        hovered = -1;
+        focused = -1;
+        showTooltip();
+        return;
+      }
+      const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      if (direction === 0) return;
+      event.preventDefault();
+      hovered = -1;
+      hooks[(index + direction + hooks.length) % hooks.length].focus();
+    });
+  });
+  get('buy').addEventListener('click', () => {
+    const item = items[selected];
+    if (!item || selected === equipped) return;
+    if (owned.has(selected)) {
+      equipped = selected;
+      get('status').textContent = `${item.name} equipped in the mockup.`;
+    } else if (gold >= item.price) {
+      gold -= item.price;
+      owned.add(selected);
+      get('status').textContent = `${item.name} purchased in the mockup.`;
+    }
+    showPurchaseState();
+    showTooltip();
+    if (get('buy').disabled) hooks[selected].focus();
+  });
+  showPurchaseState();
+</script>
+</body>
+</html>

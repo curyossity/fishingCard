@@ -12,7 +12,9 @@ using UnityEngine.InputSystem.LowLevel;
 /// <summary>
 /// Validates the walrus's tackle shop, the Harbor's first screen. Edit mode: the generated prefab, its art imports, bindings,
 /// keeper animation data and the comparison scene's Harbor binding. Live (fresh comparison Play session): the shop opens
-/// first, renders the controller's catalogue and wallet, switches categories, purchases or reports the shortfall, opens
+/// first, renders the controller's catalogue and wallet, hangs each category's items by their eyes on the nails, opens the
+/// inspection card on hover or keyboard navigation (never on a click alone), selects items, purchases or reports the
+/// shortfall, opens
 /// the Black Market on Space without stacking steps, returns to the shop on Back and closes when the expedition starts. The
 /// progression save is backed up first and restored afterwards, so the check never changes the player's save.
 /// </summary>
@@ -33,10 +35,27 @@ public static class TackleShopScreenChecks
         Check(canvas.renderMode == RenderMode.ScreenSpaceOverlay && canvas.sortingOrder > 80 && canvas.sortingOrder < 400,
             "The shop canvas must sit above the Harbor and phase canvases and below the transition and preparation layers.");
         var view = new SerializedObject(prefab.GetComponent<TackleShopView>());
-        foreach (string field in new[] { "categoryLabel", "goldLabel", "previewArt", "previewCoin", "previewName", "previewAbility", "previewPrice",
-                     "previewState", "action", "setOut", "actionPlank", "actionLit", "actionDim", "actionLabel" })
+        foreach (string field in new[] { "goldLabel", "tip", "tipPoint", "tipName", "tipRole", "tipDescription", "tipPrice", "tipCoin",
+                     "selectedCaption", "selectedName", "action", "setOut", "actionFace", "actionLabel", "actionLabelShadow", "actionPrice",
+                     "actionPriceGroup", "nailRest", "nailLit" })
             Check(view.FindProperty(field).objectReferenceValue != null, "Shop field is unbound: " + field);
-        Check(view.FindProperty("tabs").arraySize == 3 && view.FindProperty("cards").arraySize == 6, "The board needs three tabs and six item places.");
+        var pegs = view.FindProperty("pegs");
+        Check(view.FindProperty("tabs").arraySize == 3 && pegs.arraySize == 3, "The wall needs three category tabs and three nails.");
+        for (int i = 0; i < pegs.arraySize; i++)
+        {
+            var peg = pegs.GetArrayElementAtIndex(i);
+            Check(new[] { "button", "feedback", "art", "outline", "focusOutline", "nail", "notch" }.All(f => peg.FindPropertyRelative(f).objectReferenceValue != null),
+                "Nail " + i + " is not fully bound.");
+            var feedback = (TackleButtonFeedback)peg.FindPropertyRelative("feedback").objectReferenceValue;
+            var focus = (GameObject)new SerializedObject(feedback).FindProperty("focusCorners").objectReferenceValue;
+            Check(focus != null && focus == ((UnityEngine.UI.Image)peg.FindPropertyRelative("focusOutline").objectReferenceValue).gameObject && !focus.activeSelf,
+                "Nail " + i + " does not mark keyboard focus with its outline.");
+            Check(!((UnityEngine.UI.Image)peg.FindPropertyRelative("outline").objectReferenceValue).enabled
+                && !((UnityEngine.UI.Image)peg.FindPropertyRelative("notch").objectReferenceValue).enabled, "Nail " + i + " starts selected.");
+        }
+        var tip = (RectTransform)view.FindProperty("tip").objectReferenceValue;
+        Check(!tip.gameObject.activeSelf && tip.GetComponent<CanvasGroup>() is var tipGroup && tipGroup != null && !tipGroup.blocksRaycasts
+            && tip.GetComponent<UnityEngine.UI.Image>().type == UnityEngine.UI.Image.Type.Sliced, "The inspection card is visible, blocks the pointer or is not 9-sliced.");
         var catalog = AssetDatabase.FindAssets("t:TackleShopCatalog").Select(g => AssetDatabase.LoadAssetAtPath<TackleShopCatalog>(AssetDatabase.GUIDToAssetPath(g))).Single();
         var art = view.FindProperty("itemArt");
         foreach (var item in catalog.Items)
@@ -46,21 +65,29 @@ public static class TackleShopScreenChecks
             {
                 var entry = art.GetArrayElementAtIndex(i);
                 if (entry.FindPropertyRelative("id").stringValue != item.Id) continue;
-                found = entry.FindPropertyRelative("card").objectReferenceValue != null && entry.FindPropertyRelative("preview").objectReferenceValue != null;
+                var eye = entry.FindPropertyRelative("eye").vector2Value;
+                var size = entry.FindPropertyRelative("size").vector2Value;
+                var sprite = (Sprite)entry.FindPropertyRelative("sprite").objectReferenceValue;
+                var ring = (Sprite)entry.FindPropertyRelative("outline").objectReferenceValue;
+                // Drawn at twice the stage's resolution, so each texel is half a reference pixel.
+                found = sprite != null && ring != null && ring.rect.size == sprite.rect.size && size == sprite.rect.size / 2
+                    && eye.x > 0 && eye.x < 1 && eye.y > 0 && eye.y < 1;
             }
-            Check(found, "No shop art for catalogue item " + item.Id);
+            Check(found, "No hanging art, matching outline, size or eye for catalogue item " + item.Id);
         }
         foreach (var slot in Enum.GetValues(typeof(EquipmentSlot)).Cast<EquipmentSlot>())
-            Check(catalog.Items.Count(i => i.Slot == slot) <= 6, "More " + slot + " items than the board has places.");
+            Check(catalog.Items.Count(i => i.Slot == slot) <= pegs.arraySize, "More " + slot + " items than the wall has nails.");
         foreach (string file in Directory.GetFiles(TackleShopSetup.ArtRoot, "*.png", SearchOption.AllDirectories))
         {
             string path = file.Replace('\\', '/');
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            // The board's pixel art stays crisp; the scene's full-resolution renders are scaled smoothly.
-            var filter = path.StartsWith(TackleShopSetup.SceneRoot) ? FilterMode.Bilinear : FilterMode.Point;
+            // The scene's renders and the hanging stock are scaled smoothly; the 6 px pixel-art coin stays crisp.
+            var filter = TackleShopSetup.IsPixelArt(path) ? FilterMode.Point : FilterMode.Bilinear;
             Check(importer.textureType == TextureImporterType.Sprite && importer.filterMode == filter && !importer.mipmapEnabled
                 && importer.textureCompression == TextureImporterCompression.Uncompressed, "Shop art is imported with the wrong filtering or compression: " + file);
         }
+        Check(((TextureImporter)AssetImporter.GetAtPath(TackleShopSetup.HangingRoot + "tip-paper.png")).spriteBorder == Vector4.one * TackleShopSetup.TipBorder,
+            "The inspection card's paper is not 9-sliced.");
         var idle = prefab.GetComponentInChildren<ShopKeeperIdle>(true);
         Check(idle != null, "The shop scene has no idle animation.");
         if (idle != null)
@@ -125,43 +152,68 @@ public static class TackleShopScreenChecks
         var view = new SerializedObject(shop);
         Check(((TMPro.TMP_Text)view.FindProperty("goldLabel").objectReferenceValue).text == owner.TotalGold.ToString(), "The shop does not show the wallet.");
         yield return new WaitForSecondsRealtime(.3f); yield return new WaitForEndOfFrame(); Capture("FirstScreen");
-        // Categories render the catalogue's items in order, selecting the equipped one or the first.
+        // Categories hang the catalogue's items in order, by their eyes on the nails, with nothing selected yet.
         var catalog = owner.TackleShop.Catalog.Items;
+        var pegs = view.FindProperty("pegs");
+        TackleShopView.Peg Peg(int i) => ((TackleShopView.Peg[])typeof(TackleShopView).GetField("pegs", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(shop))[i];
+        var itemArt = (TackleShopView.ItemArt[])typeof(TackleShopView).GetField("itemArt", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(shop);
         foreach (var slot in Enum.GetValues(typeof(EquipmentSlot)).Cast<EquipmentSlot>())
         {
             shop.ShowCategory(slot);
-            var expected = catalog.Where(i => i.Slot == slot).ToArray(); var equipped = owner.TackleShop.GetEquipped(slot);
-            Check(shop.Category == slot && shop.SelectedItem?.Id == (equipped ?? expected[0]).Id,
-                "Opening " + slot + " did not select its equipped or first item.");
-            var cards = view.FindProperty("cards");
-            for (int i = 0; i < cards.arraySize; i++)
+            var expected = catalog.Where(i => i.Slot == slot).ToArray();
+            Check(shop.Category == slot && shop.SelectedItem == null && shop.ActionText == "PURCHASE" && !shop.Action.interactable,
+                "Opening " + slot + " did not start with nothing selected and the button idle.");
+            for (int i = 0; i < pegs.arraySize; i++)
             {
-                var button = (UnityEngine.UI.Button)cards.GetArrayElementAtIndex(i).FindPropertyRelative("button").objectReferenceValue;
-                var pin = (GameObject)cards.GetArrayElementAtIndex(i).FindPropertyRelative("pin").objectReferenceValue;
-                Check(button.gameObject.activeSelf == i < expected.Length && pin.activeSelf == i >= expected.Length, slot + " place " + i + " shows the wrong card or pin.");
+                var peg = Peg(i);
+                Check(peg.button.gameObject.activeSelf == i < expected.Length, slot + " nail " + i + " shows the wrong item.");
+                if (i >= expected.Length) continue;
+                var entry = itemArt.Single(a => a.id == expected[i].Id);
+                var corner = peg.art.rectTransform.anchoredPosition;
+                Vector2 eye = corner + new Vector2(entry.eye.x * entry.size.x, -entry.eye.y * entry.size.y);
+                Check(peg.art.sprite == entry.sprite && peg.art.rectTransform.sizeDelta == entry.size && (eye - peg.nail.rectTransform.anchoredPosition).magnitude <= .75f
+                    && corner == new Vector2(Mathf.Round(corner.x), Mathf.Round(corner.y)) && peg.outline.sprite == entry.outline
+                    && peg.outline.rectTransform.anchoredPosition == corner, expected[i].Id + " does not hang by its eye on its nail on whole pixels.");
             }
         }
-        // Selecting a card changes only the inspection.
+        // Selecting an item changes only the selection: its nail lights and the notch marks it; nothing is bought.
         shop.ShowCategory(EquipmentSlot.Reel);
         int gold = owner.TotalGold; var ownedBefore = catalog.Count(i => owner.TackleShop.Owns(i.Id));
         shop.Select(1);
-        Check(shop.SelectedItem.Id == catalog.Where(i => i.Slot == EquipmentSlot.Reel).ElementAt(1).Id && owner.TotalGold == gold
-            && catalog.Count(i => owner.TackleShop.Owns(i.Id)) == ownedBefore, "Selecting a card bought or changed something.");
-        // Hovering or clicking a card never frames it; navigating to it with the keyboard does.
-        var card1 = (UnityEngine.UI.Button)view.FindProperty("cards").GetArrayElementAtIndex(1).FindPropertyRelative("button").objectReferenceValue;
-        var frame1 = (GameObject)new SerializedObject(card1.GetComponent<TackleButtonFeedback>()).FindProperty("focusCorners").objectReferenceValue;
-        var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
-        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
-        card1.GetComponent<TackleButtonFeedback>().OnPointerEnter(pointer);
-        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(card1.gameObject, pointer);
-        Check(!frame1.activeSelf, "Hovering or clicking a card drew a frame.");
-        card1.GetComponent<TackleButtonFeedback>().OnPointerExit(pointer); UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        var reels = catalog.Where(i => i.Slot == EquipmentSlot.Reel).ToArray();
+        Check(shop.SelectedItem.Id == reels[1].Id && owner.TotalGold == gold && catalog.Count(i => owner.TackleShop.Owns(i.Id)) == ownedBefore
+            && Enumerable.Range(0, 3).All(i => Peg(i).notch.enabled == (i == 1) && Peg(i).outline.enabled == (i == 1)),
+            "Selecting an item bought something or marked the wrong nail.");
+        Check(((TMPro.TMP_Text)view.FindProperty("selectedName").objectReferenceValue).text == reels[1].DisplayName.ToUpperInvariant(),
+            "The purchase rail does not name the selected item.");
+        // Hovering an item opens its inspection card (its name, its category's phase, its ability, its price), pointing at it;
+        // leaving closes it. A click alone neither frames the item nor keeps the card open.
+        var es = UnityEngine.EventSystems.EventSystem.current;
+        var pointer = new UnityEngine.EventSystems.PointerEventData(es);
+        var tip = (RectTransform)view.FindProperty("tip").objectReferenceValue;
+        var feedback2 = Peg(2).feedback; var focus2 = (GameObject)new SerializedObject(feedback2).FindProperty("focusCorners").objectReferenceValue;
+        es.SetSelectedGameObject(null);
+        feedback2.OnPointerEnter(pointer); es.SetSelectedGameObject(Peg(2).button.gameObject, pointer); yield return null;
+        var point = (RectTransform)view.FindProperty("tipPoint").objectReferenceValue;
+        float pointX = point.TransformPoint(Vector3.zero).x, pegX = ((RectTransform)Peg(2).button.transform).TransformPoint(((RectTransform)Peg(2).button.transform).rect.center).x;
+        Check(shop.InspectedItem?.Id == reels[2].Id && tip.gameObject.activeSelf && !focus2.activeSelf
+            && ((TMPro.TMP_Text)view.FindProperty("tipName").objectReferenceValue).text == reels[2].DisplayName.ToUpperInvariant()
+            && ((TMPro.TMP_Text)view.FindProperty("tipDescription").objectReferenceValue).text == reels[2].Description
+            && ((TMPro.TMP_Text)view.FindProperty("tipRole").objectReferenceValue).text.StartsWith("NAVIGATE")
+            && Mathf.Abs(pointX - pegX) < 2, "Hovering an item does not open its inspection card pointing at it, or frames it.");
+        yield return new WaitForEndOfFrame(); Capture("Inspected");
+        feedback2.OnPointerExit(pointer); yield return null;
+        Check(shop.InspectedItem == null && !tip.gameObject.activeSelf, "The inspection card stays open after the pointer leaves.");
+        es.SetSelectedGameObject(null);
+        // Keyboard navigation onto an item frames it with its focus outline and opens its card.
         var keys = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
         InputSystem.QueueStateEvent(keys, new KeyboardState(Key.RightArrow)); InputSystem.Update();
-        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(card1.gameObject);
-        InputSystem.QueueStateEvent(keys, new KeyboardState()); InputSystem.Update();
-        Check(frame1.activeSelf, "Keyboard navigation to a card shows no focus frame.");
-        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        es.SetSelectedGameObject(Peg(0).button.gameObject);
+        InputSystem.QueueStateEvent(keys, new KeyboardState()); InputSystem.Update(); yield return null;
+        Check(Peg(0).feedback.NavigationFocused && shop.InspectedItem?.Id == reels[0].Id && tip.gameObject.activeSelf,
+            "Keyboard navigation to an item does not frame it and open its card.");
+        es.SetSelectedGameObject(null); yield return null;
+        Check(!tip.gameObject.activeSelf, "The inspection card stays open after focus leaves.");
         yield return new WaitForEndOfFrame(); Capture("Reels");
         // Purchase through the controller when affordable; otherwise the plank reports the shortfall and stays disabled.
         var target = catalog.Where(i => !owner.TackleShop.Owns(i.Id)).OrderBy(i => i.Price).FirstOrDefault();
@@ -180,7 +232,7 @@ public static class TackleShopScreenChecks
             }
             else
             {
-                Check(!shop.Action.interactable && shop.ActionText == "NEED " + (target.Price - owner.TotalGold) + " MORE", "An unaffordable item is not reported.");
+                Check(!shop.Action.interactable && shop.ActionText == "NEED MORE GOLD", "An unaffordable item is not reported.");
                 shop.Action.onClick.Invoke(); Check(!owner.TackleShop.Owns(target.Id), "An unaffordable item was bought.");
                 purchase = "short of Gold for " + target.Id;
             }
