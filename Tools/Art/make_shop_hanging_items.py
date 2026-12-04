@@ -9,11 +9,10 @@ scaled, like the shop scene):
   The rods are drawn diagonally with their eye at the tip; hung by that eye they are turned so their weight hangs straight
   under the nail (HANG_RODS), as a rod hung by its tip would.
 - outline-<id>.png: a thin white ring (OUTLINE reference px) around the item's silhouette, anti-aliased; the game tints it
-  for the selected item (warm yellow) and for keyboard focus (pale cream).
+  for the selected item (warm yellow), the equipped item (deep red) and keyboard focus (pale cream).
 - items.json: per item, its eye (the point that rests on the nail, as fractions of the sprite), its size in texels and
   the reference pixels per texel it is shown at.
 - nail / nail-lit: the round, domed brass nail head each item hangs on (lit under the selected item).
-- ribbon-owned / ribbon-equipped: the cloth bow tied on an owned item's eye: red when owned, gold when equipped.
 - coin-burst / sparkle / ring: a painted gold coin, a white glint and a soft ring for the purchase and equip effects
   (the glint and ring are tinted by the game).
 - tip-paper / tip-point: the inspection card's deckled paper (9-sliced by the game) and its pointer.
@@ -160,60 +159,6 @@ def nail(lit):
     return big.resize((size, size), Image.BOX).convert("RGBA")
 
 
-RIBBON_BOX = 46                              # the ribbon sprite's square (reference px); its knot sits at RIBBON_KNOT
-RIBBON_KNOT = (.5, .32)
-RIBBONS = {                                   # shadow, base, highlight
-    "ribbon-owned": ((74, 16, 16), (148, 38, 32), (214, 96, 72)),
-    "ribbon-equipped": ((104, 66, 22), (204, 150, 58), (255, 224, 140)),
-}
-
-
-def ribbon(shadow, base, highlight):
-    """A small cloth bow tied on an item's eye, marking it as owned (red) or equipped (gold): two loops, a knot and two
-    notched tails, shaded as folded cloth lit from the upper left, with a dark outline so it reads on the wood. White
-    shading is mapped onto the three tones; drawn 8x over and reduced."""
-    ss = 8
-    n = RIBBON_BOX * DENSITY * ss
-    kx, ky = RIBBON_KNOT[0] * n, RIBBON_KNOT[1] * n
-    u = n / RIBBON_BOX * 1.25                                     # the bow is drawn 1.25x on its own unit
-    shape = Image.new("L", (n, n)); tone = Image.new("L", (n, n), 0)
-    ds, dt = ImageDraw.Draw(shape), ImageDraw.Draw(tone)
-
-    def poly(points, level):
-        ds.polygon(points, fill=255); dt.polygon(points, fill=level)
-
-    for side in (-1, 1):
-        # A tail: from under the knot, down and outwards, ending in a V notch.
-        t0 = (kx + side * 1.5 * u, ky + 1 * u); t1 = (kx + side * 7 * u, ky + 17 * u)
-        w = 2.6 * u
-        poly([(t0[0] - w, t0[1]), (t0[0] + w, t0[1]), (t1[0] + w, t1[1]), (t1[0], t1[1] - 2.4 * u), (t1[0] - w, t1[1])],
-             120 if side < 0 else 90)
-        # A loop: a rounded lobe out to the side, slightly raised, folded at the knot.
-        cx, cy = kx + side * 7.5 * u, ky - 1.2 * u
-        lobe = [(kx, ky - 2.2 * u), (cx - side * 1 * u, cy - 5.2 * u), (cx + side * 4.5 * u, cy - 3.8 * u),
-                (cx + side * 6 * u, cy + .5 * u), (cx + side * 4 * u, cy + 4.6 * u), (cx - side * 1 * u, cy + 4.2 * u), (kx, ky + 2.2 * u)]
-        poly(lobe, 200 if side < 0 else 150)
-        # The fold inside the loop, darker.
-        poly([(kx + side * 1.5 * u, ky - 1 * u), (cx + side * 2.5 * u, cy - 1.5 * u), (cx + side * 2.5 * u, cy + 1.8 * u),
-              (kx + side * 1.5 * u, ky + 1.2 * u)], 70)
-    ds.ellipse((kx - 2.6 * u, ky - 2.8 * u, kx + 2.6 * u, ky + 2.8 * u), fill=255)
-    dt.ellipse((kx - 2.6 * u, ky - 2.8 * u, kx + 2.6 * u, ky + 2.8 * u), fill=215)
-    dt.ellipse((kx - 1.6 * u, ky - 2 * u, kx + .2 * u, ky - .4 * u), fill=255)                      # the knot's glint
-    mask = np.array(shape).astype(float) / 255
-    level = np.array(tone).astype(float) / 255
-    lo, mid, hi = (np.array(c, float) for c in (shadow, base, highlight))
-    rgb = np.where(level[..., None] < .5, lo + (mid - lo) * (level[..., None] / .5), mid + (hi - mid) * ((level[..., None] - .5) / .5))
-    # A dark outline one reference px wide around the whole bow.
-    grown = ndimage.binary_dilation(mask > .5, iterations=int(u))
-    edge = grown & ~(mask > .5)
-    out = np.zeros((n, n, 4))
-    out[..., :3] = np.where(edge[..., None], np.array([30, 14, 10.]), rgb)
-    out[..., 3] = np.where(edge, 230, mask * 255)
-    big = Image.fromarray(out.clip(0, 255).astype(np.uint8), "RGBA").convert("RGBa")
-    size = RIBBON_BOX * DENSITY
-    return big.resize((size, size), Image.BOX).convert("RGBA")
-
-
 def coin():
     """A small round gold coin for the purchase burst, painted to match the stock: a face lit from the upper left, a
     raised rim ring and a glint (8x over and reduced)."""
@@ -338,8 +283,6 @@ def main():
         entries.append({"id": item_id, "eye": [round(eye[0], 4), round(eye[1], 4)], "size": list(art.size), "pixel": 1 / DENSITY})
     save(nail(False), "nail")
     save(nail(True), "nail-lit")
-    for name, tones in RIBBONS.items():
-        save(ribbon(*tones), name)
     save(coin(), "coin-burst")
     save(sparkle(), "sparkle")
     save(ring(), "ring")

@@ -5,7 +5,8 @@
 ## Hanging stock (4 December 2026)
 
 The pinned paper board was replaced by stock hanging on nails on the wall ([design](../../UIThemes/FishingShop/NewDirection/README.md#hanging-stock)). Both checks were rewritten for it:
-- **`ValidateAssets`:** passed 176 assertions. It was re-run after the ownership bows and the purchase and equip flourishes were added.
+- **`ValidateAssets`:** passed 174 assertions. It was re-run after the ownership bows gave way to the locked shade and the red equipped outline.
+  - It passed 176 assertions with the bows.
   - It passed 170 assertions after the shop grew to six rods and six reels on two rows of nails.
   - Earlier on the same day it passed 137 assertions. It was re-run after the selection glow became a thin outline and the items began swinging on their nails.
   - The view's fields, the three tabs and the six nails (two rows of three) are bound.
@@ -14,7 +15,7 @@ The pinned paper board was replaced by stock hanging on nails on the wall ([desi
   - Each item swings on a transform pivoted on its nail, with the nail drawn over it. A press does not move it down, and the old selection arrow is gone.
   - The inspection card is hidden, 9-sliced and never blocks the pointer.
   - The scene and hanging art are imported bilinear, and the coin point-filtered.
-- **`Begin` (live):** passed 64 assertions.
+- **`Begin` (live):** passed 65 assertions.
   - Each category opens with nothing selected and the button idle.
   - Each item hangs by its eye on its nail, its corner on whole reference pixels.
   - Selecting an item pops it (then settles to rest), outlines it, lights only its nail, and buys nothing.
@@ -25,9 +26,9 @@ The pinned paper board was replaced by stock hanging on nails on the wall ([desi
   - A second-row item's card opens above it, pointing down, clear of the Purchase rail. The capture is `SecondRow.png`.
   - Keyboard navigation frames the item and opens its card.
   - After a purchase, the Gold count rolls down and settles exactly on the balance.
-  - An unowned item wears no bow.
-  - Buying ties the red bow on and plays the purchase flourish. The flourish finishes with the bow at rest.
-  - Equipping turns the bow gold and plays the equip flourish.
+  - An unowned item hangs in the darker locked shade, which is not black.
+  - Buying unlocks it to its own colours with the purchase flourish, which finishes cleanly.
+  - Equipping rings only that item in its category in deep red and plays the equip flourish.
   - The captures are `Bought.png` and `Equipped.png`.
   - Hiding the shop leaves every item hanging straight.
   - Purchase, equip, the disabled NEED MORE GOLD, the Black Market hand-off and setting sail behave as before.

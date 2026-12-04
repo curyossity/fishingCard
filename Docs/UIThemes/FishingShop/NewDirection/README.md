@@ -82,11 +82,12 @@ The shop's stock hangs on nails on the room's wooden wall, right of the shelves.
 - **Reduced motion:** all of it rests under reduced motion and when the shop is hidden.
 
 **Ownership marks and flourishes** (no text):
-- **Owned:** a red cloth bow is tied on the item's eye, just under the nail, and swings with the item.
-- **Equipped:** the bow turns gold. Equipping another item in the same category turns the old one's bow back to red.
-- **Buying:** a gold flash ring and a burst of flipping coins and glints fly up from the item and tumble away, and the bow ties on with a pop. The item also swings hard and the Gold count rolls down.
-- **Equipping:** two gold rings pulse out from the item, glints rise around it, and the gold bow pops on.
-- **Implementation:** `ShopStockEffects` draws the flourishes from a pool of 48 images on a layer above the stock. It runs on the unscaled clock with its own random source, so it never touches gameplay randomness. It restores everything when the shop is hidden.
-- **Reduced motion:** the bows simply appear.
-- **Art:** `ribbon-owned`, `ribbon-equipped`, `coin-burst`, `sparkle` and `ring` come from `make_shop_hanging_items.py`.
-
+- **Not bought:** the item hangs in a darker, slightly cool shade (about 40% brightness), as if locked, but never black.
+- **Bought:** the item shows its own colours.
+- **Equipped:** the item is ringed by a thin outline like the selection one, in deep red (176, 30, 36). The selection's yellow is drawn over it while the item is selected.
+- **Buying:** the item unlocks, brightening from the locked shade to its own colours, while a gold flash ring and a burst of flipping coins and glints fly up from it and tumble away. The item also swings hard and the Gold count rolls down.
+- **Equipping:** the red outline fades in while two gold rings pulse out from the item and glints rise around it.
+- **Implementation:** `ShopStockEffects` draws the flourishes from a pool of 48 images on a layer above the stock. It runs on the unscaled clock with its own random source, so it never touches gameplay randomness. It finishes every fade when the shop is hidden.
+- **Reduced motion:** the item simply shows its new state.
+- **Art:** `coin-burst`, `sparkle` and `ring` come from `make_shop_hanging_items.py`.
+- **History:** a red or gold cloth bow on the item's eye was tried first and dropped on 4 December 2026.

@@ -46,8 +46,6 @@ public static class TackleShopSetup
     private static readonly Rect Tip = new Rect(1230, TipTopBelowFirstRow, 615, 0), Caption = new Rect(1242, 903, 320, 24), Selection = new Rect(1242, 932, 320, 22);
     private static readonly Rect ActionBox = new Rect(1571, 906, 267, 55), SetOutBox = new Rect(62, 985, 173, 47);
     private const float NailSize = 15.3f;
-    /// <summary>The ownership bow: its sprite's square, where its knot sits in it, and how far below the nail the knot is tied.</summary>
-    private const float RibbonSize = 46, RibbonKnotY = .32f, RibbonBelowNail = 20;
     /// <summary>Images in the purchase/equip flourish pool.</summary>
     private const int EffectPool = 48;
     private static readonly Color Cream = new Color32(244, 223, 181, 255), TitleShadow = new Color32(39, 24, 14, 255), GoldText = new Color32(237, 193, 122, 255);
@@ -58,6 +56,8 @@ public static class TackleShopSetup
     /// <summary>The selected item's outline (a warm brass yellow that stands off the dark walnut wall) and the keyboard focus
     /// outline (the title's pale cream, so focus and selection read apart when both are shown).</summary>
     private static readonly Color OutlineSelected = new Color32(244, 198, 90, 255), OutlineFocus = new Color32(244, 223, 181, 255);
+    /// <summary>The equipped item's outline: a deep red, the same thin ring as the selection.</summary>
+    private static readonly Color OutlineEquipped = new Color32(176, 30, 36, 255);
     private static readonly Color PromptBack = new Color32(33, 23, 18, 233), PromptKey = new Color32(238, 193, 138, 255);
 
 #pragma warning disable 0649
@@ -176,7 +176,6 @@ public static class TackleShopSetup
             BuildPurchase(shop, view);
             BuildTip(shop, view);
             BuildEffects(shop, view);
-            Bind(view, "ribbonOwned", Art("ribbon-owned")); Bind(view, "ribbonEquipped", Art("ribbon-equipped"));
             Bind(view, "nailRest", Art("nail")); Bind(view, "nailLit", Art("nail-lit"));
             BindItemArt(view, hanging);
             view.ApplyModifiedPropertiesWithoutUndo();
@@ -236,15 +235,12 @@ public static class TackleShopSetup
         var swingRect = Rect(face, "Swing", new Rect(0, 0, ColumnWidth, PegHeight));
         swingRect.pivot = new Vector2(cx / ColumnWidth, 1 - nailY / PegHeight); swingRect.anchoredPosition = new Vector2(cx, -nailY);
         var art = Image(swingRect, "Item", (Sprite)null, new Rect(0, 0, 180, 180));
+        var equipped = Image(swingRect, "Equipped outline", (Sprite)null, new Rect(0, 0, 180, 180)); equipped.color = OutlineEquipped; equipped.enabled = false;
         var outline = Image(swingRect, "Selected outline", (Sprite)null, new Rect(0, 0, 180, 180)); outline.color = OutlineSelected; outline.enabled = false;
         // The keyboard/gamepad focus outline replaces the shared focus corners: TackleButtonFeedback shows it for navigation only.
         var corners = button.transform.Find("Focus").gameObject; UnityEngine.Object.DestroyImmediate(corners);
         var focusOutline = Image(swingRect, "Focus outline", (Sprite)null, new Rect(0, 0, 180, 180)); focusOutline.color = OutlineFocus;
         focusOutline.gameObject.SetActive(false);
-        // The ownership bow is tied on the item's eye, just under the nail, and swings with it.
-        var ribbon = Image(swingRect, "Ribbon", "ribbon-owned", new Rect(0, 0, RibbonSize, RibbonSize));
-        ribbon.rectTransform.pivot = new Vector2(.5f, 1 - RibbonKnotY);
-        ribbon.rectTransform.anchoredPosition = new Vector2(cx, -(nailY + RibbonBelowNail)); ribbon.enabled = false;
         var nail = Image(face, "Nail", "nail", new Rect(cx - NailSize / 2, nailY - NailSize / 2, NailSize, NailSize));
         nail.rectTransform.pivot = new Vector2(.5f, .5f); nail.rectTransform.anchoredPosition = new Vector2(cx, -nailY);
         var feedbackData = new SerializedObject(feedback); feedbackData.FindProperty("focusCorners").objectReferenceValue = focusOutline.gameObject;
@@ -255,7 +251,7 @@ public static class TackleShopSetup
         swingData.FindProperty("idlePhase").floatValue = new[] { 0f, .37f, .71f, .55f, .12f, .86f }[index % 6];
         swingData.ApplyModifiedPropertiesWithoutUndo();
         Bind(data, "button", button); Bind(data, "feedback", feedback); Bind(data, "swing", swing); Bind(data, "art", art); Bind(data, "nail", nail);
-        Bind(data, "outline", outline); Bind(data, "focusOutline", focusOutline); Bind(data, "ribbon", ribbon);
+        Bind(data, "outline", outline); Bind(data, "focusOutline", focusOutline); Bind(data, "equippedOutline", equipped);
     }
 
     /// <summary>The purchase rail: the selected item's caption and name, and the wooden Purchase / Equip button with its price.</summary>

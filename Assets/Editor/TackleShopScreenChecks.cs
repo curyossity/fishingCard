@@ -45,7 +45,7 @@ public static class TackleShopScreenChecks
         for (int i = 0; i < pegs.arraySize; i++)
         {
             var peg = pegs.GetArrayElementAtIndex(i);
-            Check(new[] { "button", "feedback", "swing", "art", "outline", "focusOutline", "nail", "ribbon" }.All(f => peg.FindPropertyRelative(f).objectReferenceValue != null),
+            Check(new[] { "button", "feedback", "swing", "art", "equippedOutline", "outline", "focusOutline", "nail" }.All(f => peg.FindPropertyRelative(f).objectReferenceValue != null),
                 "Nail " + i + " is not fully bound.");
             var swingTransform = (RectTransform)new SerializedObject(peg.FindPropertyRelative("swing").objectReferenceValue).FindProperty("swing").objectReferenceValue;
             var nailImage = (UnityEngine.UI.Image)peg.FindPropertyRelative("nail").objectReferenceValue;
@@ -65,8 +65,7 @@ public static class TackleShopScreenChecks
         }
         var effects = (ShopStockEffects)view.FindProperty("effects").objectReferenceValue;
         var pool = effects != null ? new SerializedObject(effects).FindProperty("pool") : null;
-        Check(effects != null && pool.arraySize > 0 && view.FindProperty("ribbonOwned").objectReferenceValue != null
-            && view.FindProperty("ribbonEquipped").objectReferenceValue != null && effects.transform.GetSiblingIndex() == effects.transform.parent.childCount - 1
+        Check(effects != null && pool.arraySize > 0 && effects.transform.GetSiblingIndex() == effects.transform.parent.childCount - 1
             && Enumerable.Range(0, pool.arraySize).All(i => pool.GetArrayElementAtIndex(i).objectReferenceValue is UnityEngine.UI.Image img && !img.enabled && !img.raycastTarget),
             "The purchase/equip flourish layer is missing, not on top, or its particles are visible or catch the pointer.");
         var tip = (RectTransform)view.FindProperty("tip").objectReferenceValue;
@@ -269,12 +268,13 @@ public static class TackleShopScreenChecks
                 Check(shop.Action.interactable && shop.ActionText == "PURCHASE", "An affordable item does not offer PURCHASE.");
                 int targetPeg = catalog.Where(i => i.Slot == target.Slot).ToList().FindIndex(i => i.Id == target.Id);
                 var shopEffects = (ShopStockEffects)view.FindProperty("effects").objectReferenceValue;
-                Check(!Peg(targetPeg).ribbon.enabled, "An unowned item wears an ownership bow.");
+                var locked = view.FindProperty("lockedShade").colorValue;
+                Check(Peg(targetPeg).art.color == locked && locked.maxColorComponent > .25f && locked.maxColorComponent < .7f && !Peg(targetPeg).equippedOutline.enabled,
+                    "An unowned item does not hang in the darker locked shade (or is black, or looks equipped).");
                 shop.Action.onClick.Invoke();
-                // Buying ties a red bow on the item and plays the purchase flourish.
-                Check(Peg(targetPeg).ribbon.enabled && Peg(targetPeg).ribbon.sprite == view.FindProperty("ribbonOwned").objectReferenceValue
-                    && (LandingScoreRush.ReducedMotionPreferred || (shopEffects.ActiveCount > 0 && shopEffects.Tying)),
-                    "Buying did not tie the owned bow on the item or play the purchase flourish.");
+                // Buying unlocks the item (it brightens to its own colours) with the purchase flourish.
+                Check(LandingScoreRush.ReducedMotionPreferred ? Peg(targetPeg).art.color == Color.white : shopEffects.ActiveCount > 0 && shopEffects.Fading,
+                    "Buying did not unlock the item or play the purchase flourish.");
                 yield return new WaitForSecondsRealtime(.12f); yield return new WaitForEndOfFrame(); Capture("Bought");
                 Check(owner.TackleShop.Owns(target.Id) && owner.TotalGold == gold - target.Price && shop.ActionText == "EQUIP", "Purchasing did not spend Gold and offer EQUIP.");
                 // The Gold count rolls down to the new balance and ends exactly on it.
@@ -282,15 +282,18 @@ public static class TackleShopScreenChecks
                 yield return new WaitForSecondsRealtime(view.FindProperty("goldRollSeconds").floatValue + .15f);
                 Check(goldText.text == owner.TotalGold.ToString(), "The Gold count did not settle on the balance after a purchase.");
                 yield return new WaitForSecondsRealtime(1.2f);
-                Check(shopEffects.ActiveCount == 0 && !shopEffects.Tying && Peg(targetPeg).ribbon.rectTransform.localScale == Vector3.one,
-                    "The purchase flourish did not finish and leave the bow at rest.");
+                Check(shopEffects.ActiveCount == 0 && !shopEffects.Fading && Peg(targetPeg).art.color == Color.white && !Peg(targetPeg).equippedOutline.enabled,
+                    "The purchase flourish did not finish with the item in its own colours.");
                 shop.Action.onClick.Invoke();
                 Check(owner.TackleShop.IsEquipped(target.Id) && shop.ActionText == "EQUIPPED" && !shop.Action.interactable, "Equipping did not mark the item EQUIPPED.");
-                // Equipping turns the bow gold and plays the equip flourish.
-                Check(Peg(targetPeg).ribbon.sprite == view.FindProperty("ribbonEquipped").objectReferenceValue
+                // Equipping rings the item in deep red (only it, in its category) and plays the equip flourish.
+                Check(Peg(targetPeg).equippedOutline.enabled && Enumerable.Range(0, pegs.arraySize).All(i => i == targetPeg || !Peg(i).equippedOutline.enabled)
                     && (LandingScoreRush.ReducedMotionPreferred || shopEffects.ActiveCount > 0),
-                    "Equipping did not turn the bow gold or play the equip flourish.");
-                yield return new WaitForSecondsRealtime(.25f); yield return new WaitForEndOfFrame(); Capture("Equipped");
+                    "Equipping did not ring only the equipped item in red or play the equip flourish.");
+                yield return new WaitForSecondsRealtime(.6f);
+                var red = Peg(targetPeg).equippedOutline.color;
+                Check(red.a > .99f && red.r > .5f && red.g < .25f && red.b < .25f, "The equipped outline did not settle on deep red.");
+                yield return new WaitForEndOfFrame(); Capture("Equipped");
                 purchase = "bought and equipped " + target.Id;
             }
             else

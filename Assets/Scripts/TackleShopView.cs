@@ -10,8 +10,8 @@ using UnityEngine.UI;
 /// The walrus's tackle shop, the first screen of the Harbor: the animated shop scene, with the stock hanging on nails on the
 /// shop's wooden wall (Rods / Reels / Hooks categories, Gold, the category's items, an inspection card and the Purchase /
 /// Equip button). Pointing at an item, or reaching it with keyboard/gamepad navigation, shows its inspection card;
-/// clicking (or submitting) selects it for the button. An owned item wears a cloth bow tied on its eye (red; gold while
-/// equipped). The items swing on their nails (HangingItemSwing) when brushed, bought or equipped and pop when selected;
+/// clicking (or submitting) selects it for the button. Items not yet bought hang in a darker, locked shade; owned items
+/// show their own colours, and the equipped one is ringed in deep red. The items swing on their nails (HangingItemSwing) when brushed, bought or equipped and pop when selected;
 /// buying and equipping play their flourishes (ShopStockEffects) and the Gold count rolls down to a purchase's new
 /// balance. All of that is presentation only. It renders the controller's TackleShopRuntime and forwards purchase
 /// and equip commands to the controller; it never decides prices, ownership or affordability. Space (or the on-screen
@@ -28,15 +28,16 @@ public sealed class TackleShopView : MonoBehaviour
         public Image underline;
     }
 
-    /// <summary>One nail on the wall and the item hanging from it, with its selection outline (warm yellow) and its keyboard
-    /// focus outline (pale cream, shown by TackleButtonFeedback for navigation only).</summary>
+    /// <summary>One nail on the wall and the item hanging from it, with its equipped outline (deep red), its selection outline
+    /// (warm yellow, drawn over the equipped one) and its keyboard focus outline (pale cream, shown by TackleButtonFeedback for
+    /// navigation only).</summary>
     [Serializable]
     public sealed class Peg
     {
         public Button button;
         public TackleButtonFeedback feedback;
         public HangingItemSwing swing;
-        public Image art, outline, focusOutline, nail, ribbon;
+        public Image art, equippedOutline, outline, focusOutline, nail;
     }
 
     /// <summary>The hanging art for one catalogue item, matched by its stable id: the item, its thin outline ring, its size in
@@ -70,7 +71,8 @@ public sealed class TackleShopView : MonoBehaviour
     [SerializeField] private GameObject actionPriceGroup;
     [SerializeField] private Color tabRest = new Color32(212, 186, 151, 255), tabOpen = new Color32(246, 206, 135, 255);
     [Header("Ownership marks and flourishes")]
-    [SerializeField] private Sprite ribbonOwned, ribbonEquipped;
+    [Tooltip("The shade an item not yet bought hangs in: darker, as if locked, but never black.")]
+    [SerializeField] private Color lockedShade = new Color(.42f, .4f, .44f, 1);
     [SerializeField] private ShopStockEffects effects;
     [Header("Motion")]
     [Tooltip("Angular speed (degrees per second) given to an item when it is bought and equipped.")]
@@ -173,8 +175,8 @@ public sealed class TackleShopView : MonoBehaviour
         {
             var peg = pegs[selected]; var art = peg.art.rectTransform;
             var centre = art.TransformPoint(art.rect.center);
-            if (bought) { Swing(selected, purchaseSwing); RollGold(before); effects?.Purchase(centre, peg.ribbon.rectTransform); }
-            else { Swing(selected, equipSwing); effects?.Equip(centre, peg.ribbon.rectTransform); }
+            if (bought) { Swing(selected, purchaseSwing); RollGold(before); effects?.Purchase(centre, peg.art, lockedShade); }
+            else { Swing(selected, equipSwing); effects?.Equip(centre, peg.equippedOutline); }
         }
         if (!action.interactable) Focus(pegs[selected].button);
     }
@@ -260,20 +262,20 @@ public sealed class TackleShopView : MonoBehaviour
             peg.swing?.Rehang(art != null ? (1 - art.eye.y) * art.size.y : 0);
         }
         peg.art.sprite = art?.sprite; peg.art.enabled = art?.sprite != null;
-        peg.outline.sprite = peg.focusOutline.sprite = art?.outline;
+        peg.outline.sprite = peg.focusOutline.sprite = peg.equippedOutline.sprite = art?.outline;
         if (art != null)
         {
             var corner = peg.nail.rectTransform.anchoredPosition + new Vector2(-art.eye.x * art.size.x, art.eye.y * art.size.y);
             corner = new Vector2(Mathf.Round(corner.x), Mathf.Round(corner.y));
-            foreach (var image in new[] { peg.art, peg.outline, peg.focusOutline })
+            foreach (var image in new[] { peg.art, peg.equippedOutline, peg.outline, peg.focusOutline })
             {
                 image.rectTransform.anchoredPosition = corner; image.rectTransform.sizeDelta = art.size;
             }
         }
         peg.nail.sprite = chosen ? nailLit : nailRest;
         var shop = controller.TackleShop; string id = shown[index].Id;
-        peg.ribbon.enabled = shop.Owns(id);
-        peg.ribbon.sprite = shop.IsEquipped(id) ? ribbonEquipped : ribbonOwned;
+        peg.art.color = shop.Owns(id) ? Color.white : lockedShade;
+        peg.equippedOutline.enabled = shop.IsEquipped(id) && art?.outline != null;
         peg.outline.enabled = chosen && art?.outline != null;
     }
 
