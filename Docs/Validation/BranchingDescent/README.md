@@ -5,6 +5,31 @@
 - `EncounterRuntime.Descent`, `FishingRunController.Descent` and `DescentMapView`;
 - `DescentMapSetup`, which authors `Assets/Descent/` and `DescentMap.prefab`.
 
+## Completed ending on the Landing machine (5 December 2026)
+
+Reaching the bottom of the last biome no longer opens the RUN COMPLETE page. The Landing machine stamps NEW BIOME UNLOCKED in the empty frame, then cashes the haul out into HAUL PAID with the Black Market bonus, like an escape. Return to Harbor follows.
+
+**`DescentMapChecks.Begin` (live):** passed 34 assertions. Its end now checks five things:
+- The completion starts the Completed outcome on the Landing machine, with the full paid haul to cash out.
+- Return to Harbor waits for the payout.
+- The NEW BIOME UNLOCKED stamp appears.
+- The payout ends on the paid haul plus the Black Market bonus, and the legacy result page stays closed.
+- Return to Harbor reaches the Harbor.
+
+In that run, the Coastal Waters haul of 46 paid 69 with Ocean's Extremes (+50%). The captures and `LiveVerification.json` below were restored after the run.
+
+**Other checks:**
+- **`LandingOutcomeChecks.ValidateTiming`:** passed 18 assertions. They include the Completed schedule: an empty, still frame, a stamp held at least a second and clear of the payout, an exact payout with the bonus, and the stamp text.
+- **`DescentMapChecks.ValidateRules`:** passed 74 assertions.
+
+## Tags only at the first depth (4 December 2026)
+
+Every biome map now begins with tag encounters only. `DescentSettings.RollKind` returns Tag for the first depth, and a tag node takes a tag its depth has not offered yet while one remains, so the first choice is between different tags.
+- **`ValidateRules`:** passed 74 assertions. It checks 200 seeds per template: the first depth offers only tags, and they are all different while the biome has enough tags. This replaced the old check that only kept duplicate-species nodes off the first depth.
+- **`ValidateAssets`:** passed 19 assertions.
+- **`Begin` (live):** passed 30 assertions. Its map opened on Schooling, Predator and Armored.
+- **Evidence:** the captures and `LiveVerification.json` below were restored after the run, so they show the earlier first depth.
+
 ## Checks
 
 **`DescentMapChecks.ValidateRules`** (Fishing Cards → Validation → Branching Descent (Rules)) passed 74 assertions. It covers:

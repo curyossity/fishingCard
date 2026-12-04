@@ -43,6 +43,18 @@ public static class LandingOutcomeChecks
         Check(escaped.Duration <= LandingOutcomeTiming.TypicalMaximum && longHaul.Duration < 4.5f, "Escape beat is too long.");
         Check(LandingOutcomeTiming.For(LandingOutcomeKind.Escaped, 0).Duration < escaped.Duration && LandingOutcomeTiming.For(LandingOutcomeKind.Escaped, 0).Payout(5, null, 0) == 0, "Empty haul is not handled.");
         Check(TackleHaulCount.Value(32, 39, 0) == 32 && TackleHaulCount.Value(32, 39, 1) == 39 && TackleHaulCount.Value(32, 39, .5f) is int mid && mid > 32 && mid < 39, "Haul count-up does not roll between its ends.");
+        // Completed (the bottom of the last biome): an empty frame, the NEW BIOME UNLOCKED stamp held clear of the payout, then
+        // the same exact tally (with any Black Market bonus) as an escape.
+        var completed = LandingOutcomeTiming.For(LandingOutcomeKind.Completed, values.Length, true);
+        Check(completed.PaysOut && completed.Cards == values.Length && completed.Contract && completed.FaceOpacity(0, false) == 0 && completed.FaceOpacity(0, true) == 0
+            && completed.Lift(.5f) == 0 && completed.Scale(.5f) == Vector2.one && completed.Flash(.5f) == 0 && completed.StageOffset(.5f) == Vector2.zero,
+            "A completed expedition's frame is not empty and still.");
+        Check(completed.StampAt < 1 && completed.StampAt + completed.StampHold + LandingRarityBanner.FoldSeconds <= completed.PayoutStart + .001f
+            && completed.StampHold >= 1, "The NEW BIOME UNLOCKED stamp is not held long enough to read, or overlaps the payout.");
+        Check(completed.Payout(completed.PayoutStart - .01f, values, total, 5) == 0 && completed.Payout(completed.Duration, values, total, 5) == total + 5
+            && completed.ShowsExpeditionOver(completed.PayoutStart) && !completed.ShowsExpeditionOver(completed.StampAt)
+            && completed.Duration <= LandingOutcomeTiming.TypicalCompletedMaximum, "A completed expedition does not pay out its haul and bonus exactly.");
+        Check(LandingRarityBanner.Word(LandingOutcomeKind.Completed) == "NEW BIOME UNLOCKED", "The completion stamp does not say NEW BIOME UNLOCKED.");
         return checks;
     }
 

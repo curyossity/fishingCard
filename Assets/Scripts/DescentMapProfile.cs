@@ -82,12 +82,12 @@ public sealed class DescentSettings
         ApexResistanceMultiplier = apexResistanceMultiplier; MinimumEncounters = minimumEncounters;
     }
 
-    /// <summary>A weighted encounter kind for an ordinary node; duplicate species is excluded on the first depth (the rig is empty).</summary>
+    /// <summary>A weighted encounter kind for an ordinary node. A biome's first depth always offers tag encounters only, so
+    /// every descent begins with a choice between tags.</summary>
     public DescentEncounterKind RollKind(System.Random random, bool firstDepth)
     {
-        var weights = (int[])kindWeights.Clone();
-        if (firstDepth) weights[(int)DescentEncounterKind.DuplicateSpecies] = 0;
-        return (DescentEncounterKind)Weighted(weights, random);
+        if (firstDepth) return DescentEncounterKind.Tag;
+        return (DescentEncounterKind)Weighted((int[])kindWeights.Clone(), random);
     }
 
     /// <summary>The rarity a rarity node guarantees, among the rarities the biome actually offers.</summary>

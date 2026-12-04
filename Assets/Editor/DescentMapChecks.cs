@@ -46,7 +46,8 @@ public static class DescentMapChecks
         Check(Bad(Rows(10, apexRow: 3)).Contains("last three"), "An early Apex was accepted.");
         Check(Bad(Rows(10, apexRow: 8, apexAlone: true)).Contains("optional"), "An Apex with no alternative was accepted.");
 
-        // Generation: fixed per seed, Apex where authored, no duplicate on the first depth, no treasure, only offered tags/rarities.
+        // Generation: fixed per seed, Apex where authored, only tags (different ones) on the first depth, no treasure, only offered
+        // tags/rarities.
         var eligible = SlotCreatureSelector.EligiblePool(biome.GetStandardCreaturePool(), biome.BiomeId, null);
         var tags = CreatureTagVocabulary.All.Where(t => eligible.Any(c => SlotCreatureSelector.HasTag(c, t))).ToList();
         var rarities = new bool[4]; foreach (var card in eligible) rarities[(int)card.Rarity] = true;
@@ -61,11 +62,14 @@ public static class DescentMapChecks
                     var authored = template.Nodes[node.Index];
                     var g = node.Guarantee;
                     if ((g.Kind == DescentEncounterKind.Apex) != authored.Apex) Fail("The Apex moved off its authored node.");
-                    if (node.Row == 0 && g.Kind == DescentEncounterKind.DuplicateSpecies) Fail("A duplicate-species node was placed on the first depth.");
+                    if (node.Row == 0 && g.Kind != DescentEncounterKind.Tag) Fail("The first depth offered something other than a tag.");
                     if (g.Kind == DescentEncounterKind.Treasure) Fail("A treasure node was placed before its reward is designed.");
                     if (g.Kind == DescentEncounterKind.Tag && !tags.Contains(g.Tag)) Fail("A tag node promises a tag the biome lacks.");
                     if (g.Kind == DescentEncounterKind.Rarity && !rarities[(int)g.Rarity]) Fail("A rarity node promises a rarity the biome lacks.");
                 }
+                var opening = map.Nodes.Where(n => n.Row == 0).Select(n => n.Guarantee.Tag).ToList();
+                if (opening.Distinct().Count() < Math.Min(opening.Count, tags.Count))
+                    Fail("The first depth repeated a tag although the biome has enough tags (seed " + seed + ").");
             }
         checks++;
 
@@ -265,7 +269,32 @@ public static class DescentMapChecks
         Check(owner.TryChooseDescentNode(map.Revision, last.Index), "The last depth could not be chosen.");
         owner.CompleteLandingReveal(); EaseResistance(owner); yield return Land(owner, true); yield return Place(owner);
         Check(!owner.RunActive && map.AtBottom, "Reaching the bottom of the last biome did not end the expedition.");
-        yield return new WaitForSecondsRealtime(.4f); yield return new WaitForEndOfFrame(); Capture("BiomeEnd");
+        // The ending plays on the Landing machine: a NEW BIOME UNLOCKED stamp, then the haul cashes out into HAUL PAID (with any
+        // Black Market bonus); the legacy result page never opens, and Return to Harbor waits for the payout.
+        var landingView = UnityEngine.Object.FindAnyObjectByType<LandingChallengeView>(FindObjectsInactive.Include);
+        var presentation = landingView.GetComponentInChildren<TackleLandingPresentation>(true);
+        var resultPage = UnityEngine.Object.FindAnyObjectByType<JournalResultModal>(FindObjectsInactive.Include);
+        Check(owner.DescentCompletionVisible && owner.ExpeditionEndVisible && !owner.LandingFailureVisible && owner.LandingOutcomePending
+            && owner.LandingOutcome == LandingOutcomeKind.Completed && owner.LandingOutcomeTiming.Cards == owner.LastHaul.Length && landingView.gameObject.activeInHierarchy,
+            "Completing the expedition did not start the NEW BIOME UNLOCKED ending on the Landing machine.");
+        var returnButton = (UnityEngine.UI.Button)new SerializedObject(landingView).FindProperty("returnToHarbor").objectReferenceValue;
+        Check(!returnButton.gameObject.activeSelf, "Return to Harbor is offered before the completion payout.");
+        var outcome = presentation.Outcome; var banner = (LandingRarityBanner)new SerializedObject(outcome).FindProperty("banner").objectReferenceValue;
+        double bannerDeadline = Time.realtimeSinceStartupAsDouble + 4;
+        while (!(banner.IsShowing && banner.IsOutcome) && Time.realtimeSinceStartupAsDouble < bannerDeadline) yield return null;
+        Check(outcome.IsPlaying && outcome.Timing.Kind == LandingOutcomeKind.Completed && banner.IsShowing && banner.Outcome == LandingOutcomeKind.Completed,
+            "The NEW BIOME UNLOCKED stamp did not appear.");
+        yield return new WaitForSecondsRealtime(.3f); yield return new WaitForEndOfFrame(); Capture("BiomeEnd");
+        double payoutDeadline = Time.realtimeSinceStartupAsDouble + 12;
+        while (owner.LandingOutcomePending && Time.realtimeSinceStartupAsDouble < payoutDeadline) yield return null;
+        yield return null;
+        Check(!owner.LandingOutcomePending && outcome.DisplayedPayout == owner.LastHaulValue + owner.LastBlackMarketSettlement.Bonus
+            && returnButton.gameObject.activeSelf && returnButton.interactable && (resultPage == null || !resultPage.IsVisible),
+            "The completion payout did not end on the paid haul with Return to Harbor ready, or the legacy result page opened.");
+        yield return new WaitForEndOfFrame(); Capture("BiomePaid");
+        returnButton.onClick.Invoke(); yield return null;
+        Check(!owner.ExpeditionEndVisible && !landingView.gameObject.activeInHierarchy && UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().HubVisible,
+            "Return to Harbor did not leave the completed expedition.");
         Result = "PASSED " + checks + " checks";
         File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":true,\"checks\":" + checks + ",\"template\":\"" + map.TemplateName
             + "\",\"depths\":" + map.RowCount + ",\"timeUtc\":\"" + DateTime.UtcNow.ToString("o") + "\"}");

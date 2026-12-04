@@ -24,7 +24,7 @@ public sealed class LandingChallengeView : MonoBehaviour
     /// <summary>Whether Present would show Landing for this state; lets the phase transition act before the switch.</summary>
     public static bool WouldShow(FishingRunController owner) => owner != null && owner.UsesLandingChallenge
         && (owner.LandingFeedbackPending || owner.LandingOutcomePending || owner.RunActive && owner.Landing.State == LandingChallengeState.Active
-            || owner.LandingFailureVisible);
+            || owner.ExpeditionEndVisible);
 
     /// <summary>Binds both native controls to the same guarded controller command.</summary>
     private void Awake() { strike.onClick.AddListener(Strike); returnToHarbor.onClick.AddListener(Return); strikeInput.performed += OnStrikeInput; strikeCaption = strike.GetComponentInChildren<TMP_Text>(); }
@@ -35,7 +35,8 @@ public sealed class LandingChallengeView : MonoBehaviour
     /// <summary>Releases the action owned by this view.</summary>
     private void OnDestroy() { strikeInput.performed -= OnStrikeInput; strikeInput.Dispose(); }
 
-    /// <summary>Shows Landing, its successful Build handoff or its ended-expedition result, independently of Discover.</summary>
+    /// <summary>Shows Landing, its successful Build handoff or its ended-expedition result (an escape, or a completed descent's
+    /// NEW BIOME UNLOCKED payout), independently of Discover.</summary>
     public void Present(FishingRunController owner)
     {
         controller = owner;
@@ -50,7 +51,7 @@ public sealed class LandingChallengeView : MonoBehaviour
     /// <summary>Updates command availability and artwork without altering attempts, points or rewards.</summary>
     private void Render()
     {
-        bool failure = controller.LandingFailureVisible, outcome = controller.LandingOutcomePending;
+        bool failure = controller.ExpeditionEndVisible, outcome = controller.LandingOutcomePending;
         bool fresh = shownOccurrence != controller.Landing.Occurrence;
         bool returnReady = failure && !controller.LandingFeedbackPending && !outcome;
         strike.gameObject.SetActive(controller.LandingFeedbackPending || outcome || !failure && !controller.AwaitingRigPlacement);
@@ -81,7 +82,7 @@ public sealed class LandingChallengeView : MonoBehaviour
     /// <summary>Dismisses only an ended expedition before using the authored Harbor route.</summary>
     private void Return()
     {
-        if (controller == null || !controller.LandingFailureVisible || controller.LandingFeedbackPending || controller.LandingOutcomePending) return;
+        if (controller == null || !controller.ExpeditionEndVisible || controller.LandingFeedbackPending || controller.LandingOutcomePending) return;
         controller.DismissLandingResult(); returnedToHarbor.Invoke();
     }
 }

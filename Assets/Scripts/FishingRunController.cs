@@ -2347,8 +2347,10 @@ public sealed partial class FishingRunController : MonoBehaviour
                 runActive,
                 lastSurfaceResult.HasResult,
                 out string techniqueRestrictionReason);
+            // With the Landing Challenge the Landing machine presents every ending (an escape or a completed descent) and returns
+            // to the Harbor itself, so the legacy result page never opens.
             runResultView.Refresh(
-                runActive || resultPresentationBlocked,
+                runActive || resultPresentationBlocked || UsesLandingChallenge,
                 lastSurfaceResult,
                 runRewardRuntime.TotalGold,
                 runProgressionRuntime,

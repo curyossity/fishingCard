@@ -1,13 +1,16 @@
 using UnityEngine;
 
-/// <summary>How a Landing challenge ended, as presented after its score feedback.</summary>
-public enum LandingOutcomeKind { Landed, Escaped }
+/// <summary>How a Landing challenge ended, as presented after its score feedback; Completed closes an expedition that reached the
+/// bottom of its last biome.</summary>
+public enum LandingOutcomeKind { Landed, Escaped, Completed }
 
 /// <summary>
 /// Pure schedule for the beat that closes a Landing challenge. Landed: the creature card is yanked up out of the water and slams
 /// back into its frame under a LANDED stamp. Escaped: the creature wriggles and sinks away under an ESCAPED stamp, then every
 /// previously landed creature in the haul is cashed out one by one into the full haul payout; a settled Black Market bonus then
-/// stamps in and adds to it. Presentation only: the outcome, the payout and the rig cleanup have already resolved when this plays.
+/// stamps in and adds to it. Completed (the expedition reached the bottom of its last biome): the empty frame takes a NEW BIOME
+/// UNLOCKED stamp, held long enough to read, then the whole haul cashes out the same way. Presentation only: the outcome, the
+/// payout and the rig cleanup have already resolved when this plays.
 /// </summary>
 public readonly struct LandingOutcomeTiming
 {
@@ -16,27 +19,36 @@ public readonly struct LandingOutcomeTiming
     public const float DipDepth = 10, YankHeight = 46;
     // Escaped: wriggle, sink, stamp, then the payout tally.
     public const float WriggleEnd = .34f, SinkEnd = .66f, PayoutAt = 1.5f, SinkDepth = 96;
+    /// <summary>Completed: the stamp lands on the empty frame, then holds until the payout takes over.</summary>
+    public const float CompletedStampAt = .2f, CompletedPayoutAt = 1.9f;
     public const float TallyBudget = 1.6f, MinStep = .03f, MaxStep = .22f, PunchSeconds = .26f, CardFadeSeconds = .3f, EndHold = .2f;
     /// <summary>Black Market step after the haul punch: the seal and line stamp in, the bonus rolls in, then the total punches.</summary>
     public const float ContractStampSeconds = .12f, ContractRollSeconds = .32f, ContractSeconds = ContractStampSeconds + ContractRollSeconds + PunchSeconds;
-    /// <summary>Upper bound for ordinary haul sizes; very long hauls add at most MinStep per extra creature.</summary>
+    /// <summary>Upper bound for an ordinary escape; very long hauls add at most MinStep per extra creature.</summary>
     public const float TypicalMaximum = PayoutAt + TallyBudget + PunchSeconds + ContractSeconds + CardFadeSeconds + EndHold;
+    /// <summary>Upper bound for an ordinary completed expedition (its stamp holds a little longer before the payout).</summary>
+    public const float TypicalCompletedMaximum = CompletedPayoutAt + TallyBudget + PunchSeconds + ContractSeconds + CardFadeSeconds + EndHold;
     public const string Caption = "SPACE TO SKIP";
 
     public readonly LandingOutcomeKind Kind;
-    /// <summary>Creatures cashed out in the payout tally (Escaped only).</summary>
+    /// <summary>Creatures cashed out in the payout tally (Escaped and Completed).</summary>
     public readonly int Cards;
-    /// <summary>Whether a Black Market bonus is added after the haul tally (Escaped only).</summary>
+    /// <summary>Whether a Black Market bonus is added after the haul tally (Escaped and Completed).</summary>
     public readonly bool Contract;
 
     private LandingOutcomeTiming(LandingOutcomeKind kind, int cards, bool contract) { Kind = kind; Cards = Mathf.Max(0, cards); Contract = contract; }
     public static LandingOutcomeTiming For(LandingOutcomeKind kind, int cards = 0, bool contract = false)
-        => new LandingOutcomeTiming(kind, kind == LandingOutcomeKind.Escaped ? cards : 0, kind == LandingOutcomeKind.Escaped && contract);
+        => new LandingOutcomeTiming(kind, kind != LandingOutcomeKind.Landed ? cards : 0, kind != LandingOutcomeKind.Landed && contract);
+
+    /// <summary>True for the endings that pay the haul out in the frame (Escaped and Completed).</summary>
+    public bool PaysOut => Kind != LandingOutcomeKind.Landed;
+    /// <summary>When the payout readout takes the frame.</summary>
+    public float PayoutStart => Kind == LandingOutcomeKind.Completed ? CompletedPayoutAt : PayoutAt;
 
     /// <summary>Seconds between consecutive cash-outs: generous for small hauls, compressed so long hauls stay brisk.</summary>
     public float Step => Cards == 0 ? 0 : Mathf.Clamp(TallyBudget / Cards, MinStep, MaxStep);
-    public float CardAt(int index) => PayoutAt + index * Step;
-    public float PayoutEnd => PayoutAt + Cards * Step;
+    public float CardAt(int index) => PayoutStart + index * Step;
+    public float PayoutEnd => PayoutStart + Cards * Step;
     /// <summary>When the Black Market line stamps in, right after the haul total's punch.</summary>
     public float ContractAt => PayoutEnd + PunchSeconds;
     /// <summary>When the bonus has rolled into the total (its punch starts here).</summary>
@@ -44,16 +56,20 @@ public readonly struct LandingOutcomeTiming
     /// <summary>When the cashed-out cards leave the rig column.</summary>
     public float ClearAt => ContractAt + (Contract ? ContractSeconds : 0);
     public float Duration => Kind == LandingOutcomeKind.Landed ? LandedDuration : ClearAt + CardFadeSeconds + EndHold;
-    /// <summary>When the outcome stamp lands: on the slam (Landed) or once the creature has sunk out of sight (Escaped).</summary>
-    public float StampAt => Kind == LandingOutcomeKind.Landed ? LandAt : SinkEnd;
-    /// <summary>The ESCAPED stamp folds away just before the payout takes the empty frame; LANDED stays until the shutter covers it.</summary>
-    public float StampHold => Kind == LandingOutcomeKind.Landed ? float.PositiveInfinity : PayoutAt - LandingRarityBanner.FoldSeconds - SinkEnd;
-    /// <summary>The header names the escaped creature, then states that the expedition is over once the payout begins.</summary>
-    public bool ShowsExpeditionOver(float age) => Kind == LandingOutcomeKind.Escaped && age >= PayoutAt - .1f;
+    /// <summary>When the outcome stamp lands: on the slam (Landed), once the creature has sunk out of sight (Escaped), or soon after
+    /// the empty frame appears (Completed).</summary>
+    public float StampAt => Kind == LandingOutcomeKind.Landed ? LandAt : Kind == LandingOutcomeKind.Completed ? CompletedStampAt : SinkEnd;
+    /// <summary>The ESCAPED and NEW BIOME UNLOCKED stamps fold away just before the payout takes the empty frame; LANDED stays until
+    /// the shutter covers it.</summary>
+    public float StampHold => Kind == LandingOutcomeKind.Landed ? float.PositiveInfinity : PayoutStart - LandingRarityBanner.FoldSeconds - StampAt;
+    /// <summary>The header names the escaped creature (or the completed biome), then states that the expedition is over once the
+    /// payout begins.</summary>
+    public bool ShowsExpeditionOver(float age) => PaysOut && age >= PayoutStart - .1f;
 
     /// <summary>Vertical card offset in reference pixels (up is positive).</summary>
     public float Lift(float age)
     {
+        if (Kind == LandingOutcomeKind.Completed) return 0;
         if (Kind == LandingOutcomeKind.Escaped)
         {
             if (age < WriggleEnd) return 0;
@@ -88,6 +104,7 @@ public readonly struct LandingOutcomeTiming
     /// <summary>Card scale multipliers (x, y): squash and stretch through the yank and slam, shrinking as an escaping creature sinks.</summary>
     public Vector2 Scale(float age)
     {
+        if (Kind == LandingOutcomeKind.Completed) return Vector2.one;
         if (Kind == LandingOutcomeKind.Escaped)
         {
             float u = Mathf.Clamp01((age - WriggleEnd) / (SinkEnd - WriggleEnd));
@@ -102,10 +119,12 @@ public readonly struct LandingOutcomeTiming
         return new Vector2(1 + .06f * k, 1 - .1f * k);
     }
 
-    /// <summary>Opacity of the creature card: Landed stays visible; Escaped fades as it sinks (a stationary fade with reduced motion).</summary>
+    /// <summary>Opacity of the creature card: Landed stays visible; Escaped fades as it sinks (a stationary fade with reduced motion);
+    /// Completed has no creature, so the frame is empty from the start.</summary>
     public float FaceOpacity(float age, bool reduced)
     {
         if (Kind == LandingOutcomeKind.Landed) return 1;
+        if (Kind == LandingOutcomeKind.Completed) return 0;
         if (reduced) return 1 - Mathf.Clamp01((age - .1f) / .3f);
         return 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01(((age - WriggleEnd) / (SinkEnd - WriggleEnd) - .2f) / .8f));
     }
@@ -131,7 +150,7 @@ public readonly struct LandingOutcomeTiming
     /// <summary>Running payout shown while cards cash out: each card's value rolls in during its step; exactly the total at the end.</summary>
     public int Payout(float age, int[] values, int total)
     {
-        if (Kind != LandingOutcomeKind.Escaped || age < PayoutAt || Cards == 0) return 0;
+        if (!PaysOut || age < PayoutStart || Cards == 0) return 0;
         if (age >= PayoutEnd || values == null) return total;
         long running = 0;
         for (int i = 0; i < Cards && i < values.Length; i++)
@@ -164,7 +183,7 @@ public readonly struct LandingOutcomeTiming
     }
 
     /// <summary>Index of the card currently cashing out, or -1 outside the tally.</summary>
-    public int ActiveCard(float age) => Kind != LandingOutcomeKind.Escaped || Cards == 0 || age < PayoutAt || age >= PayoutEnd ? -1 : Mathf.Min(Cards - 1, Mathf.FloorToInt((age - PayoutAt) / Step));
+    public int ActiveCard(float age) => !PaysOut || Cards == 0 || age < PayoutStart || age >= PayoutEnd ? -1 : Mathf.Min(Cards - 1, Mathf.FloorToInt((age - PayoutStart) / Step));
 
     /// <summary>Card pop as it is cashed out: a quick swell that settles on exactly 1.</summary>
     public float CardPop(int index, float age)
@@ -177,7 +196,7 @@ public readonly struct LandingOutcomeTiming
     /// <summary>Opacity of a card in the rig column: full until cashed out, dimmed after, gone once the rig clears.</summary>
     public float CardOpacity(int index, float age)
     {
-        if (Kind != LandingOutcomeKind.Escaped) return 1;
+        if (!PaysOut) return 1;
         float clear = 1 - Mathf.Clamp01((age - ClearAt) / CardFadeSeconds);
         return (age >= CardAt(index) + Step * .6f ? .4f : 1) * clear;
     }
@@ -186,12 +205,12 @@ public readonly struct LandingOutcomeTiming
     public float PayoutPunch(float age)
     {
         float a = Contract && age >= ContractRollEnd ? age - ContractRollEnd : age - PayoutEnd;
-        if (Kind != LandingOutcomeKind.Escaped || a < 0 || a > PunchSeconds) return 1;
+        if (!PaysOut || a < 0 || a > PunchSeconds) return 1;
         return 1 + .22f * Mathf.Exp(-a * 12) * Mathf.Cos(a * 18) * (1 - a / PunchSeconds);
     }
 
-    /// <summary>Opacity of the payout readout that replaces the escaped creature in its frame.</summary>
-    public float PayoutOpacity(float age) => Kind != LandingOutcomeKind.Escaped ? 0 : Mathf.Clamp01((age - (PayoutAt - .08f)) / .12f);
+    /// <summary>Opacity of the payout readout that takes the empty frame.</summary>
+    public float PayoutOpacity(float age) => !PaysOut ? 0 : Mathf.Clamp01((age - (PayoutStart - .08f)) / .12f);
 }
 
 /// <summary>Shared count-up curve for haul readouts: an ease-out roll that lands exactly on the target.</summary>

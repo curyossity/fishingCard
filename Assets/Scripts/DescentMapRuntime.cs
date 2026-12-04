@@ -110,9 +110,9 @@ public sealed class DescentMapRuntime
     }
 
     /// <summary>
-    /// Builds the map for one biome from a validated template: every ordinary node gets a weighted encounter kind (no duplicate
-    /// species on the first depth; tags and rarities only those the biome offers), the template's Apex node gets the Apex, and
-    /// sibling nodes on a depth avoid identical guarantees where possible. Treasure is never placed (its reward is undesigned).
+    /// Builds the map for one biome from a validated template: the first depth offers tag encounters only; every other ordinary
+    /// node gets a weighted encounter kind (tags and rarities only those the biome offers); the template's Apex node gets the
+    /// Apex; and sibling nodes on a depth avoid identical guarantees where possible (so the first depth offers different tags). Treasure is never placed (its reward is undesigned).
     /// </summary>
     public static DescentMapRuntime Generate(DescentMapTemplate template, string biomeId, DescentSettings settings,
         IReadOnlyCollection<string> availableTags, bool[] availableRarities, Random random)
@@ -137,7 +137,7 @@ public sealed class DescentMapRuntime
                 // Re-roll a few times so a depth rarely offers the same promise twice.
                 for (int attempt = 0; attempt < 8; attempt++)
                 {
-                    guarantee = Roll(settings, authored.Row == 0, tags, availableRarities, random);
+                    guarantee = Roll(settings, authored.Row == 0, tags, availableRarities, siblings, random);
                     if (!siblings.Contains(guarantee)) break;
                 }
             }
@@ -149,12 +149,16 @@ public sealed class DescentMapRuntime
         return new DescentMapRuntime(result, biomeId, template, template.RowCount);
     }
 
-    private static DescentGuarantee Roll(DescentSettings settings, bool firstDepth, List<string> tags, bool[] rarities, Random random)
+    /// <summary>One node's guarantee; a tag node takes a tag its depth has not offered yet while one remains.</summary>
+    private static DescentGuarantee Roll(DescentSettings settings, bool firstDepth, List<string> tags, bool[] rarities,
+        List<DescentGuarantee> siblings, Random random)
     {
         var kind = settings.RollKind(random, firstDepth);
+        var fresh = tags.FindAll(tag => !siblings.Exists(s => s.Kind == DescentEncounterKind.Tag && s.Tag == tag));
+        var choices = fresh.Count > 0 ? fresh : tags;
         return kind switch
         {
-            DescentEncounterKind.Tag => new DescentGuarantee(kind, tags[random.Next(tags.Count)]),
+            DescentEncounterKind.Tag => new DescentGuarantee(kind, choices[random.Next(choices.Count)]),
             DescentEncounterKind.Rarity => new DescentGuarantee(kind, null, settings.RollGuaranteedRarity(random, rarities)),
             _ => new DescentGuarantee(kind)
         };

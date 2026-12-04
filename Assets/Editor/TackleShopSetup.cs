@@ -53,9 +53,11 @@ public static class TackleShopSetup
     private static readonly Color Ink = new Color32(64, 43, 30, 255), RoleInk = new Color32(112, 75, 51, 255), PriceInk = new Color32(103, 67, 33, 255);
     private static readonly Color CaptionText = new Color32(192, 163, 131, 255), SelectionText = new Color32(246, 223, 182, 255);
     private static readonly Color ButtonText = new Color32(255, 224, 168, 255), ButtonShadow = new Color32(56, 35, 18, 255), ButtonPrice = new Color32(255, 220, 158, 255);
+    /// <summary>The selection yellow, shared with the Black Market's signed contract outline.</summary>
+    public static readonly Color SelectionOutline = new Color32(244, 198, 90, 255);
     /// <summary>The selected item's outline (a warm brass yellow that stands off the dark walnut wall) and the keyboard focus
     /// outline (the title's pale cream, so focus and selection read apart when both are shown).</summary>
-    private static readonly Color OutlineSelected = new Color32(244, 198, 90, 255), OutlineFocus = new Color32(244, 223, 181, 255);
+    private static readonly Color OutlineSelected = SelectionOutline, OutlineFocus = new Color32(244, 223, 181, 255);
     /// <summary>The equipped item's outline: a deep red, the same thin ring as the selection.</summary>
     private static readonly Color OutlineEquipped = new Color32(176, 30, 36, 255);
     private static readonly Color PromptBack = new Color32(33, 23, 18, 233), PromptKey = new Color32(238, 193, 138, 255);

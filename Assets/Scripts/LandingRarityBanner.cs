@@ -4,8 +4,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Tilted enamel tag stamped across the encounter creature's card. Rare and Legendary entrances use it with four studs echoing the
-/// card faces' rarity hooks; the Landing outcome reuses the same construction (brass bevel, studs, swallowtails) as a LANDED (green)
-/// or ESCAPED (rust) stamp without rarity studs. Dark enamel faces keep it from reading as a scoring result. Presentation only.
+/// card faces' rarity hooks; the Landing outcome reuses the same construction (brass bevel, studs, swallowtails) as a LANDED (green),
+/// ESCAPED (rust) or NEW BIOME UNLOCKED (deep sea blue) stamp without rarity studs. Dark enamel faces keep it from reading as a scoring result. Presentation only.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class LandingRarityBanner : MaskableGraphic
@@ -21,7 +21,9 @@ public sealed class LandingRarityBanner : MaskableGraphic
     private Quaternion restRotation;
     private Vector3 restScale;
     private Vector2 faceRest, shadowRest;
-    private bool captured;
+    private bool captured, faceAutoSize;
+    private float faceSize, shadowSize;
+    private TextWrappingModes faceWrap, shadowWrap;
     /// <summary>Seconds from the stamp until the fold begins for whichever stamp is showing.</summary>
     private float CurrentHold => outcomeStamp ? outcomeHold : Hold(rarity);
     public bool IsOutcome => outcomeStamp;
@@ -72,8 +74,9 @@ public sealed class LandingRarityBanner : MaskableGraphic
         return fadeIn * fadeOut;
     }
 
-    /// <summary>Single word on an outcome stamp.</summary>
-    public static string Word(LandingOutcomeKind value) => value == LandingOutcomeKind.Landed ? "LANDED" : "ESCAPED";
+    /// <summary>The words on an outcome stamp.</summary>
+    public static string Word(LandingOutcomeKind value) => value == LandingOutcomeKind.Landed ? "LANDED"
+        : value == LandingOutcomeKind.Completed ? "NEW BIOME UNLOCKED" : "ESCAPED";
 
     /// <summary>Legendary glint position across the plate (-1..1), or NaN when no glint is visible.</summary>
     public static float Glint(float age, CardRarity value)
@@ -96,14 +99,16 @@ public sealed class LandingRarityBanner : MaskableGraphic
         Tick();
     }
 
-    /// <summary>Stamps a LANDED or ESCAPED tag at an absolute real-time moment; it folds after the given hold (infinite stays until cleared).</summary>
+    /// <summary>Stamps a LANDED, ESCAPED or NEW BIOME UNLOCKED tag at an absolute real-time moment; it folds after the given hold
+    /// (infinite stays until cleared). The longer phrase shrinks to fit the plate.</summary>
     public void StampOutcome(LandingOutcomeKind value, double at, float hold)
     {
         Capture(); outcome = value; outcomeHold = hold; stampedAt = at; active = true; outcomeStamp = true;
         face.text = shadow.text = Word(value);
-        bool landed = value == LandingOutcomeKind.Landed;
-        face.color = landed ? new Color32(255, 248, 218, 255) : new Color32(255, 226, 204, 255);
-        shadow.color = landed ? new Color32(8, 34, 20, 230) : new Color32(46, 10, 6, 230);
+        bool landed = value == LandingOutcomeKind.Landed, completed = value == LandingOutcomeKind.Completed;
+        face.color = landed ? new Color32(255, 248, 218, 255) : completed ? new Color32(255, 230, 160, 255) : new Color32(255, 226, 204, 255);
+        shadow.color = landed ? new Color32(8, 34, 20, 230) : completed ? new Color32(6, 14, 40, 230) : new Color32(46, 10, 6, 230);
+        Fit(completed);
         // Without the rarity stud row the word sits in the middle of the plate.
         face.rectTransform.anchoredPosition = faceRest + Vector2.down * 9; shadow.rectTransform.anchoredPosition = shadowRest + Vector2.down * 9;
         Tick();
@@ -138,6 +143,7 @@ public sealed class LandingRarityBanner : MaskableGraphic
             rectTransform.localScale = restScale; rectTransform.localRotation = restRotation;
             if (face != null) face.rectTransform.anchoredPosition = faceRest;
             if (shadow != null) shadow.rectTransform.anchoredPosition = shadowRest;
+            Fit(false);
         }
         SetVerticesDirty();
     }
@@ -146,7 +152,22 @@ public sealed class LandingRarityBanner : MaskableGraphic
     {
         if (captured) return;
         restScale = rectTransform.localScale; restRotation = rectTransform.localRotation;
-        faceRest = face.rectTransform.anchoredPosition; shadowRest = shadow.rectTransform.anchoredPosition; captured = true;
+        faceRest = face.rectTransform.anchoredPosition; shadowRest = shadow.rectTransform.anchoredPosition;
+        faceAutoSize = face.enableAutoSizing; faceSize = face.fontSize; shadowSize = shadow.fontSize;
+        faceWrap = face.textWrappingMode; shadowWrap = shadow.textWrappingMode; captured = true;
+    }
+
+    /// <summary>Lets a long phrase shrink to the plate's width (face and shadow alike), or restores the authored single-word size.</summary>
+    private void Fit(bool shrink)
+    {
+        foreach (var text in new[] { face, shadow })
+        {
+            if (text == null) continue;
+            text.enableAutoSizing = shrink || faceAutoSize;
+            text.fontSizeMax = text == face ? faceSize : shadowSize; text.fontSizeMin = 10;
+            if (!shrink) text.fontSize = text == face ? faceSize : shadowSize;
+            text.textWrappingMode = shrink ? TextWrappingModes.NoWrap : text == face ? faceWrap : shadowWrap;
+        }
     }
 
     protected override void OnDisable() { Clear(); base.OnDisable(); }
@@ -156,13 +177,17 @@ public sealed class LandingRarityBanner : MaskableGraphic
     {
         mesh.Clear(); if (!active) return;
         bool legendary = !outcomeStamp && rarity == CardRarity.Legendary;
-        bool landed = outcomeStamp && outcome == LandingOutcomeKind.Landed, escaped = outcomeStamp && !landed;
+        bool landed = outcomeStamp && outcome == LandingOutcomeKind.Landed, completed = outcomeStamp && outcome == LandingOutcomeKind.Completed;
+        bool escaped = outcomeStamp && !landed && !completed;
         Color shade = new Color32(20, 14, 10, 220), dark = new Color32(92, 58, 24, 255);
         Color gold = legendary ? (Color)new Color32(246, 192, 66, 255) : escaped ? new Color32(168, 116, 52, 255) : new Color32(214, 160, 62, 255);
         Color light = legendary ? (Color)new Color32(255, 238, 160, 255) : escaped ? new Color32(206, 170, 110, 255) : new Color32(242, 212, 136, 255);
-        Color enamel = legendary ? (Color)new Color32(26, 21, 18, 255) : landed ? new Color32(30, 96, 58, 255) : escaped ? new Color32(124, 38, 26, 255) : new Color32(28, 82, 96, 255);
-        Color inner = legendary ? (Color)new Color32(40, 32, 24, 255) : landed ? new Color32(24, 76, 46, 255) : escaped ? new Color32(98, 30, 20, 255) : new Color32(22, 64, 76, 255);
-        Color tail = legendary ? (Color)new Color32(54, 40, 26, 255) : landed ? new Color32(20, 66, 40, 255) : escaped ? new Color32(86, 26, 18, 255) : new Color32(20, 58, 68, 255);
+        Color enamel = legendary ? (Color)new Color32(26, 21, 18, 255) : landed ? new Color32(30, 96, 58, 255) : escaped ? new Color32(124, 38, 26, 255)
+            : completed ? new Color32(26, 52, 108, 255) : new Color32(28, 82, 96, 255);
+        Color inner = legendary ? (Color)new Color32(40, 32, 24, 255) : landed ? new Color32(24, 76, 46, 255) : escaped ? new Color32(98, 30, 20, 255)
+            : completed ? new Color32(20, 40, 86, 255) : new Color32(22, 64, 76, 255);
+        Color tail = legendary ? (Color)new Color32(54, 40, 26, 255) : landed ? new Color32(20, 66, 40, 255) : escaped ? new Color32(86, 26, 18, 255)
+            : completed ? new Color32(16, 34, 74, 255) : new Color32(20, 58, 68, 255);
         for (int side = -1; side <= 1; side += 2)
         {
             Vector2 a = new Vector2(side * 148, 18), b = new Vector2(side * 213, 18), c = new Vector2(side * 198, -8);
@@ -180,7 +205,8 @@ public sealed class LandingRarityBanner : MaskableGraphic
         Plate(mesh, new Vector2(0, 2), new Vector2(326, 80), 7, light);
         Plate(mesh, Vector2.zero, new Vector2(318, 72), 6, gold);
         Plate(mesh, new Vector2(0, 1), new Vector2(306, 62), 4, enamel);
-        Color rule = legendary ? (Color)new Color32(255, 247, 210, 255) : landed ? new Color32(150, 220, 170, 255) : escaped ? new Color32(226, 150, 120, 255) : new Color32(150, 210, 214, 255);
+        Color rule = legendary ? (Color)new Color32(255, 247, 210, 255) : landed ? new Color32(150, 220, 170, 255) : escaped ? new Color32(226, 150, 120, 255)
+            : completed ? new Color32(150, 180, 236, 255) : new Color32(150, 210, 214, 255);
         if (outcomeStamp)
         {
             // Outcome stamps carry no rarity studs: a lower rule balances the centered word instead.

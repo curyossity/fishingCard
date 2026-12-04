@@ -6,7 +6,8 @@ review; text stays native in Unity, so the frames carry no lettering (the mockup
 Production sprites (point-filtered, imported by Assets/Editor/TackleBlackMarketSetup.cs) go to
 Assets/UIThemes/TackleApparatus/Art/BlackMarket/: contract-card, emblem-{collector,predator,shipment,armored,extremes},
 wax-seal, signed-stamp, pip-full (a reached tier's mark), card-corners (9-sliced), contract-bookmark (the expedition's bookmark
-ear on the right screen edge), contract-glow (soft) and back-room (soft vignette).
+ear on the right screen edge), contract-outline (the signed contract's thin outline, smooth, tinted in the game),
+contract-glow (soft, the hover shadow) and back-room (soft vignette).
 
 Concept outputs into Docs/UIThemes/BlackMarketConcept/:
   Assets/contract-card.png     - a parchment bill of sale (220 x 270 native): deckled sides, torn foot, a fold crease,
@@ -567,6 +568,26 @@ def back_room_overlay():
     return Image.fromarray(img, "RGBA")
 
 
+OUTLINE_WIDTH, OUTLINE_PAD = 1.5, 4            # the signed contract's outline, in game px, and the margin it is drawn in
+
+
+def contract_outline(card_path):
+    """A white ring OUTLINE_WIDTH game px wide hugging the contract's deckled silhouette, on the card's canvas grown by
+    OUTLINE_PAD each side; traced at 4x and box-reduced so it is smooth. The game tints it with the shop's selection yellow,
+    so a signed contract is outlined exactly like a selected item in the tackle shop."""
+    from scipy import ndimage
+    card = Image.open(card_path).convert("RGBA")
+    w, h = card.width + 2 * OUTLINE_PAD, card.height + 2 * OUTLINE_PAD
+    canvas = Image.new("RGBA", (w, h)); canvas.alpha_composite(card, (OUTLINE_PAD, OUTLINE_PAD))
+    ss = 4
+    solid = np.array(canvas.getchannel("A").resize((w * ss, h * ss), Image.NEAREST)) > 127
+    outside = ndimage.distance_transform_edt(~solid)
+    ring = (outside > 0) & (outside <= OUTLINE_WIDTH * ss)
+    mask = Image.fromarray((ring * 255).astype(np.uint8), "L").resize((w, h), Image.BOX)
+    out = Image.new("RGBA", (w, h), (255, 255, 255, 0)); out.putalpha(mask)
+    return out
+
+
 def export_production(assets):
     PRODUCTION.mkdir(parents=True, exist_ok=True)
     save_native(assets["plain card"], PRODUCTION / "contract-card.png")     # the game's contracts have no pins
@@ -577,6 +598,7 @@ def export_production(assets):
     save_native(pip(True), PRODUCTION / "pip-full.png")
     save_native(card_corners(), PRODUCTION / "card-corners.png")
     save_native(bookmark(), PRODUCTION / "contract-bookmark.png")
+    contract_outline(PRODUCTION / "contract-card.png").save(PRODUCTION / "contract-outline.png")
     soft_glow(560, 660, 24, (255, 196, 96), 150).save(PRODUCTION / "contract-glow.png")
     back_room_overlay().save(PRODUCTION / "back-room.png")
 

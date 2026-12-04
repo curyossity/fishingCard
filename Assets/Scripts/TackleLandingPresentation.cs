@@ -29,6 +29,8 @@ public sealed class TackleLandingPresentation : MonoBehaviour
     private readonly List<TackleRigCardView> cards = new List<TackleRigCardView>();
     private readonly List<UnityEngine.UI.Image> lamps = new List<UnityEngine.UI.Image>();
     private long occurrence = -1, revision = -1, outcomeOccurrence = -1;
+    /// <summary>The controller's start time of the outcome beat this view began (each ended challenge and a completed descent has its own).</summary>
+    private double outcomeStartedAt = double.NaN;
     private bool failed;
     private bool failureSounded;
     private bool feedbackPending, revealPending, outcomePending;
@@ -40,14 +42,15 @@ public sealed class TackleLandingPresentation : MonoBehaviour
     public LandingOutcome Outcome => outcome;
 
     /// <summary>Resets only visual identities so future encounters cannot reuse stale labels or highlights.</summary>
-    private void OnDisable() { occurrence = revision = outcomeOccurrence = -1; selectedCreature = null; }
+    private void OnDisable() { occurrence = revision = outcomeOccurrence = -1; outcomeStartedAt = double.NaN; selectedCreature = null; }
 
     /// <summary>Projects normalized model coordinates into the supplied track and refreshes labels once per accepted strike.</summary>
     public void Present(FishingRunController controller)
     {
         var model = controller.Landing;
         bool fresh = occurrence != model.Occurrence;
-        bool failure = controller.LandingFailureVisible;
+        // An ended expedition: the creature escaped, or the descent reached the bottom of its last biome.
+        bool failure = controller.ExpeditionEndVisible;
         if (fresh)
         {
             selectedCreature = controller.CurrentEncounter;
@@ -100,7 +103,8 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         }
         if (scoreRush != null) scoreRush.Tick();
         PresentOutcome(controller, model, failure);
-        if (failure && !controller.LandingFeedbackPending && !failureSounded)
+        // Only an escape sounds the failure; a completed descent has its own stamp.
+        if (controller.LandingFailureVisible && !controller.LandingFeedbackPending && !failureSounded)
         {
             failureSounded = true;
             if(sound!=null)sound.Play(DeepwaterSoundCue.Failure);
@@ -119,15 +123,17 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         foreach (var button in buttons) button.RefreshAvailability();
     }
 
-    /// <summary>Starts the Landed/Escaped beat once per ended challenge and keeps the header on its current moment.</summary>
+    /// <summary>Starts the Landed/Escaped/Completed beat once per gate (each has its own start time) and keeps the header on its
+    /// current moment. A completed descent names the finished biome instead of a creature.</summary>
     private void PresentOutcome(FishingRunController controller, LandingChallengeRuntime model, bool failure)
     {
         if (outcome == null) return;
-        if (controller.LandingOutcomePending && outcomeOccurrence != model.Occurrence)
+        if (controller.LandingOutcomePending && outcomeStartedAt != controller.LandingOutcomeStartedAt)
         {
-            outcomeOccurrence = model.Occurrence;
+            outcomeStartedAt = controller.LandingOutcomeStartedAt; outcomeOccurrence = model.Occurrence;
             var haul = failure ? controller.LastHaul : Array.Empty<CardInstance>();
-            outcome.Begin(controller.LandingOutcomeTiming, controller.LandingOutcomeStartedAt, selectedCreature?.DisplayName ?? "Creature", cards,
+            string name = controller.DescentCompletionVisible ? controller.CurrentBiome?.DisplayName ?? "Waters" : selectedCreature?.DisplayName ?? "Creature";
+            outcome.Begin(controller.LandingOutcomeTiming, controller.LandingOutcomeStartedAt, name, cards,
                 haul.Select(card => card.HaulValueContribution).ToArray(), failure ? controller.LastHaulValue : 0, rigScroll, false,
                 controller.LastBlackMarketSettlement.Contract?.DisplayName, controller.LastBlackMarketSettlement.Progress.BonusPercent,
                 failure ? controller.LastBlackMarketSettlement.Bonus : 0);

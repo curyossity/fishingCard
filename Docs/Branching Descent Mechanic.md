@@ -12,6 +12,7 @@ Each biome contains a branching underwater map. The player influences upcoming e
 
 - **Length:** each biome requires at least 10 encounters before reaching its end. Every route from the top of the map to the bottom passes through at least 10 encounter nodes.
 - **Choices per depth:** at each depth the player chooses between 1 and 3 connected encounters; most depths offer 2 or 3.
+- **First depth:** every biome map begins with tag encounters only. The first choice is always between tags (Schooling, Predator, Anchored, Armored or Elusive), different ones where the biome has enough tags. This was decided on 4 December 2026.
 - **Guarantees:** each encounter node guarantees a specific characteristic, while the exact creature stays unknown until the node is chosen.
 - **Routes:** choosing a node determines which encounters become accessible next. The player cannot backtrack or switch to a disconnected path.
 - **After each encounter:** once the encounter is resolved (the creature is placed or upgraded), the player returns to the map and continues descending.
@@ -23,7 +24,7 @@ Each biome contains a branching underwater map. The player influences upcoming e
 | --- | --- | --- |
 | Tag | A creature with a specific tag (Schooling, Predator, Anchored, Armored or Elusive) | Rarity is rolled and falls back to the nearest available tier, ties toward the lower tier. |
 | Rarity | A creature of a specific rarity | Falls back to the nearest available tier if none of that rarity is eligible. |
-| Duplicate species | A species already in the rig, so landing it upgrades that creature | Not placed at the first depth. If no rig species is available in the biome when the node is chosen, an unknown creature appears instead and the player is told. |
+| Duplicate species | A species already in the rig, so landing it upgrades that creature | If no rig species is available in the biome when the node is chosen, an unknown creature appears instead and the player is told. |
 | New species | A species not yet in the rig, so landing it expands the rig | If every eligible species is already in the rig, an unknown creature appears instead and the player is told. |
 | High-value | A creature from the most valuable third of the biome's eligible creatures, by base sale value | |
 | Unknown | Any eligible biome creature | Rarity is rolled as usual. |
@@ -35,7 +36,7 @@ Normal creatures are eligible throughout their biome; unlock requirements are pr
 ## Map generation
 
 - **Templates:** each biome has several handcrafted map templates with different layouts. A template is chosen at random when entering the biome.
-- **Assigning types:** encounter types are assigned to the template's nodes at random, by tunable weights. The Apex node's position is authored in the template.
+- **Assigning types:** encounter types are assigned to the template's nodes at random, by tunable weights. The first depth is the exception: its nodes are always tag encounters. The Apex node's position is authored in the template.
 - **Fixed guarantees:** all guarantees are revealed when the map is generated and stay fixed, so the player can plan ahead.
 - **Shape:** maps use asymmetrical branching, irregular node positions and varied convergence points.
 - **Layers:** environmental artwork, encounter nodes and path connections are separate layers.
@@ -43,6 +44,13 @@ Normal creatures are eligible throughout their biome; unlock requirements are pr
 ## Biome end
 
 Reaching the bottom of a biome's map leads directly to the next biome's map. There is no separate transition encounter. When the current biome has no next biome (today only Coastal Waters exists), reaching the bottom ends the expedition successfully and pays the haul, the same ending as surfacing.
+
+**How the successful ending is presented** (decided 4 December 2026): it plays on the Landing machine, with no separate results page.
+1. **Stamp:** the creature frame clears, and a NEW BIOME UNLOCKED stamp lands in the LANDED/ESCAPED stamp style, in deep sea blue. The header names the completed biome ("COASTAL WATERS COMPLETE").
+2. **Cash-out:** the haul cashes out creature by creature into HAUL PAID, then the Black Market bonus is added, exactly as when a creature escapes. The header then reads EXPEDITION OVER.
+3. **Return:** Return to Harbor appears.
+
+The stamp is presentation only: no unlock system exists yet, and Coastal Waters is the only biome.
 
 ## Presentation and navigation
 

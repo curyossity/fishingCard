@@ -78,7 +78,7 @@ public static class TackleBlackMarketSetup
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null) throw new InvalidOperationException("Generate the Black Market art first (Tools/Art/make_black_market_art.py): " + path);
-            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("back-room.png") || path.EndsWith("candle-glow.png");
+            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("contract-outline.png") || path.EndsWith("back-room.png") || path.EndsWith("candle-glow.png");
             importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = 100; importer.spritePivot = new Vector2(.5f, .5f);
             // The corner marks are 9-sliced so they keep their pixel size around a card of any size.
@@ -239,7 +239,6 @@ public static class TackleBlackMarketSetup
         var rect = new Rect(CardX[index], CardY, CardWidth, CardHeight);
         var button = Button(stage, "Contract " + (index + 1), rect, null, out var press, out _);
         var lift = (RectTransform)press.parent; // Button() nests: root > Lift > Press
-        var glow = Image(lift, "Signed glow", "contract-glow", new Rect(-60, -60, CardWidth + 120, CardHeight + 120)); glow.transform.SetAsFirstSibling(); glow.gameObject.SetActive(false);
         // Hover raises the bill a little (a Hover layer between Lift and Press) over a soft shadow that deepens beneath it.
         // The glow keeps a flat core and fades over its outer 15%, so this size puts the soft edge just outside the bill, offset
         // down-right as a lifted card's shadow would fall.
@@ -252,6 +251,11 @@ public static class TackleBlackMarketSetup
         hoverLift.FindProperty("face").objectReferenceValue = hoverLayer; hoverLift.FindProperty("shadow").objectReferenceValue = shadowGroup;
         hoverLift.ApplyModifiedPropertiesWithoutUndo();
         Image(press, "Bill", "contract-card", new Rect(0, 0, CardWidth, CardHeight));
+        // The signed contract is outlined like a selected item in the tackle shop: the same thin ring in the same yellow,
+        // hugging the bill's deckled edge and riding on it.
+        var outlineSprite = Art("contract-outline"); float pad = (outlineSprite.rect.width - CardWidth) / 2;
+        var outline = Image(press, "Signed outline", "contract-outline", new Rect(-pad, -pad, CardWidth + 2 * pad, CardHeight + 2 * pad));
+        outline.color = TackleShopSetup.SelectionOutline; outline.gameObject.SetActive(false);
         var name = Text(press, "Name", "CONTRACT", new Rect(32, 26, 376, 40), 18, true, Cream); name.enableAutoSizing = true; name.fontSizeMin = 12; name.fontSizeMax = 18;
         var emblem = Image(press, "Emblem", "emblem-collector", new Rect(188, 84, 64, 64));
         var buyer = Text(press, "Buyer", "Buyer", new Rect(32, 158, 376, 56), 25, false, Ink); buyer.lineSpacing = -18;
@@ -264,14 +268,18 @@ public static class TackleBlackMarketSetup
         Row(press, "Full row", new Rect(28, 404, 384, 44), "FULL", out var fullNeed, out var fullReward);
         Image(press, "Seal", "wax-seal", new Rect(336, 444, 72, 72));
         var stampSprite = Art("signed-stamp");
-        var stamp = Image(press, "Signed stamp", "signed-stamp", new Rect(34, 446, stampSprite.rect.width * 1.5f, stampSprite.rect.height * 1.5f)).gameObject; stamp.SetActive(false);
+        var stampImage = Image(press, "Signed stamp", "signed-stamp", new Rect(34, 446, stampSprite.rect.width * 1.5f, stampSprite.rect.height * 1.5f));
+        // Pivot on its centre (same place) so the signing animation scales and twists it about its middle.
+        var stampRect = stampImage.rectTransform; stampRect.pivot = new Vector2(.5f, .5f);
+        stampRect.anchoredPosition += new Vector2(stampRect.sizeDelta.x / 2, -stampRect.sizeDelta.y / 2);
+        var stamp = stampImage.gameObject; stamp.SetActive(false);
         var dim = Rect(press, "Passed over", new Rect(0, 0, CardWidth, CardHeight)).gameObject; var dimImage = dim.AddComponent<UnityEngine.UI.Image>();
         dimImage.color = new Color32(24, 20, 16, 118); dimImage.raycastTarget = false; dim.SetActive(false);
         // Keyboard/gamepad focus corners use the contract's sliced corner marks; the signed contract itself has no frame.
         var hover = button.transform.Find("Focus") as RectTransform;
         if (hover != null) { UnityEngine.Object.DestroyImmediate(hover.GetComponent<Image>()); var marks = hover.gameObject.AddComponent<Image>(); marks.sprite = Art("card-corners");
             marks.type = UnityEngine.UI.Image.Type.Sliced; marks.raycastTarget = false; Place(hover, new Rect(-8, -8, CardWidth + 16, CardHeight + 16)); }
-        Bind(card, "button", button); Bind(card, "lift", lift); Bind(card, "dim", dim); Bind(card, "stamp", stamp); Bind(card, "glow", glow.gameObject);
+        Bind(card, "button", button); Bind(card, "lift", lift); Bind(card, "dim", dim); Bind(card, "stamp", stamp); Bind(card, "signedOutline", outline.gameObject);
         Bind(card, "partialRow", partialRow); Bind(card, "noPartial", noPartial);
         Bind(card, "name", name); Bind(card, "buyer", buyer); Bind(card, "wanted", wanted); Bind(card, "counting", counting); Bind(card, "emblem", emblem);
         Bind(card, "partialNeed", partialNeed); Bind(card, "partialReward", partialReward); Bind(card, "fullNeed", fullNeed); Bind(card, "fullReward", fullReward);

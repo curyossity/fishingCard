@@ -174,7 +174,8 @@ public sealed partial class FishingRunController
 
     /// <summary>
     /// The bottom of a biome: moves straight into the next biome's map with the whole rig and haul, or, when there is no next
-    /// biome, ends the expedition successfully (the same ending as surfacing; the haul and any Black Market bonus are paid).
+    /// biome, ends the expedition successfully (the same ending as surfacing; the haul and any Black Market bonus are paid) and
+    /// presents it on the Landing machine: a NEW BIOME UNLOCKED stamp, then the haul payout.
     /// </summary>
     private void FinishDescentBiome()
     {
@@ -195,6 +196,7 @@ public sealed partial class FishingRunController
         }
         awaitingRouteChoice = false;
         CompleteRun(catchChainRuntime.CurrentLineLoad, lineCapacity, false);
+        BeginDescentCompletion();
         RefreshViews();
     }
 }

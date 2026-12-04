@@ -21,8 +21,9 @@ public static class BlackMarketChecks
     private static int checks;
 
     /// <summary>
-    /// For live checks that start an expedition by confirming Prepare the Reels: when the Black Market opened, signs its first
-    /// offer and sets sail, exactly as a player would. Does nothing when no Black Market is shown.
+    /// For live checks that start an expedition by confirming Prepare the Reels: when the Black Market opened, chooses its first
+    /// offer and sets sail as a player would, skipping the signing stamp's wait (as pressing Set Sail again does). Does nothing
+    /// when no Black Market is shown.
     /// </summary>
     public static void SetSailThroughMarket()
     {
@@ -31,6 +32,7 @@ public static class BlackMarketChecks
         if (market == null || !market.IsOpen) return;
         market.Sign(0);
         market.Confirm.onClick.Invoke();
+        market.CompleteSigning();
     }
 
     // ------------------------------------------------------------------------------------------------------------- rules
@@ -120,9 +122,18 @@ public static class BlackMarketChecks
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TackleBlackMarketSetup.PrefabPath);
         var view = new SerializedObject(prefab.GetComponent<TackleBlackMarketView>());
         var cards = view.FindProperty("cards");
-        Check(cards.arraySize == 3 && Enumerable.Range(0, 3).All(i => new[] { "button", "lift", "dim", "stamp", "glow", "partialRow", "noPartial", "name", "buyer", "wanted",
+        Check(cards.arraySize == 3 && Enumerable.Range(0, 3).All(i => new[] { "button", "lift", "dim", "stamp", "signedOutline", "partialRow", "noPartial", "name", "buyer", "wanted",
             "counting", "emblem", "partialNeed", "partialReward", "fullNeed", "fullReward" }.All(f => cards.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue != null)),
             "A contract card is missing a binding.");
+        // The signed contract is outlined exactly like a selected item in the tackle shop: the same yellow, a thin ring around
+        // the bill, riding on the bill and hidden until signed.
+        Check(Enumerable.Range(0, 3).All(i =>
+        {
+            var outline = ((GameObject)cards.GetArrayElementAtIndex(i).FindPropertyRelative("signedOutline").objectReferenceValue).GetComponent<UnityEngine.UI.Image>();
+            var bill = outline.transform.parent.Find("Bill");
+            return !outline.gameObject.activeSelf && outline.color == TackleShopSetup.SelectionOutline && outline.sprite != null
+                && outline.sprite.name == "contract-outline" && bill != null && outline.transform.GetSiblingIndex() == bill.GetSiblingIndex() + 1;
+        }), "The signed contract is not outlined like a selected shop item.");
         Check(Enumerable.Range(0, 3).All(i =>
         {
             var button = (UnityEngine.UI.Button)cards.GetArrayElementAtIndex(i).FindPropertyRelative("button").objectReferenceValue;
@@ -149,7 +160,7 @@ public static class BlackMarketChecks
         foreach (string path in Directory.GetFiles(TackleBlackMarketSetup.ArtRoot, "*.png"))
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path.Replace('\\', '/'));
-            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("back-room.png") || path.EndsWith("candle-glow.png");
+            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("contract-outline.png") || path.EndsWith("back-room.png") || path.EndsWith("candle-glow.png");
             Check(importer.filterMode == (soft ? FilterMode.Bilinear : FilterMode.Point) && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed,
                 "Black Market art is filtered or compressed: " + path);
         }
@@ -225,11 +236,22 @@ public static class BlackMarketChecks
         market.Sign(1);
         var signed = owner.SignedContract; var cardData = new SerializedObject(market).FindProperty("cards");
         GameObject State(int i, string f) => (GameObject)cardData.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue;
-        Check(signed == owner.BlackMarketOffers[1] && market.Confirm.interactable && State(1, "stamp").activeSelf && State(1, "glow").activeSelf && !State(1, "dim").activeSelf
-            && State(0, "dim").activeSelf && State(2, "dim").activeSelf, "Signing did not stamp the chosen contract and pass over the others.");
-        yield return new WaitForEndOfFrame(); Capture("Signed");
+        Check(signed == owner.BlackMarketOffers[1] && market.Confirm.interactable && !State(1, "stamp").activeSelf && State(1, "signedOutline").activeSelf && !State(1, "dim").activeSelf
+            && State(0, "dim").activeSelf && State(2, "dim").activeSelf, "Choosing did not outline the chosen contract (unstamped) and pass over the others.");
+        // Set Sail stamps the contract first; the expedition starts only after the stamp has landed and held.
+        float sailPressed = Time.unscaledTime;
         market.Confirm.onClick.Invoke(); yield return null;
-        Check(owner.RunActive && !market.IsOpen && owner.ActiveContract == signed && owner.BlackMarketOffers.Count == 0, "Set Sail did not start the expedition with the signed contract.");
+        Check(market.Stamping && market.StampedIndex == 1 && State(1, "stamp").activeSelf && !owner.RunActive && market.IsOpen,
+            "Set Sail did not start stamping the chosen contract before setting sail.");
+        market.Sign(0);
+        Check(owner.SignedContract == signed, "The choice could change while the contract was being stamped.");
+        yield return new WaitForSecondsRealtime(.35f); yield return new WaitForEndOfFrame(); Capture("Signed");
+        while (!owner.RunActive && Time.unscaledTime - sailPressed < 5) yield return null;
+        var fields = new SerializedObject(market);
+        float minimum = LandingScoreRush.ReducedMotionPreferred ? fields.FindProperty("reducedMotionHold").floatValue
+            : fields.FindProperty("stampFall").floatValue + fields.FindProperty("stampHold").floatValue;
+        Check(owner.RunActive && !market.IsOpen && owner.ActiveContract == signed && owner.BlackMarketOffers.Count == 0 && Time.unscaledTime - sailPressed >= minimum,
+            "Set Sail did not start the expedition with the signed contract after the stamp landed and held.");
         // Seed the rig with species that fully satisfy the contract (the rig is the only thing it is judged on).
         var species = Satisfying(signed, owner.BlackMarketAvailableSpecies());
         foreach (var card in species) Check(owner.Rig.TryAcquire(owner.Rig.Revision, card, owner.Rig.Members.Length, out _, out _), "Could not seed the rig fixture.");

@@ -5,7 +5,9 @@ using UnityEngine;
 /// <summary>
 /// Closes a Landing challenge after its score feedback. Landed: the creature card is yanked up and slams home under a LANDED
 /// stamp before Build opens. Escaped: the creature thrashes and sinks out of its frame under an ESCAPED stamp, then each creature
-/// in the already paid haul cashes out into a HAUL PAID readout and the rig column clears. The controller owns the gate (deadline,
+/// in the already paid haul cashes out into a HAUL PAID readout and the rig column clears. Completed (the expedition reached the
+/// bottom of its last biome): the empty frame takes a NEW BIOME UNLOCKED stamp, then the whole haul cashes out the same way. The
+/// controller owns the gate (deadline,
 /// skip, what waits); this view only samples the shared start time and restores everything it touches.
 /// </summary>
 public sealed class LandingOutcome : MonoBehaviour
@@ -44,16 +46,18 @@ public sealed class LandingOutcome : MonoBehaviour
     public LandingOutcomeTiming Timing => timing;
     /// <summary>Message-band text while the beat plays.</summary>
     public string Caption => running ? LandingOutcomeTiming.Caption : "";
-    /// <summary>Header text for the current moment: names the creature, then states that the expedition is over.</summary>
+    /// <summary>Header text for the current moment: names the creature (or, on completion, the finished biome), then states that the
+    /// expedition is over.</summary>
     public string Header => timing.Kind == LandingOutcomeKind.Landed ? (running && Elapsed < LandingOutcomeTiming.LandAt ? creatureName : creatureName + " LANDED")
-        : timing.ShowsExpeditionOver(Elapsed) || !running ? "EXPEDITION OVER" : creatureName + " ESCAPED";
+        : timing.ShowsExpeditionOver(Elapsed) || !running ? "EXPEDITION OVER"
+        : creatureName + (timing.Kind == LandingOutcomeKind.Completed ? " COMPLETE" : " ESCAPED");
     public int DisplayedPayout { get; private set; }
     private float Elapsed => (float)(Time.realtimeSinceStartupAsDouble - startedAt);
     private bool Reduced => preferences != null && preferences.ReducedMotion;
 
     /// <summary>
-    /// Starts once per ended challenge from the controller's own start time. Escaped receives the rig column's bound haul cards
-    /// and their displayed values; the readout always ends on the authoritative paid total, plus the settled Black Market bonus
+    /// Starts once per ended challenge (or completed expedition) from the controller's own start time. displayName is the creature,
+    /// or the completed biome. Escaped and Completed receive the rig column's bound haul cards and their displayed values; the readout always ends on the authoritative paid total, plus the settled Black Market bonus
     /// (named by its contract and percentage) when the schedule includes one.
     /// </summary>
     public void Begin(LandingOutcomeTiming schedule, double outcomeStartedAt, string displayName, IReadOnlyList<TackleRigCardView> haulCards,
@@ -77,7 +81,7 @@ public sealed class LandingOutcome : MonoBehaviour
             }
         stamped = false; punched = false; landSounded = yankSounded = silent; running = true;
         payoutCaption.text = "HAUL PAID"; DisplayedPayout = 0; payoutValue.text = "0";
-        if (timing.Kind == LandingOutcomeKind.Escaped) Conceal(true);
+        if (timing.PaysOut) Conceal(true);
         if (banner != null) banner.Clear();
         Render(0);
     }
@@ -124,7 +128,7 @@ public sealed class LandingOutcome : MonoBehaviour
         }
         if (!stamped && age >= timing.StampAt) { stamped = true; if (banner != null) banner.StampOutcome(timing.Kind, startedAt + timing.StampAt, timing.StampHold); Play(DeepwaterSoundCue.Stamp, 1, 0); }
         if (banner != null) banner.Tick();
-        if (timing.Kind == LandingOutcomeKind.Escaped) RenderPayout(age, reduced);
+        if (timing.PaysOut) RenderPayout(age, reduced);
     }
 
     /// <summary>Cash-out: each card pops and dims as its value rolls into HAUL PAID; the total punches, then the rig column clears.</summary>
@@ -171,8 +175,8 @@ public sealed class LandingOutcome : MonoBehaviour
     private void Conceal(bool hidden) { foreach (var layer in behindCard) if (layer != null) layer.alpha = hidden ? 0 : 1; }
 
     /// <summary>
-    /// Jumps to the final pose (skip or schedule end): Landed rests stamped in its frame; Escaped leaves the frame empty with the
-    /// full payout shown and the rig column cleared. Every transform stays restorable through Clear.
+    /// Jumps to the final pose (skip or schedule end): Landed rests stamped in its frame; Escaped and Completed leave the frame empty
+    /// with the full payout shown and the rig column cleared. Every transform stays restorable through Clear.
     /// </summary>
     public void Finish()
     {

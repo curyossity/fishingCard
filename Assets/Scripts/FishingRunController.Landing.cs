@@ -11,7 +11,7 @@ public sealed partial class FishingRunController
     private System.Random landingRandom;
     private LandingRigMember[] preparedLandingRig = Array.Empty<LandingRigMember>();
     private string landingConfigurationError;
-    private bool landingTerminalHandled, awaitingRigPlacement, landingResultDismissed;
+    private bool landingTerminalHandled, awaitingRigPlacement, landingResultDismissed, descentCompleted;
     private int lastLandingInputFrame = -1;
     private int preparedExtraAttempts, preparedProtectedMisses;
     private double landingFeedbackUntil, landingRevealUntil, landingOutcomeUntil;
@@ -20,11 +20,19 @@ public sealed partial class FishingRunController
     public bool LandingOutcomePending { get; private set; }
     /// <summary>Real-time start shared by the outcome gate's deadline and its presentation.</summary>
     public double LandingOutcomeStartedAt { get; private set; }
-    /// <summary>Which beat closes the current challenge; meaningful only once it has ended.</summary>
-    public LandingOutcomeKind LandingOutcome => landing.State == LandingChallengeState.Succeeded ? LandingOutcomeKind.Landed : LandingOutcomeKind.Escaped;
-    /// <summary>Schedule of the current outcome beat: the escape tally covers every creature in the paid haul.</summary>
-    public LandingOutcomeTiming LandingOutcomeTiming => LandingOutcomeTiming.For(LandingOutcome, lastSurfaceResult.EndedByLandingFailure ? lastSurfaceResult.Haul.Length : 0,
-        lastSurfaceResult.EndedByLandingFailure && lastSurfaceResult.BlackMarketBonus > 0);
+    /// <summary>Which beat closes the current challenge (or, after the bottom of the last biome, the completed expedition);
+    /// meaningful only once it has ended.</summary>
+    public LandingOutcomeKind LandingOutcome => descentCompleted ? LandingOutcomeKind.Completed
+        : landing.State == LandingChallengeState.Succeeded ? LandingOutcomeKind.Landed : LandingOutcomeKind.Escaped;
+    /// <summary>Schedule of the current outcome beat: an escape's or a completed expedition's tally covers every creature in the paid haul.</summary>
+    public LandingOutcomeTiming LandingOutcomeTiming
+    {
+        get
+        {
+            bool paid = lastSurfaceResult.EndedByLandingFailure || descentCompleted;
+            return LandingOutcomeTiming.For(LandingOutcome, paid ? lastSurfaceResult.Haul.Length : 0, paid && lastSurfaceResult.BlackMarketBonus > 0);
+        }
+    }
     /// <summary>True while the encounter creature's entrance plays; motion is held and strikes are rejected.</summary>
     public bool LandingRevealPending { get; private set; }
     /// <summary>Real-time start shared by the gate deadline and the reveal presentation, so both end together.</summary>
@@ -34,6 +42,11 @@ public sealed partial class FishingRunController
     public bool UsesLandingChallenge => UsesSlotMachine && landingChallengeProfile != null;
     public bool AwaitingRigPlacement => awaitingRigPlacement;
     public bool LandingFailureVisible => !landingResultDismissed && lastSurfaceResult.EndedByLandingFailure;
+    /// <summary>True while an expedition that reached the bottom of its last biome is still on the Landing machine (its NEW BIOME
+    /// UNLOCKED stamp and haul payout), until Return to Harbor.</summary>
+    public bool DescentCompletionVisible => !landingResultDismissed && descentCompleted;
+    /// <summary>True while an ended expedition's result is on the Landing machine: an escape or a completed descent.</summary>
+    public bool ExpeditionEndVisible => LandingFailureVisible || DescentCompletionVisible;
     public bool LandingBlocksLegacyActions => UsesLandingChallenge;
     public event Action<CardDefinition, int> CreatureLanded;
 
@@ -49,7 +62,7 @@ public sealed partial class FishingRunController
     /// <summary>Resets encounter scoring and supplies an independent random stream so movement never rerolls creature discovery.</summary>
     private void ResetLandingForExpedition(int seed)
     {
-        landing.Reset(); awaitingRigPlacement = false; landingTerminalHandled = false; landingResultDismissed = false;
+        landing.Reset(); awaitingRigPlacement = false; landingTerminalHandled = false; landingResultDismissed = false; descentCompleted = false;
         lastLandingInputFrame = -1; landingRandom = new System.Random(unchecked(seed ^ 0x46a32d17));
         LandingFeedbackPending = false; landingFeedbackUntil = 0;
         LandingRevealPending = false; landingRevealUntil = 0;
@@ -231,10 +244,25 @@ public sealed partial class FishingRunController
         RunCompleted?.Invoke(expeditionId, lastSurfaceResult);
     }
 
-    /// <summary>Closes only the completed landing result; it does not abandon an active expedition or grant a new creature.</summary>
+    /// <summary>
+    /// Presents a completed expedition (the bottom of the last biome; already recorded and paid) on the Landing machine: the NEW
+    /// BIOME UNLOCKED stamp and the haul payout, gated like an escape's beat. Starts as the transition to the Landing phase locks in.
+    /// </summary>
+    private void BeginDescentCompletion()
+    {
+        if (!UsesLandingChallenge) return;
+        descentCompleted = true; landingResultDismissed = false;
+        LandingOutcomePending = fishingRunView != null && fishingRunView.HasLandingOutcomePresentation;
+        if (!LandingOutcomePending) return;
+        LandingOutcomeStartedAt = Time.realtimeSinceStartupAsDouble + (fishingRunView != null ? fishingRunView.PhaseTransitionLead : 0);
+        landingOutcomeUntil = LandingOutcomeStartedAt + LandingOutcomeTiming.Duration;
+    }
+
+    /// <summary>Closes only an ended expedition's result (an escape or a completed descent); it does not abandon an active
+    /// expedition or grant a new creature.</summary>
     public void DismissLandingResult()
     {
-        if (runActive || !LandingFailureVisible || LandingFeedbackPending || LandingOutcomePending) return;
+        if (runActive || !ExpeditionEndVisible || LandingFeedbackPending || LandingOutcomePending) return;
         landingResultDismissed = true; RefreshViews();
     }
 }

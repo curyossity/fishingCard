@@ -6,6 +6,40 @@
 - the rounded-up bonus, settled on the rig at expedition end and paid with the haul;
 - the contract drawer on the right edge (the bookmark ear slides in with the whole contract), and the Black Market step under HAUL PAID.
 
+## Stamp on Set Sail (4 December 2026)
+
+Choosing a contract no longer stamps it. The chosen contract lifts and is outlined in yellow, the others dim, and the status reads CONTRACT CHOSEN.
+
+**What Set Sail does now:**
+1. **Stamp:** the SIGNED stamp falls onto the contract over 0.18 s, from 2.4× size with a −16° twist, fading in. It lands with the stamp sound and a 6 px jolt of the card that dies away over 0.2 s.
+2. **Hold:** the result holds for 0.75 s.
+3. **Expedition:** only then does the expedition start.
+
+**During the stamp:** the contracts and Back are locked, and pressing Set Sail again skips the wait (`CompleteSigning`). Under reduced motion the stamp appears at once and holds for 0.45 s. `BlackMarketChecks.SetSailThroughMarket`, which the other live checks use, skips the wait the same way.
+
+**Checks:**
+- **`ValidateAssets`:** passed 43 assertions.
+- **`ValidateRules`:** passed 16 assertions.
+- **`Begin` (live):** passed 30 assertions. It now checks four things:
+  - Choosing shows no stamp.
+  - Set Sail starts the stamp before the expedition.
+  - The choice cannot change while stamping.
+  - The expedition starts only after the fall and the hold.
+- **`TackleShopScreenChecks.Begin`:** passed 65 assertions. It sets sail through the market helper.
+- **Evidence:** the captures and `LiveVerification.json` were restored after the runs.
+
+## Signed contract outline (4 December 2026)
+
+The signed contract's warm glow was replaced by the tackle shop's selection outline: a thin yellow ring (244, 198, 90), 1.5 px wide, traced around the bill's deckled edge (`contract-outline` from `make_black_market_art.py`). It rides on the bill.
+
+**`ValidateAssets`:** passed 43 assertions. It gained a check that each contract's signed outline uses the shop's selection yellow and the outline sprite, sits just above the bill and starts hidden.
+
+**Other runs:**
+- **`ValidateRules`:** passed 16 assertions.
+- **`Begin` (live):** passed 28 assertions. The count follows the species that the drawn contract needs.
+
+The captures and `LiveVerification.json` below were restored after the run, so they still show the earlier glow, and a contract stamped on choosing.
+
 ## `BlackMarketChecks`
 
 - **Rules (16):**

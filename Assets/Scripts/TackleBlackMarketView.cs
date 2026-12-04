@@ -1,12 +1,16 @@
 using System;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
 /// The Black Market screen between Prepare the Reels and Set Sail: three contract offers drawn by the controller, one of which
-/// the player signs before setting sail. The signed contract lifts, gains a warm glow and is stamped SIGNED;
-/// the others dim. Commands go through the controller with the offer revision; this view never decides eligibility or rewards.
+/// the player signs before setting sail. The chosen contract lifts and is outlined in the shop's selection yellow (the same
+/// thin outline as a selected item in the tackle shop); the others dim. Set Sail stamps it SIGNED: the stamp slams down
+/// with a thud and a jolt of the card, the result holds for a moment, and only then does the expedition start (pressing Set
+/// Sail again skips the wait; under reduced motion the stamp simply appears). Commands go through the controller with the
+/// offer revision; this view never decides eligibility or rewards.
 /// </summary>
 public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSystems.ICancelHandler
 {
@@ -16,7 +20,7 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
     {
         public Button button;
         public RectTransform lift;
-        public GameObject dim, stamp, glow, partialRow, noPartial;
+        public GameObject dim, stamp, signedOutline, partialRow, noPartial;
         public TMP_Text name, buyer, wanted, counting;
         public Image emblem;
         public TMP_Text partialNeed, partialReward, fullNeed, fullReward;
@@ -29,12 +33,28 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
     [SerializeField] private DeepwaterSoundPlayer sound;
     [Tooltip("Reference pixels the signed contract rises by.")]
     [SerializeField] private float signedLift = 12;
+    [Header("Signing stamp")]
+    [Tooltip("Seconds the stamp takes to fall onto the contract, and seconds the stamped result holds before setting sail.")]
+    [SerializeField, Min(0)] private float stampFall = .18f, stampHold = .75f;
+    [Tooltip("How large the stamp starts its fall (times its size), and how far it twists as it lands, in degrees.")]
+    [SerializeField, Min(1)] private float stampStartScale = 2.4f;
+    [SerializeField] private float stampTwist = -16;
+    [Tooltip("Reference pixels the card jolts by on impact, and seconds the jolt takes to die away.")]
+    [SerializeField, Min(0)] private float joltPixels = 6, joltSeconds = .2f;
+    [Tooltip("Seconds the stamped result holds under reduced motion.")]
+    [SerializeField, Min(0)] private float reducedMotionHold = .45f;
     private FishingRunController controller;
     private Func<bool> start;
     private Action cancel;
     private bool inputBlocked, previousInteractable, previousRaycasts;
     private Vector2[] restPositions = Array.Empty<Vector2>();
     public int SignedIndex { get; private set; } = -1;
+    /// <summary>True from Set Sail until the expedition starts: the stamp is falling or the stamped result is holding.</summary>
+    public bool Stamping { get; private set; }
+    /// <summary>The contract that carries the SIGNED stamp, or -1 while none has been stamped.</summary>
+    public int StampedIndex { get; private set; } = -1;
+    private Coroutine stamping;
+    private Vector3 stampScale; private Quaternion stampRotation; private Color stampColor; private bool stampPoseCaptured;
     public bool IsOpen => gameObject.activeSelf;
     public int CardCount => cards.Length;
     public Button Confirm => confirm;
@@ -43,7 +63,7 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
     public void Open(FishingRunController owner, Func<bool> setSail, Action backOut)
     {
         if (owner == null || owner.RunActive) return;
-        controller = owner; start = setSail; cancel = backOut; SignedIndex = -1;
+        controller = owner; start = setSail; cancel = backOut; SignedIndex = -1; StampedIndex = -1;
         gameObject.SetActive(true);
         if (blockedHarborContent != null && !inputBlocked)
         {
@@ -75,29 +95,108 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
             blockedHarborContent.interactable = previousInteractable; blockedHarborContent.blocksRaycasts = previousRaycasts; inputBlocked = false;
         }
         for (int i = 0; i < cards.Length && i < restPositions.Length; i++) cards[i].lift.anchoredPosition = restPositions[i];
+        if (stamping != null) { StopCoroutine(stamping); stamping = null; }
+        Stamping = false; RestoreStamps();
         controller = null; start = null; cancel = null;
     }
 
-    /// <summary>Signs one offer through the controller (stale offers are rejected there).</summary>
+    /// <summary>Chooses one offer through the controller (stale offers are rejected there); it is stamped on Set Sail.</summary>
     public void Sign(int index)
     {
-        if (controller == null || !controller.TrySignBlackMarketContract(controller.BlackMarketOfferRevision, index)) return;
-        bool changed = SignedIndex != index; SignedIndex = index;
-        if (changed && sound != null) sound.Play(DeepwaterSoundCue.Stamp, 1.1f, -6);
+        if (Stamping || controller == null || !controller.TrySignBlackMarketContract(controller.BlackMarketOfferRevision, index)) return;
+        SignedIndex = index;
         Refresh();
     }
 
-    /// <summary>Sets sail with the signed contract; closes only when the expedition actually starts.</summary>
+    /// <summary>Stamps the chosen contract, then sets sail once the stamp has landed and held; pressed again while stamping, it
+    /// skips the wait.</summary>
     private void SetSail()
     {
-        if (controller == null || controller.SignedContract == null) return;
-        var begin = start;
-        if (begin != null && begin()) gameObject.SetActive(false);
+        if (Stamping) { CompleteSigning(); return; }
+        if (controller == null || controller.SignedContract == null || SignedIndex < 0) return;
+        Stamping = true;
+        stamping = StartCoroutine(StampThenSail());
     }
 
-    /// <summary>Returns to Prepare the Reels without starting anything; the offers are redrawn next time.</summary>
+    /// <summary>Finishes the signing at once (the stamp lands, the jolt ends) and sets sail.</summary>
+    public void CompleteSigning()
+    {
+        if (!Stamping) return;
+        if (stamping != null) StopCoroutine(stamping);
+        stamping = null; Stamping = false;
+        RestoreStamps(); cards[StampedIndex].lift.anchoredPosition = restPositions[StampedIndex] + Vector2.up * signedLift;
+        Embark();
+    }
+
+    /// <summary>The stamp falls onto the chosen contract (large, faint and twisted to its resting pose), thuds and jolts the
+    /// card, then the stamped result holds before setting sail. Runs on the unscaled clock.</summary>
+    private IEnumerator StampThenSail()
+    {
+        StampedIndex = SignedIndex; Refresh();
+        var card = cards[StampedIndex]; var stamp = (RectTransform)card.stamp.transform; var image = card.stamp.GetComponent<Image>();
+        CaptureStampPose(stamp, image);
+        bool reduced = LandingScoreRush.ReducedMotionPreferred;
+        if (!reduced)
+        {
+            for (float t = 0; t < stampFall; t += Time.unscaledDeltaTime)
+            {
+                float u = t / stampFall, fall = u * u * u;                                  // accelerating into the paper
+                stamp.localScale = stampScale * Mathf.Lerp(stampStartScale, 1, fall);
+                stamp.localRotation = stampRotation * Quaternion.Euler(0, 0, Mathf.Lerp(stampTwist, 0, fall));
+                image.color = new Color(stampColor.r, stampColor.g, stampColor.b, stampColor.a * Mathf.Clamp01(u * 2.5f));
+                yield return null;
+            }
+        }
+        RestoreStamps();
+        if (sound != null) sound.Play(DeepwaterSoundCue.Stamp, 1.1f, -6);
+        var rest = restPositions[StampedIndex] + Vector2.up * signedLift;
+        if (!reduced)
+        {
+            for (float t = 0; t < joltSeconds; t += Time.unscaledDeltaTime)
+            {
+                float fade = 1 - t / joltSeconds;
+                card.lift.anchoredPosition = rest + new Vector2(Mathf.Sin(t * 95) * .5f, -Mathf.Abs(Mathf.Cos(t * 70))) * joltPixels * fade * fade;
+                yield return null;
+            }
+        }
+        card.lift.anchoredPosition = rest;
+        for (float t = 0, hold = reduced ? reducedMotionHold : stampHold; t < hold; t += Time.unscaledDeltaTime) yield return null;
+        stamping = null; Stamping = false;
+        Embark();
+    }
+
+    /// <summary>Starts the expedition with the signed contract; closes only when it actually starts, otherwise the stamp is
+    /// lifted again and the choice stays open.</summary>
+    private void Embark()
+    {
+        var begin = start;
+        if (begin != null && begin()) { gameObject.SetActive(false); return; }
+        StampedIndex = -1; Refresh();
+    }
+
+    /// <summary>Remembers the stamp's authored pose once, so every animation returns it exactly there.</summary>
+    private void CaptureStampPose(RectTransform stamp, Image image)
+    {
+        if (stampPoseCaptured) return;
+        stampScale = stamp.localScale; stampRotation = stamp.localRotation; stampColor = image.color; stampPoseCaptured = true;
+    }
+
+    /// <summary>Puts every card's stamp back in its authored pose.</summary>
+    private void RestoreStamps()
+    {
+        if (!stampPoseCaptured) return;
+        foreach (var card in cards)
+        {
+            var stamp = (RectTransform)card.stamp.transform;
+            stamp.localScale = stampScale; stamp.localRotation = stampRotation; card.stamp.GetComponent<Image>().color = stampColor;
+        }
+    }
+
+    /// <summary>Returns to Prepare the Reels without starting anything; the offers are redrawn next time. Ignored while
+    /// the chosen contract is being stamped.</summary>
     private void Back()
     {
+        if (Stamping) return;
         var backOut = cancel; gameObject.SetActive(false); backOut?.Invoke();
     }
 
@@ -123,14 +222,16 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
             if (contract.HasPartial) { card.partialNeed.text = Need(contract, contract.PartialThreshold); card.partialReward.text = "+" + contract.PartialBonusPercent + "%"; }
             card.fullNeed.text = Need(contract, contract.FullThreshold); card.fullReward.text = "+" + contract.FullBonusPercent + "%";
             bool signed = i == SignedIndex, passed = SignedIndex >= 0 && !signed;
-            card.stamp.SetActive(signed); card.glow.SetActive(signed); card.dim.SetActive(passed);
+            card.stamp.SetActive(i == StampedIndex); card.signedOutline.SetActive(signed); card.dim.SetActive(passed);
+            card.button.interactable = !Stamping;
             card.lift.anchoredPosition = restPositions[i] + (signed ? Vector2.up * signedLift : Vector2.zero);
         }
         var chosen = controller.SignedContract;
         confirm.interactable = chosen != null;
+        back.interactable = !Stamping;
         // Dims the Set Sail plaque (artwork and caption together) until a contract is signed.
         var feedback = confirm.GetComponent<TackleButtonFeedback>(); if (feedback != null) feedback.RefreshAvailability();
-        status.text = chosen != null ? "CONTRACT SIGNED" : "SIGN A CONTRACT";
+        status.text = StampedIndex >= 0 ? "CONTRACT SIGNED" : chosen != null ? "CONTRACT CHOSEN" : "SIGN A CONTRACT";
         statusDetail.text = chosen != null ? chosen.DisplayName + "  ·  up to +" + chosen.FullBonusPercent + "% haul" : "Choose one buyer to set sail";
     }
 
