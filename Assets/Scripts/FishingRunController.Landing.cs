@@ -30,7 +30,9 @@ public sealed partial class FishingRunController
         get
         {
             bool paid = lastSurfaceResult.EndedByLandingFailure || descentCompleted;
-            return LandingOutcomeTiming.For(LandingOutcome, paid ? lastSurfaceResult.Haul.Length : 0, paid && lastSurfaceResult.BlackMarketBonus > 0);
+            // A landed creature's remaining attempt lamps fly into its trophy size after the slam.
+            int lamps = !descentCompleted && landing.State == LandingChallengeState.Succeeded ? landing.AttemptsRemaining : 0;
+            return LandingOutcomeTiming.For(LandingOutcome, paid ? lastSurfaceResult.Haul.Length : 0, paid && lastSurfaceResult.BlackMarketBonus > 0, lamps);
         }
     }
     /// <summary>True while the encounter creature's entrance plays; motion is held and strikes are rejected.</summary>

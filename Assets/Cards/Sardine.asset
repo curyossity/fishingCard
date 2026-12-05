@@ -12,6 +12,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a77c2e23cb2481bbaf8c4f9ae2bb3bf, type: 3}
   m_Name: Sardine
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
+  primaryAbility:
+    name: Together
+    description: Successful strikes gain +{amount} Landing Points per other contiguous
+      Schooling creature.
+    effects:
+    - kind: 0
+      trigger: 0
+      accuracy: 0
+      amount: 3
+      amountPerLevel: 1
+      count: 2
+      tag: Schooling
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
+      condition: 0
+      encounterTag: 
+      triggerLimit: 0
+      levelsPerIncrement: 1
+      maximumAmount: 0
   uniqueId: creature_sardine
   displayName: Sardine
   cardType: 3
@@ -28,12 +48,13 @@ MonoBehaviour:
   encounterArtworkOffset: {x: 0, y: 0}
   cardFaceArtwork: {fileID: 0}
   cardFaceIncludesName: 0
-  rulesText: ''
+  rulesText: 
   rulesTextHighlights: []
-  baitRulesText: ''
+  baitRulesText: 
   baitRulesTextHighlights: []
   weight: 1
   value: 7
+  lengthCm: 18
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0
   maximumCaughtValue: 0
@@ -48,22 +69,3 @@ MonoBehaviour:
   landingResistance: 0
   landingCatchEffects: []
   landingBaitEffects: []
-  primaryAbility:
-    name: 'Together'
-    description: 'Successful strikes gain +{amount} Landing Points per other contiguous Schooling creature.'
-    effects:
-    - kind: 0
-      trigger: 0
-      accuracy: 0
-      amount: 3
-      amountPerLevel: 1
-      count: 2
-      tag: Schooling
-      perPosition: 1
-      valueTarget: 0
-      targetTag:
-      condition: 0
-      encounterTag:
-      triggerLimit: 0
-      levelsPerIncrement: 1
-      maximumAmount: 0

@@ -54,6 +54,7 @@ MonoBehaviour:
   baitRulesTextHighlights: []
   weight: 0
   value: 6
+  lengthCm: 3
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0
   maximumCaughtValue: 0

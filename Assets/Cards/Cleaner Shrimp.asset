@@ -12,6 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a77c2e23cb2481bbaf8c4f9ae2bb3bf, type: 3}
   m_Name: Cleaner Shrimp
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
+  primaryAbility:
+    name: Fresh Start
+    description: Your first Miss grants +{amount} {attempts}, once per encounter.
+    effects:
+    - kind: 4
+      trigger: 3
+      accuracy: 3
+      amount: 1
+      amountPerLevel: 1
+      count: 0
+      tag: 
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
+      condition: 10
+      encounterTag: 
+      triggerLimit: 1
+      levelsPerIncrement: 3
+      maximumAmount: 3
   uniqueId: creature_cleaner_shrimp
   displayName: Cleaner Shrimp
   cardType: 3
@@ -28,12 +47,13 @@ MonoBehaviour:
   encounterArtworkOffset: {x: 0, y: 0}
   cardFaceArtwork: {fileID: 0}
   cardFaceIncludesName: 0
-  rulesText: ''
+  rulesText: 
   rulesTextHighlights: []
-  baitRulesText: ''
+  baitRulesText: 
   baitRulesTextHighlights: []
   weight: 1
   value: 8
+  lengthCm: 6
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0
   maximumCaughtValue: 0
@@ -48,22 +68,3 @@ MonoBehaviour:
   landingResistance: 0
   landingCatchEffects: []
   landingBaitEffects: []
-  primaryAbility:
-    name: 'Fresh Start'
-    description: 'Your first Miss grants +{amount} {attempts}, once per encounter.'
-    effects:
-    - kind: 4
-      trigger: 3
-      accuracy: 3
-      amount: 1
-      amountPerLevel: 1
-      count: 0
-      tag:
-      perPosition: 1
-      valueTarget: 0
-      targetTag:
-      condition: 10
-      encounterTag:
-      triggerLimit: 1
-      levelsPerIncrement: 3
-      maximumAmount: 3

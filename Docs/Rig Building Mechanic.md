@@ -16,7 +16,11 @@ There is no Catch/Bait choice, sale-value sacrifice, manual rearrangement, Line 
 
 The first copy is Level 1. Each further copy increases level by one. No gameplay maximum level is established; numeric overflow is an authoring diagnostic and must reject the change without partial mutation.
 
-`Species accumulated base value = species base sale value × collected copies represented by that position`.
+`Species accumulated base value = Σ (species base sale value × that copy's trophy size × its catch-depth factor)` over the collected copies represented by that position.
+- **Trophy size:** from the Landing's overkill and attempts left (see the GDD's scoring section and `CatchSize`).
+- **Catch-depth factor:** grows with the depth it was caught at and each further biome (`CatchDepth`).
+- **Duplicates:** a duplicate keeps its own size and depth.
+- **Display:** only the resulting value is shown.
 
 Every collected copy contributes its base sale value. Applicable value effects operate on the accumulated species value unless their authored scope states otherwise. Calculate continuous flat bonuses first, then multiplier products. Recalculate from accumulated base value and explicit triggered grants, never from the previous derived result.
 

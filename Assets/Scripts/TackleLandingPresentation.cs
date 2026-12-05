@@ -26,6 +26,7 @@ public sealed class TackleLandingPresentation : MonoBehaviour
     [SerializeField] private LandingCreatureReveal reveal;
     [SerializeField] private LandingOutcome outcome;
     [SerializeField] private LandingStrikePanel strikePanel;
+    [SerializeField] private LandingTension tension;
     private readonly List<TackleRigCardView> cards = new List<TackleRigCardView>();
     private readonly List<UnityEngine.UI.Image> lamps = new List<UnityEngine.UI.Image>();
     private long occurrence = -1, revision = -1, outcomeOccurrence = -1;
@@ -110,6 +111,17 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             if(sound!=null)sound.Play(DeepwaterSoundCue.Failure);
         }
         decimal displayed = feedbackPending && scoreRush != null ? scoreRush.DisplayedTotal : model.Points;
+        if (tension != null) tension.Present(controller, displayed, lamps);
+        // On the final attempt the last lit lamp pulses with the red edges; a lamp that has fired into the trophy size goes dark.
+        bool lastCast = tension != null && tension.LastCast;
+        for (int i = 0; i < lamps.Count; i++)
+        {
+            var color = lamps[i].color;
+            color.a = lastCast && i == 0 && !(scoreRush != null && scoreRush.ReducedMotion) ? .55f + .45f * Mathf.Sin(Time.unscaledTime * Mathf.PI * 3.2f) : 1;
+            lamps[i].color = color;
+            var sprite = tension != null && tension.LampSpent(i) || i >= model.AttemptsRemaining ? lampOff : lampOn;
+            if (lamps[i].sprite != sprite) lamps[i].sprite = sprite;
+        }
         points.text = LandingScoreRush.Format(displayed);
         // The creature's Resistance reads as health: the bar and number show what is left, draining as Landing Points land.
         decimal remaining = Math.Max(0, model.Resistance - displayed);
@@ -120,6 +132,7 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         else if (feedbackPending) message.text = "RIG ACTIVATING  ·  SPACE / FINISH TO COMPLETE";
         else if (controller.LandingRevealPending && reveal != null && reveal.IsPlaying) message.text = reveal.Caption;
         else if (outcome != null && outcome.IsPlaying) message.text = outcome.Caption;
+        else if (lastCast) message.text = "LAST CAST  ·  MAKE IT COUNT";
         foreach (var button in buttons) button.RefreshAvailability();
     }
 
@@ -133,13 +146,21 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             outcomeStartedAt = controller.LandingOutcomeStartedAt; outcomeOccurrence = model.Occurrence;
             var haul = failure ? controller.LastHaul : Array.Empty<CardInstance>();
             string name = controller.DescentCompletionVisible ? controller.CurrentBiome?.DisplayName ?? "Waters" : selectedCreature?.DisplayName ?? "Creature";
+            // A landed creature's header length follows the trophy plaque as the attempt lamps fly in (see below).
+            string landedDetail = null;
             outcome.Begin(controller.LandingOutcomeTiming, controller.LandingOutcomeStartedAt, name, cards,
                 haul.Select(card => card.HaulValueContribution).ToArray(), failure ? controller.LastHaulValue : 0, rigScroll, false,
                 controller.LastBlackMarketSettlement.Contract?.DisplayName, controller.LastBlackMarketSettlement.Progress.BonusPercent,
-                failure ? controller.LastBlackMarketSettlement.Bonus : 0);
+                failure ? controller.LastBlackMarketSettlement.Bonus : 0, landedDetail);
         }
         if (outcome.IsPlaying) { if (controller.LandingOutcomePending) outcome.Tick(); else outcome.Finish(); }
-        if (outcomeOccurrence == model.Occurrence) creature.text = outcome.Header;
+        if (outcomeOccurrence == model.Occurrence)
+        {
+            creature.text = outcome.Header;
+            // A landed creature's header also tells how big it came out, growing with the plaque as the lamps fly in.
+            if (outcome.Timing.Kind == LandingOutcomeKind.Landed && creature.text.EndsWith(" LANDED") && tension != null)
+                creature.text += "  ·  " + CatchSize.Describe(selectedCreature, tension.PlaqueShowing ? tension.ShownSize : 1);
+        }
     }
 
     /// <summary>Sizes the fish to exactly its scoring interval, preserving the art's pixel aspect ratio.</summary>

@@ -12,6 +12,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a77c2e23cb2481bbaf8c4f9ae2bb3bf, type: 3}
   m_Name: Coastal Cod
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
+  primaryAbility:
+    name: Bigger Prey
+    description: Successful strikes gain +{amount} Landing Points against higher-rarity
+      creatures.
+    effects:
+    - kind: 0
+      trigger: 0
+      accuracy: 0
+      amount: 8
+      amountPerLevel: 2
+      count: 0
+      tag: 
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
+      condition: 7
+      encounterTag: 
+      triggerLimit: 0
+      levelsPerIncrement: 1
+      maximumAmount: 0
   uniqueId: creature_coastal_cod
   displayName: Cod
   cardType: 3
@@ -28,12 +48,13 @@ MonoBehaviour:
   encounterArtworkOffset: {x: 0, y: 0}
   cardFaceArtwork: {fileID: 0}
   cardFaceIncludesName: 0
-  rulesText: ''
+  rulesText: 
   rulesTextHighlights: []
-  baitRulesText: ''
+  baitRulesText: 
   baitRulesTextHighlights: []
   weight: 2
   value: 12
+  lengthCm: 80
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0
   maximumCaughtValue: 0
@@ -48,22 +69,3 @@ MonoBehaviour:
   landingResistance: 0
   landingCatchEffects: []
   landingBaitEffects: []
-  primaryAbility:
-    name: 'Bigger Prey'
-    description: 'Successful strikes gain +{amount} Landing Points against higher-rarity creatures.'
-    effects:
-    - kind: 0
-      trigger: 0
-      accuracy: 0
-      amount: 8
-      amountPerLevel: 2
-      count: 0
-      tag:
-      perPosition: 1
-      valueTarget: 0
-      targetTag:
-      condition: 7
-      encounterTag:
-      triggerLimit: 0
-      levelsPerIncrement: 1
-      maximumAmount: 0

@@ -111,6 +111,19 @@ The initial model is:
 
 The prototype accuracy base is **0 on a Miss, and 1 at the zone's edge rising linearly to 20 at its center** (whole points); a critical hit then multiplies the whole strike by **×1.5**, applied after the rig's multipliers. Apply eligible flat bonuses before multiplying eligible multipliers. A normal Miss receives no ordinary successful-strike bonuses or multipliers; an explicit Miss scoring ability is required to change that behavior. Retain fractional scores in the current prototype rather than assigning a final integer-rounding policy. Each strike resolves and adds its score once, with source attribution for feedback. Points reset at the next encounter and are not sale value, Gold or permanent progression.
 
+**Trophy size** (decided 5 December 2026): two things make the catch bigger. Landing Points beyond the creature's Resistance on the landing strike count, and so do the attempts left unused when it is landed.
+- **Size:** `1 + 0.5 × overkill ÷ Resistance + 0.5 × attempts left ÷ attempts at the start`, capped at ×3. With four attempts, landing on the first adds +0.375 and landing on the last adds nothing.
+- **Why attempts count:** a player cannot gain by holding back weak early strikes to set up one huge final strike.
+- **Presentation:** the plaque first shows the overkill size. After the LANDED slam, each attempt lamp still lit flies into it and adds its share.
+
+**Catch depth** (decided 5 December 2026): a creature keeps its base value, and each copy is worth more the deeper it was caught.
+- **Depth factor:** `1.5 ^ (biomes passed this expedition) × (1 + 0.08 × depth reached in the current biome)`, where a biome's first depth is 1. In Coastal Waters that is ×1.08 at depth 1 and ×1.96 at depth 12; the next biome starts at ×1.62.
+- **Copy value:** `base value × trophy size × depth factor`, in whole units.
+- **Presentation:** players see only the resulting values on cards and in the haul, never the factors. The numbers are balancing placeholders.
+- **Value:** the landed copy is stamped with its size, and its sale value is `base value × size`, in whole units.
+- **Length:** each species has a typical length, so the catch also reads as a length ("a 210 cm Garfish").
+- **Why:** a stronger rig earns more, not only faster landings.
+
 These numbers and the final numeric precision/rounding/special interactions remain open to balancing. Existing creature lists do not gain illustrative scoring abilities automatically. Primary abilities and their level/positional conditions must be explicitly authored. Upgraded species still supply one qualifying position.
 
 Possible ability directions include flat bonuses, multipliers, additional attempts and special scoring interactions. Each exact effect needs an approved trigger, target, duration and limits. Additional attempts are a possible ability type, not a universal purchase during landing.
@@ -123,7 +136,7 @@ The rig contains one ordered position per attached species. New species may be i
 
 Each species begins at Level 1. Each additional landed copy increases its level and copy count by one without adding a position. Upgraded members count as one position for tag counts, adjacency and contiguous groups. Levels and copies last only for the expedition.
 
-`Species accumulated base value = species base sale value × number of copies represented by the slot`.
+`Species accumulated base value = the sum of each collected copy's base sale value × its trophy size × its catch-depth factor`.
 
 All copies retain their economic contribution. A value multiplier applies to the accumulated species amount unless its ability explicitly says otherwise. Continuous bonuses are recalculated from base value and completed triggered grants; they do not permanently accumulate every time the UI or rig refreshes.
 

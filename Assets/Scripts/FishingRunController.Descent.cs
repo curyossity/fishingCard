@@ -183,7 +183,7 @@ public sealed partial class FishingRunController
         if (next != null && next.DescentMaps.Length > 0)
         {
             EndBiomeEventEffects();
-            currentBiome = next;
+            currentBiome = next; expeditionBiomeOrdinal++;
             currentDepth = next.StartingDepth;
             encounterRuntime.Reset(true);
             biomeApexRuntime.Reset();

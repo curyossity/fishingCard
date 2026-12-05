@@ -170,7 +170,7 @@ public sealed class RigBuildingView : MonoBehaviour
         var creature = ShowingReceipt ? receipt.Member.Definition : controller.PendingRigCreature;
         var members = ShowingReceipt ? receipt.Members : controller.Rig.Members;
         int projected = controller.Rig.HaulValue; string error = null; CardInstance[] preview = Array.Empty<CardInstance>();
-        bool valid = !ShowingReceipt && selected >= 0 && controller.Rig.TryPreview(creature, selected, out preview, out projected, out error);
+        bool valid = !ShowingReceipt && selected >= 0 && controller.Rig.TryPreview(creature, selected, out preview, out projected, out error, controller.PendingCatchSize, controller.PendingCatchDepthFactor);
         var displayed = ShowingReceipt ? receipt.Member : valid ? preview.First(m => string.Equals(m.Definition.UniqueId, creature.UniqueId, StringComparison.OrdinalIgnoreCase)) : CardInstance.CreateRigCreature(-1, creature);
         string biome = ShowingReceipt ? receipt.BiomeName : controller.CurrentBiome?.GetDepthTier(controller.CurrentDepth)?.DisplayName ?? controller.CurrentBiome?.DisplayName ?? "Waters";
         TackleBuildTypography.SetText(heading, biome.ToUpperInvariant() + " / BUILD");

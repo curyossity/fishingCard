@@ -42,6 +42,9 @@ public class CardDefinition : ScriptableObject
     [SerializeField] private int weight;
     [Min(0)]
     [SerializeField] private int value;
+    [Tooltip("Typical length in centimetres; a landed catch shows its length at its trophy size (see CatchSize). 0 shows the size multiplier instead.")]
+    [Min(0)]
+    [SerializeField] private float lengthCm;
     [SerializeField] private bool randomizeValueWhenCaught;
     [Min(0)]
     [SerializeField] private int minimumCaughtValue;
@@ -107,6 +110,8 @@ public class CardDefinition : ScriptableObject
             : rulesTextHighlights;
     public int Weight => weight;
     public int Value => value;
+    /// <summary>Typical length in centimetres, scaled by a catch's trophy size for display.</summary>
+    public float LengthCm => lengthCm;
     public bool RandomizesValueWhenCaught => randomizeValueWhenCaught;
     public int MinimumCaughtValue => minimumCaughtValue;
     public int MaximumCaughtValue => maximumCaughtValue;

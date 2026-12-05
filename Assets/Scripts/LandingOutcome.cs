@@ -35,7 +35,7 @@ public sealed class LandingOutcome : MonoBehaviour
     private LandingOutcomeTiming timing;
     private UnityEngine.UI.ScrollRect scroll;
     private double startedAt;
-    private string creatureName = "";
+    private string creatureName = "", landedDetail;
     private bool running, captured, stamped, landSounded, yankSounded, punched, contractStamped, contractPunched;
     private Vector2 cardPosition;
     private Quaternion cardRotation;
@@ -48,7 +48,8 @@ public sealed class LandingOutcome : MonoBehaviour
     public string Caption => running ? LandingOutcomeTiming.Caption : "";
     /// <summary>Header text for the current moment: names the creature (or, on completion, the finished biome), then states that the
     /// expedition is over.</summary>
-    public string Header => timing.Kind == LandingOutcomeKind.Landed ? (running && Elapsed < LandingOutcomeTiming.LandAt ? creatureName : creatureName + " LANDED")
+    public string Header => timing.Kind == LandingOutcomeKind.Landed ? (running && Elapsed < LandingOutcomeTiming.LandAt ? creatureName
+            : creatureName + " LANDED" + (string.IsNullOrEmpty(landedDetail) ? "" : "  ·  " + landedDetail))
         : timing.ShowsExpeditionOver(Elapsed) || !running ? "EXPEDITION OVER"
         : creatureName + (timing.Kind == LandingOutcomeKind.Completed ? " COMPLETE" : " ESCAPED");
     public int DisplayedPayout { get; private set; }
@@ -61,10 +62,11 @@ public sealed class LandingOutcome : MonoBehaviour
     /// (named by its contract and percentage) when the schedule includes one.
     /// </summary>
     public void Begin(LandingOutcomeTiming schedule, double outcomeStartedAt, string displayName, IReadOnlyList<TackleRigCardView> haulCards,
-        int[] haulValues, int paidTotal, UnityEngine.UI.ScrollRect rigScroll, bool silent = false, string contractName = null, int contractPercent = 0, int contractBonus = 0)
+        int[] haulValues, int paidTotal, UnityEngine.UI.ScrollRect rigScroll, bool silent = false, string contractName = null, int contractPercent = 0, int contractBonus = 0,
+        string landedSize = null)
     {
         Clear();
-        timing = schedule; startedAt = outcomeStartedAt; creatureName = (displayName ?? "").ToUpperInvariant();
+        timing = schedule; startedAt = outcomeStartedAt; creatureName = (displayName ?? "").ToUpperInvariant(); landedDetail = landedSize;
         cardPosition = creatureCard.anchoredPosition; cardRotation = creatureCard.localRotation; cardRestScale = creatureCard.localScale;
         faceAlpha = creatureFade.alpha; payoutScale = payoutValue.rectTransform.localScale; captured = true;
         values = haulValues ?? System.Array.Empty<int>(); total = paidTotal; scroll = rigScroll; lastActive = -1; lastTick = -1;

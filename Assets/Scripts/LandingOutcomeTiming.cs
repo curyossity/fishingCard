@@ -19,6 +19,11 @@ public readonly struct LandingOutcomeTiming
     public const float DipDepth = 10, YankHeight = 46;
     // Escaped: wriggle, sink, stamp, then the payout tally.
     public const float WriggleEnd = .34f, SinkEnd = .66f, PayoutAt = 1.5f, SinkDepth = 96;
+    /// <summary>
+    /// Landed with attempts left: after the slam, each remaining attempt lamp fires a projectile into the trophy-size plaque, one
+    /// after another, and its share of the quick-catch bonus joins the size on arrival.
+    /// </summary>
+    public const float LampsAfterLand = .2f, LampStep = .22f, LampFlight = .3f, LampHold = .4f;
     /// <summary>Completed: the stamp lands on the empty frame, then holds until the payout takes over.</summary>
     public const float CompletedStampAt = .2f, CompletedPayoutAt = 1.9f;
     public const float TallyBudget = 1.6f, MinStep = .03f, MaxStep = .22f, PunchSeconds = .26f, CardFadeSeconds = .3f, EndHold = .2f;
@@ -35,10 +40,26 @@ public readonly struct LandingOutcomeTiming
     public readonly int Cards;
     /// <summary>Whether a Black Market bonus is added after the haul tally (Escaped and Completed).</summary>
     public readonly bool Contract;
+    /// <summary>Attempt lamps still lit when the creature was landed; each flies into the trophy size (Landed only).</summary>
+    public readonly int Lamps;
 
-    private LandingOutcomeTiming(LandingOutcomeKind kind, int cards, bool contract) { Kind = kind; Cards = Mathf.Max(0, cards); Contract = contract; }
-    public static LandingOutcomeTiming For(LandingOutcomeKind kind, int cards = 0, bool contract = false)
-        => new LandingOutcomeTiming(kind, kind != LandingOutcomeKind.Landed ? cards : 0, kind != LandingOutcomeKind.Landed && contract);
+    private LandingOutcomeTiming(LandingOutcomeKind kind, int cards, bool contract, int lamps)
+    { Kind = kind; Cards = Mathf.Max(0, cards); Contract = contract; Lamps = Mathf.Max(0, lamps); }
+    public static LandingOutcomeTiming For(LandingOutcomeKind kind, int cards = 0, bool contract = false, int lamps = 0)
+        => new LandingOutcomeTiming(kind, kind != LandingOutcomeKind.Landed ? cards : 0, kind != LandingOutcomeKind.Landed && contract,
+            kind == LandingOutcomeKind.Landed ? lamps : 0);
+
+    /// <summary>When the k-th lamp's projectile leaves (k = 0 is the first to fly).</summary>
+    public float LampLaunchAt(int k) => LandAt + LampsAfterLand + k * LampStep;
+    /// <summary>When the k-th lamp's projectile reaches the plaque and its share joins the size.</summary>
+    public float LampArriveAt(int k) => LampLaunchAt(k) + LampFlight;
+    /// <summary>How many lamp projectiles have arrived by an age (all of them once the schedule is over).</summary>
+    public int LampsArrived(float age)
+    {
+        int arrived = 0;
+        for (int k = 0; k < Lamps; k++) if (age >= LampArriveAt(k)) arrived++;
+        return arrived;
+    }
 
     /// <summary>True for the endings that pay the haul out in the frame (Escaped and Completed).</summary>
     public bool PaysOut => Kind != LandingOutcomeKind.Landed;
@@ -55,7 +76,8 @@ public readonly struct LandingOutcomeTiming
     public float ContractRollEnd => ContractAt + ContractStampSeconds + ContractRollSeconds;
     /// <summary>When the cashed-out cards leave the rig column.</summary>
     public float ClearAt => ContractAt + (Contract ? ContractSeconds : 0);
-    public float Duration => Kind == LandingOutcomeKind.Landed ? LandedDuration : ClearAt + CardFadeSeconds + EndHold;
+    public float Duration => Kind == LandingOutcomeKind.Landed ? (Lamps > 0 ? Mathf.Max(LandedDuration, LampArriveAt(Lamps - 1) + LampHold) : LandedDuration)
+        : ClearAt + CardFadeSeconds + EndHold;
     /// <summary>When the outcome stamp lands: on the slam (Landed), once the creature has sunk out of sight (Escaped), or soon after
     /// the empty frame appears (Completed).</summary>
     public float StampAt => Kind == LandingOutcomeKind.Landed ? LandAt : Kind == LandingOutcomeKind.Completed ? CompletedStampAt : SinkEnd;

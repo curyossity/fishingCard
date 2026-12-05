@@ -72,22 +72,24 @@ public sealed class RigRuntime
         return true;
     }
 
-    /// <summary>Simulates complete acquisition on independent snapshots; no live revision, events, levels or value can change.</summary>
-    public bool TryPreview(CardDefinition creature, int position, out CardInstance[] preview, out int haul, out string error)
+    /// <summary>Simulates complete acquisition (of a copy at its trophy size and catch depth) on independent snapshots; no live
+    /// revision, events, levels or value can change.</summary>
+    public bool TryPreview(CardDefinition creature, int position, out CardInstance[] preview, out int haul, out string error, decimal size = 1, decimal depthFactor = 1)
     {
         preview = Array.Empty<CardInstance>(); haul = HaulValue;
         var candidate = Clone();
-        if (!candidate.TryAcquireCore(creature, position, out _, out error)) return false;
+        if (!candidate.TryAcquireCore(creature, position, size, depthFactor, out _, out error)) return false;
         preview = candidate.Members; haul = candidate.HaulValue; return true;
     }
 
-    /// <summary>Atomically inserts a new species or upgrades an existing one, rejecting stale commands and numeric overflow.</summary>
-    public bool TryAcquire(long revision, CardDefinition creature, int position, out bool upgraded, out string error)
+    /// <summary>Atomically inserts a new species or upgrades an existing one with a copy at its trophy size and catch depth,
+    /// rejecting stale commands and numeric overflow.</summary>
+    public bool TryAcquire(long revision, CardDefinition creature, int position, out bool upgraded, out string error, decimal size = 1, decimal depthFactor = 1)
     {
         upgraded = false; error = null;
         if (revision != Revision) { error = "The rig changed. Review placement again."; return false; }
         var candidate = Clone();
-        if (!candidate.TryAcquireCore(creature, position, out upgraded, out error)) return false;
+        if (!candidate.TryAcquireCore(creature, position, size, depthFactor, out upgraded, out error)) return false;
         Commit(candidate);
         return true;
     }
@@ -145,7 +147,7 @@ public sealed class RigRuntime
     }
 
     /// <summary>Applies only the matching acquisition trigger; continuous derivation never retriggers a grant.</summary>
-    private bool TryAcquireCore(CardDefinition creature, int position, out bool upgraded, out string error)
+    private bool TryAcquireCore(CardDefinition creature, int position, decimal size, decimal depthFactor, out bool upgraded, out string error)
     {
         upgraded = false; error = null;
         try
@@ -155,9 +157,9 @@ public sealed class RigRuntime
             if (!upgraded)
             {
                 if (!CanInsert(creature, position, out error)) return false;
-                member = CardInstance.CreateRigCreature(nextId++, creature); members.Insert(position, member);
+                member = CardInstance.CreateRigCreature(nextId++, creature, size, depthFactor); members.Insert(position, member);
             }
-            else member.UpgradeRigCreature();
+            else member.UpgradeRigCreature(size, depthFactor);
             int index = members.IndexOf(member);
             foreach (var effect in member.PrimaryAbility.Effects)
                 if (effect.Trigger == (upgraded ? RigAbilityTrigger.Upgraded : RigAbilityTrigger.Acquired))

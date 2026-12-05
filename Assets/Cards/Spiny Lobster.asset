@@ -12,6 +12,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a77c2e23cb2481bbaf8c4f9ae2bb3bf, type: 3}
   m_Name: Spiny Lobster
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
+  primaryAbility:
+    name: Build Endurance
+    description: Gain +{amount} {attempts} after two consecutive successful strikes,
+      once per encounter.
+    effects:
+    - kind: 4
+      trigger: 3
+      accuracy: 0
+      amount: 1
+      amountPerLevel: 1
+      count: 0
+      tag: 
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
+      condition: 11
+      encounterTag: 
+      triggerLimit: 1
+      levelsPerIncrement: 3
+      maximumAmount: 3
   uniqueId: creature_spiny_lobster
   displayName: Spiny Lobster
   cardType: 3
@@ -28,12 +48,13 @@ MonoBehaviour:
   encounterArtworkOffset: {x: 0, y: 0}
   cardFaceArtwork: {fileID: 0}
   cardFaceIncludesName: 0
-  rulesText: ''
+  rulesText: 
   rulesTextHighlights: []
-  baitRulesText: ''
+  baitRulesText: 
   baitRulesTextHighlights: []
   weight: 3
   value: 24
+  lengthCm: 45
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0
   maximumCaughtValue: 0
@@ -48,22 +69,3 @@ MonoBehaviour:
   landingResistance: 0
   landingCatchEffects: []
   landingBaitEffects: []
-  primaryAbility:
-    name: 'Build Endurance'
-    description: 'Gain +{amount} {attempts} after two consecutive successful strikes, once per encounter.'
-    effects:
-    - kind: 4
-      trigger: 3
-      accuracy: 0
-      amount: 1
-      amountPerLevel: 1
-      count: 0
-      tag:
-      perPosition: 1
-      valueTarget: 0
-      targetTag:
-      condition: 11
-      encounterTag:
-      triggerLimit: 1
-      levelsPerIncrement: 3
-      maximumAmount: 3
