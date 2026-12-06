@@ -19,6 +19,14 @@ public static class LandingTrackChecks
     public static string Result { get; private set; } = "Not run";
     private static int checks;
 
+    /// <summary>Counts the separate Strike-panel turns over a whole sequence.</summary>
+    private static int Turns(LandingScoreSequence sequence)
+    {
+        int turns = 0; bool was = false;
+        for (float t = 0; t < sequence.Duration; t += 1 / 240f) { bool active = LandingCardHandoff.Sample(sequence, t).Active; if (active && !was) turns++; was = active; }
+        return turns;
+    }
+
     /// <summary>Best-point fish grading, critical step placement and value, Strike-card handoffs, crit labels and the marker's pop and fade.</summary>
     [MenuItem("Fishing Cards/Validation/Landing Precision Track (Rules)")]
     public static int ValidateRules()
@@ -47,11 +55,18 @@ public static class LandingTrackChecks
         Check(miss.Steps.Count == 1, "A Miss gained a critical step.");
         Check(LandingDamageNumbers.Label(critical, critical.Steps.Count - 1) == "×1.5" && LandingDamageNumbers.ColorFor(critical, critical.Steps.Count - 1) == LandingDamageNumbers.MultiplyColor,
             "The critical step does not float its x1.5 in the multiplier colour.");
-        // A critical with no rig contributors: the Strike card delivers both steps, so the panel never turns.
+        // A critical with no rig contributors: the Strike card turns once from HIT to CRITICAL, before the critical ram launches,
+        // and keeps the CRITICAL face through the payout.
         var bare = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 1, Array.Empty<LandingContribution>(), 1, 1.5m));
-        bool turned = false;
-        for (float t = 0; t < bare.Duration; t += 1 / 120f) turned |= LandingCardHandoff.Sample(bare, t).Active;
-        Check(bare.Steps.Count == 2 && !turned, "The Strike card turns between its own base and critical rams.");
+        Check(bare.Steps.Count == 2 && Turns(bare) == 1 && !LandingCardHandoff.Sample(bare, bare.Steps[1].LaunchAt).Active
+            && LandingCardHandoff.Sample(bare, bare.EntryAt + LandingScoreSequence.BoundaryTurnDuration * .75f).VisibleStep == 1
+            && LandingCardHandoff.Sample(bare, bare.PayoutAt).VisibleStep == 1, "The Strike card does not turn once from HIT to CRITICAL and keep it.");
+        // A streaked critical: HIT, CRITICAL and STREAK are three different rams, so the card turns twice.
+        var streaked = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 1, Array.Empty<LandingContribution>(), 1, 1.5m, 1.5m));
+        int streakStep = streaked.Steps.Count - 1;
+        Check(streaked.Steps.Count == 3 && Turns(streaked) == 2 && LandingCardHandoff.DurationFor(streaked, streakStep) > 0
+            && streaked.Steps[streakStep].Time + LandingCardHandoff.DurationFor(streaked, streakStep) < streaked.Steps[streakStep].LaunchAt,
+            "The Strike card does not turn between its CRITICAL and STREAK rams before the streak launches.");
         // With two contributors the panel turns into the rig, between them, and back to the Strike card for the critical (three
         // turns), and never again after the critical, since the Strike card already shows.
         int turns = 0; bool wasActive = false, afterCritical = false;
