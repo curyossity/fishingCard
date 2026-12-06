@@ -26,8 +26,8 @@ MonoBehaviour:
   tags:
   - Anchored
   trophy: 1
-  artwork: {fileID: 21300000, guid: a4ed4361190f29740838c1bcf99b5e74, type: 3}
-  encounterArtwork: {fileID: 21300000, guid: a4ed4361190f29740838c1bcf99b5e74, type: 3}
+  artwork: {fileID: 21300000, guid: f9e55805883c70446aba2edbac0a67ba, type: 3}
+  encounterArtwork: {fileID: 21300000, guid: f9e55805883c70446aba2edbac0a67ba, type: 3}
   artworkLayout: 0
   encounterArtworkScale: 1
   encounterArtworkRotation: 0

@@ -49,8 +49,12 @@ public static class CreatureSpriteSetup
             .Where(c => c.CardType == CardType.Creature || c.CardType == CardType.ApexEncounter).ToArray();
         if (entries.Select(e => e.id).Distinct().Count() != entries.Length)
             throw new InvalidOperationException("Creature sprite roster contains duplicate identities.");
+        // A species still waiting for its own illustration may borrow another registered species' imported sprite as a stand-in
+        // (its provenance is that species' record); any other unregistered artwork needs its own provenance first.
+        var registered = entries.Select(e => Destination + e.filename).ToArray();
+        Func<Sprite, bool> standIn = sprite => sprite == null || registered.Contains(AssetDatabase.GetAssetPath(sprite));
         foreach (var definition in definitions)
-            if (!entries.Any(e => e.id == definition.UniqueId) && (definition.Artwork != null || definition.EncounterArtwork != null))
+            if (!entries.Any(e => e.id == definition.UniqueId) && !(standIn(definition.Artwork) && standIn(definition.EncounterArtwork)))
                 throw new InvalidOperationException("Unregistered creature artwork requires provenance: " + definition.UniqueId);
         foreach (var entry in entries)
         {

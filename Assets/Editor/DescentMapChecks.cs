@@ -115,10 +115,22 @@ public static class DescentMapChecks
         var all = new HashSet<string>(eligible.Select(c => c.UniqueId), StringComparer.OrdinalIgnoreCase);
         Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.NewSpecies), all, settings, random, out var newFallback, out string n3, out _)
             && newFallback != null && n3 != null, "A new-species node with every species owned did not fall back with a notice.");
-        int topCut = eligible.OrderByDescending(c => c.Value).ElementAt(Math.Max(1, (eligible.Length + 2) / 3) - 1).Value;
-        for (int i = 0; i < 20; i++)
-            Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.HighValue), null, settings, random, out var rich, out _, out _)
-                && rich.Value >= topCut, "A high-value node gave a creature outside the most valuable third.");
+        // A Big Haul offers only the biome's Trophies (never an ordinary creature with an ability), and every one of them in turn;
+        // ordinary pools never contain a Trophy, and waters without a Trophy fail the node instead of falling back.
+        var trophies = SlotCreatureSelector.TrophyPool(biome.TrophyCreatures, biome.BiomeId, null);
+        Check(trophies.Length == 5 && trophies.All(c => c.IsTrophy && c.Artwork != null && c.Artwork == c.EncounterArtwork
+            && AssetDatabase.GetAssetPath(c.Artwork).EndsWith("/" + c.UniqueId + ".png"))
+            && !eligible.Any(c => c.IsTrophy), "Coastal Waters does not keep its five illustrated Trophies apart from its ordinary creatures.");
+        var offered = new HashSet<CardDefinition>();
+        for (int i = 0; i < 60; i++)
+        {
+            Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.HighValue), null, settings, random, out var rich, out _, out _, trophies)
+                && rich.IsTrophy && trophies.Contains(rich), "A Big Haul node gave a creature that is not one of the biome's Trophies.");
+            offered.Add(rich);
+        }
+        Check(offered.Count == trophies.Length, "A Big Haul node never offered some of the biome's Trophies.");
+        Check(!DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.HighValue), null, settings, random, out var none, out _, out string noTrophy)
+            && none == null && noTrophy != null, "A Big Haul node without Trophies fell back to an ordinary creature.");
         Check(!DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.Apex), null, settings, random, out _, out _, out _),
             "The creature selector resolved an Apex node (the controller owns it).");
         Check(settings.ApexResistanceMultiplier > 1, "The Apex is not harder than a normal creature.");

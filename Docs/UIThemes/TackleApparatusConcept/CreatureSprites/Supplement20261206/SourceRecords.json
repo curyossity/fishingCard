@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-06",
+  "origin": "Supplied by the project owner, who generated each illustration in ChatGPT from art prompts matching the creature library style. Selected files were delivered in output/Deepwater Creature Art/ and are copied unchanged.",
+  "jobs": [
+    { "id": "creature_giant_clam", "name": "Giant Clam", "definition": "Assets/Cards/Giant Clam.asset", "source": "output/Deepwater Creature Art/Giant Clam.png" },
+    { "id": "creature_giant_grouper", "name": "Giant Grouper", "definition": "Assets/Cards/Giant Grouper.asset", "source": "output/Deepwater Creature Art/Giant Grouper.png" },
+    { "id": "creature_horseshoe_crab", "name": "Horseshoe Crab", "definition": "Assets/Cards/Horseshoe Crab.asset", "source": "output/Deepwater Creature Art/Horseshoe Crab v2.png" },
+    { "id": "creature_ocean_sunfish", "name": "Ocean Sunfish", "definition": "Assets/Cards/Ocean Sunfish.asset", "source": "output/Deepwater Creature Art/Ocean Sunfish.png" },
+    { "id": "creature_silver_herring_shoal", "name": "Silver Herring Shoal", "definition": "Assets/Cards/Silver Herring Shoal.asset", "source": "output/Deepwater Creature Art/Silver Herring Shoal.png" }
+  ]
+}

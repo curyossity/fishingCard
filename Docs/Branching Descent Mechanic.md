@@ -26,7 +26,7 @@ Each biome contains a branching underwater map. The player influences upcoming e
 | Rarity | A creature of a specific rarity | Falls back to the nearest available tier if none of that rarity is eligible. |
 | Duplicate species | A species already in the rig, so landing it upgrades that creature | If no rig species is available in the biome when the node is chosen, an unknown creature appears instead and the player is told. |
 | New species | A species not yet in the rig, so landing it expands the rig | If every eligible species is already in the rig, an unknown creature appears instead and the player is told. |
-| High-value | A creature from the most valuable third of the biome's eligible creatures, by base sale value | |
+| High-value (Big Haul) | One of the biome's Trophies (`BiomeDefinition.trophyCreatures`): no ability, worth far more than others of its rarity, and 30% harder to land. Never an ordinary creature with an ability; a biome without an eligible Trophy fails the node rather than falling back. Trophies never appear on any other node. | |
 | Unknown | Any eligible biome creature | Rarity is rolled as usual. |
 | Apex | The biome's Apex creature | One optional Apex node near the end of each biome map. Its Landing Resistance is higher than a normal creature at that depth (tunable multiplier). |
 | Treasure | Not yet designed | The type exists in the design and data, but treasure nodes are not placed on maps until their reward is designed. |

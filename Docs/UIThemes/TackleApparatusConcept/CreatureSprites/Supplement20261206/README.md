@@ -1,0 +1,13 @@
+# Trophy artwork supplement
+
+6 December 2026. Adds illustrations for the five Coastal Waters Trophies, the creatures offered only by Big Haul nodes: Giant Clam, Giant Grouper, Horseshoe Crab, Ocean Sunfish and Silver Herring Shoal. Before this they borrowed other species' sprites as stand-ins.
+
+**Source.** The project owner generated each illustration in ChatGPT from art prompts written to match this library (coarse square pixel clusters, charcoal outline, muted maritime palette, cream highlights; side-view fish face left) and delivered the selected files in `output/Deepwater Creature Art/`. [SourceRecords.json](SourceRecords.json) maps each delivered file to its species and definition (the Horseshoe Crab's selected file was `Horseshoe Crab v2.png`). The prompts themselves were not recorded here.
+
+**Registration.** [register_sources.py](register_sources.py) copies each original unchanged into the parent `Sprites/` directory under its stable species ID, measures its visible bounds (alpha above 16/255) and appends it to the parent `Manifest.json`; it refuses to replace a different existing source. [Validation.json](Validation.json) records the hashes, dimensions and bounds. Run it from the project root with Pillow 13 (the local Earshot environment has it), then run `CreatureSpriteSetup.Import()` in Unity. The images have not been uploaded to Penpot.
+
+**Checks on the originals.** All five are RGBA with a fully transparent background (alpha 0) and no painted backdrop. Bodies sit at alpha 240–253, like the existing library's generated sprites (the Sea Sponge measures the same), so they render like every other creature. Faint generation specks at or below alpha 16 are cleared by the importer's recorded cutoff. The Giant Grouper's tail outline touches the right edge of its canvas (`clearMargin: false`); the outline itself is intact, and the importer's four-pixel transparent border gives it room.
+
+**Runtime files.** `Assets/UIThemes/TackleApparatus/Art/Creatures/creature_giant_clam.png`, `creature_giant_grouper.png`, `creature_horseshoe_crab.png`, `creature_ocean_sunfish.png` and `creature_silver_herring_shoal.png`, imported with the library's settings (Point filtering, uncompressed RGBA, no mipmaps, centred pivot, aspect-fit). Both illustration fields of each Trophy definition reference its sprite. The 25 earlier imports are byte-for-byte unchanged.
+
+**Importer change.** `CreatureSpriteSetup` used to refuse any creature whose artwork is not registered. It now accepts a stand-in that reuses another registered species' imported sprite (its provenance is that species' record), so the Lanternfish, still waiting for its own art, can keep the Glass Minnow sprite. Any other unregistered artwork is still refused.

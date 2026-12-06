@@ -26,8 +26,8 @@ MonoBehaviour:
   tags:
   - Elusive
   trophy: 1
-  artwork: {fileID: 21300000, guid: 8a0babf77b5153745b6e29faebeef41c, type: 3}
-  encounterArtwork: {fileID: 21300000, guid: 8a0babf77b5153745b6e29faebeef41c, type: 3}
+  artwork: {fileID: 21300000, guid: 36b846a98fa3b734eb8553f280885842, type: 3}
+  encounterArtwork: {fileID: 21300000, guid: 36b846a98fa3b734eb8553f280885842, type: 3}
   artworkLayout: 0
   encounterArtworkScale: 1
   encounterArtworkRotation: 0

@@ -6,8 +6,8 @@ using System.Collections.Generic;
 /// biome creatures, unlocks preserved, Apex excluded). Tag and rarity guarantees resolve rarity to the nearest available tier,
 /// ties toward the lower tier, like the slot machine. Duplicate and new-species guarantees read the rig's species; when the rig
 /// makes them impossible the node yields an unknown creature and reports why, so the player is never left without an encounter.
-/// A Big Haul (High value) node offers only the biome's Trophies (TrophyCreature); waters without one fall back to their most
-/// valuable ordinary creatures.
+/// A Big Haul (High value) node offers only the biome's Trophies (TrophyCreature), never an ordinary creature with an ability;
+/// waters without an eligible Trophy fail the node like an Apex node without an Apex.
 /// </summary>
 public static class DescentCreatureSelector
 {
@@ -16,6 +16,13 @@ public static class DescentCreatureSelector
         DescentSettings settings, Random random, out CardDefinition creature, out string notice, out string failure, CardDefinition[] trophies = null)
     {
         creature = null; notice = null; failure = null;
+        if (guarantee.Kind == DescentEncounterKind.HighValue)
+        {
+            var trophyPool = Array.FindAll(trophies ?? Array.Empty<CardDefinition>(), card => card != null && card.IsTrophy);
+            if (trophyPool.Length == 0) { failure = "No Trophy lives in these waters."; return false; }
+            creature = trophyPool[random.Next(trophyPool.Length)];
+            return true;
+        }
         var pool = new List<CardDefinition>(eligible ?? Array.Empty<CardDefinition>());
         pool.RemoveAll(card => card == null);
         if (pool.Count == 0) { failure = "No eligible creature in these waters."; return false; }
@@ -44,17 +51,6 @@ public static class DescentCreatureSelector
                 if (fresh.Count > 0) { creature = NearestRarity(fresh, settings.RollRarity(random), random); return true; }
                 notice = "Every species of these waters is already in your rig, so an unknown creature appeared.";
                 break;
-            }
-            case DescentEncounterKind.HighValue:
-            {
-                var trophyPool = Array.FindAll(trophies ?? Array.Empty<CardDefinition>(), card => card != null && card.IsTrophy);
-                if (trophyPool.Length > 0) { creature = trophyPool[random.Next(trophyPool.Length)]; return true; }
-                pool.Sort((a, b) => b.Value.CompareTo(a.Value));
-                int top = Math.Max(1, (pool.Count + 2) / 3);
-                int cutoff = pool[top - 1].Value;
-                var valuable = pool.FindAll(card => card.Value >= cutoff);
-                creature = valuable[random.Next(valuable.Count)];
-                return true;
             }
             case DescentEncounterKind.Apex:
             case DescentEncounterKind.Treasure:

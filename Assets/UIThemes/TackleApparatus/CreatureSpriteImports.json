@@ -349,6 +349,76 @@
             ],
             "transparentPadding": 4,
             "alphaCutoff": 16
+        },
+        {
+            "id": "creature_giant_clam",
+            "sourceSha256": "da910f99a69bcf594a528f2e5b096206ffe9b4b8a6d7dc55a30333ab26b9c195",
+            "importedSha256": "a6814193719c7412b1c6c8ba33074aa842cf5e29c25fc67228829bd317652c53",
+            "assetPath": "Assets/UIThemes/TackleApparatus/Art/Creatures/creature_giant_clam.png",
+            "sourceBoundsTopLeft": [
+                16,
+                15,
+                1779,
+                843
+            ],
+            "transparentPadding": 4,
+            "alphaCutoff": 16
+        },
+        {
+            "id": "creature_giant_grouper",
+            "sourceSha256": "b251720185ece7036f4248df47e94300ec410b155c3aae16cb05bf86095326b5",
+            "importedSha256": "22db1057a2e6a2e7136c495febdcfa59836e3c71f002e7b56b6d2dee74764dfc",
+            "assetPath": "Assets/UIThemes/TackleApparatus/Art/Creatures/creature_giant_grouper.png",
+            "sourceBoundsTopLeft": [
+                11,
+                10,
+                1853,
+                833
+            ],
+            "transparentPadding": 4,
+            "alphaCutoff": 16
+        },
+        {
+            "id": "creature_horseshoe_crab",
+            "sourceSha256": "75d01c181c9a959b8040d0430b744d102882e13a4f3bced55e192152c23df83d",
+            "importedSha256": "c67738e8a4a0b8148a51d4ccb2b70bf77373ca89794a60e58f4800575bd04104",
+            "assetPath": "Assets/UIThemes/TackleApparatus/Art/Creatures/creature_horseshoe_crab.png",
+            "sourceBoundsTopLeft": [
+                12,
+                7,
+                1912,
+                796
+            ],
+            "transparentPadding": 4,
+            "alphaCutoff": 16
+        },
+        {
+            "id": "creature_ocean_sunfish",
+            "sourceSha256": "dfb10f63811bafb8b4b5993d1d0173bcffc3d7ae0ab3f23ce4fc795616fee128",
+            "importedSha256": "7e7df50f7b0650719807868b8db94bba2d023c51f644546287f25f7d33af90ee",
+            "assetPath": "Assets/UIThemes/TackleApparatus/Art/Creatures/creature_ocean_sunfish.png",
+            "sourceBoundsTopLeft": [
+                163,
+                4,
+                916,
+                1236
+            ],
+            "transparentPadding": 4,
+            "alphaCutoff": 16
+        },
+        {
+            "id": "creature_silver_herring_shoal",
+            "sourceSha256": "36fd34f041414d8d6af6e627fe3d7e8c05effa65daa774f517b799abaf53234e",
+            "importedSha256": "6d54d3673bdc0d1f862607a01c2597d3912a28538369a230408655754f1f5f85",
+            "assetPath": "Assets/UIThemes/TackleApparatus/Art/Creatures/creature_silver_herring_shoal.png",
+            "sourceBoundsTopLeft": [
+                65,
+                81,
+                1667,
+                726
+            ],
+            "transparentPadding": 4,
+            "alphaCutoff": 16
         }
     ]
 }
