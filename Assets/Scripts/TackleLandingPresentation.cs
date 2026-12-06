@@ -127,7 +127,7 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         decimal remaining = Math.Max(0, model.Resistance - displayed);
         resistance.text = LandingScoreRush.Format(remaining) + " / " + LandingScoreRush.Format(model.Resistance);
         progressFill.anchorMax = new Vector2(model.Resistance > 0 ? Mathf.Clamp01((float)(remaining / model.Resistance)) : 0, 1);
-        if (strikePanel != null) strikePanel.Refresh(model);
+        if (strikePanel != null) strikePanel.Refresh(model, scoreRush != null ? scoreRush.CurrentStrikeCaption : null);
         if (model.Error != null) message.text = model.Error;
         else if (feedbackPending) message.text = "RIG ACTIVATING  ·  SPACE / FINISH TO COMPLETE";
         else if (controller.LandingRevealPending && reveal != null && reveal.IsPlaying) message.text = reveal.Caption;

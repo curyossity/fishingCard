@@ -28,6 +28,14 @@ public static class LandingScoreRushChecks
         Check(sequence.Steps.Select(s => s.Value).SequenceEqual(new decimal[] { 20, 50, 150, 600 }), "Incorrect canonical score progression.");
         Check(sequence.Steps[1].SourceId == 1 && sequence.Steps[2].SourceId == 2, "Multipliers ran before bonuses.");
         Check(sequence.Steps.Count == 4, "Attempt recovery became a scoring operation.");
+        // The Strike card's caption names what it rams with: HIT (even on a critical), then CRITICAL, then STREAK.
+        var streaked = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 1, Array.Empty<LandingContribution>(), 1, 1.5m, 1.25m));
+        Check(LandingScoreRush.StrikeCaption(streaked.Score, streaked.Steps[0]) == "HIT"
+            && LandingScoreRush.StrikeCaption(streaked.Score, streaked.Steps[streaked.Steps.Count - 2]) == "CRITICAL"
+            && LandingScoreRush.StrikeCaption(streaked.Score, streaked.Steps[streaked.Steps.Count - 1]) == "STREAK"
+            && LandingScoreRush.StrikeCaption(score, sequence.Steps[1]) == "HIT", "The Strike card does not caption its rams HIT, CRITICAL, STREAK.");
+        var missed = new LandingScoreSequence(new LandingScore(LandingAccuracy.Miss, 0, 0, 1, Array.Empty<LandingContribution>()));
+        Check(LandingScoreRush.StrikeCaption(missed.Score, missed.Steps[0]) == "MISS", "A Miss is captioned as a hit.");
         Check(sequence.StepAt(.01f) == 0 && sequence.StepAt(99) == 3, "Sequence time lookup failed.");
         Check(sequence.Duration < LandingScoreSequence.MaximumDuration && sequence.PayoutAt < sequence.Duration, "Combo feedback is not bounded.");
         var ordinary = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical,20,6,1.3m,new[] {new LandingContribution(1,"Add",6,1),new LandingContribution(2,"Multiply",0,1.3m)}));
@@ -349,6 +357,16 @@ public static class LandingScoreRushChecks
         yield return Strike(owner,LandingAccuracy.Critical);
         var receipt=owner.LastLandingStrike;Check(owner.LandingFeedbackPending&&rush.IsPlaying,"Accepted strike did not start a sequence.");
         Check(rush.Sequence.Steps.Count>=3,"Fixture lacks an addition and multiplier.");
+        // The Strike card's face names what it rams with: HIT for the base strike even when critical, CRITICAL for the x1.5.
+        var strikePanel=landing.GetComponentInChildren<LandingStrikePanel>(true);
+        var strikeGrade=(TMP_Text)new SerializedObject(strikePanel).FindProperty("grade").objectReferenceValue;
+        typeof(LandingScoreRush).GetMethod("Render",Hidden).Invoke(rush,new object[]{rush.Sequence.Steps[0].ImpactAt+.015f});
+        strikePanel.Refresh(owner.Landing,rush.CurrentStrikeCaption);
+        Check(strikeGrade.text=="HIT","A critical strike's base ram is not captioned HIT on the Strike card (was "+strikeGrade.text+").");
+        int criticalStep=rush.Sequence.Steps.ToList().FindIndex(s=>s.SourceId==LandingScoreSequence.CriticalSourceId);
+        typeof(LandingScoreRush).GetMethod("Render",Hidden).Invoke(rush,new object[]{rush.Sequence.Steps[criticalStep].ImpactAt+.015f});
+        strikePanel.Refresh(owner.Landing,rush.CurrentStrikeCaption);
+        Check(strikeGrade.text=="CRITICAL","The critical multiplier ram is not captioned CRITICAL on the Strike card (was "+strikeGrade.text+").");
         decimal points=owner.Landing.Points;long revision=owner.Landing.Revision;int attempts=owner.Landing.AttemptsRemaining;
         Check(!owner.TryStrikeLanding(owner.Landing.Occurrence,revision),"Duplicate strike accepted during animation.");
         Check(!owner.TryCommitRigPlacement(owner.BuildOccurrence,owner.Rig.Revision,0),"Placement accepted during count-up.");

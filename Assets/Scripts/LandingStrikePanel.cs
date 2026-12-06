@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// The player's side of the Landing machine, showing only who is attacking. At rest the Strike gauge shows a hook, READY and the
-/// accuracy range. During a strike it shows the hook and the grade (HIT or CRITICAL), and each contributing rig creature alone
+/// accuracy range. During a strike it shows the hook and what it is ramming with (HIT for the strike itself, CRITICAL and STREAK for its multipliers), and each contributing rig creature alone
 /// (portrait, with its name and level in the label slot). The numbers themselves float off the creature card at each ram
 /// (LandingDamageNumbers), and the encounter creature lives on the opposite card, so the two sides never swap identities.
 /// </summary>
@@ -30,8 +30,9 @@ public sealed class LandingStrikePanel : MonoBehaviour
     /// <summary>Names the strike before the score presentation snapshots the panel, so restoring it never reverts to the idle prompt.</summary>
     public void BeginStrike() { if (label != null) label.text = StrikeLabel; }
 
-    /// <summary>Called by the Landing presentation after the score readout has rendered this frame.</summary>
-    public void Refresh(LandingChallengeRuntime model)
+    /// <summary>Called by the Landing presentation after the score readout has rendered this frame. While a strike is presented,
+    /// strikeCaption names what the card is ramming with (HIT for the strike itself, then CRITICAL and STREAK for its multipliers).</summary>
+    public void Refresh(LandingChallengeRuntime model, string strikeCaption = null)
     {
         bool striking = readout != null && readout.gameObject.activeSelf;
         if (idle != null) idle.SetActive(!striking);
@@ -40,8 +41,9 @@ public sealed class LandingStrikePanel : MonoBehaviour
         if (grade != null && model?.LastScore != null)
         {
             var accuracy = model.LastScore.Accuracy;
-            grade.text = accuracy.ToString().ToUpperInvariant();
-            grade.color = accuracy == LandingAccuracy.Critical ? new Color32(243, 210, 126, 255) : accuracy == LandingAccuracy.Hit ? new Color32(242, 230, 200, 255) : new Color32(143, 131, 110, 255);
+            string text = strikeCaption ?? accuracy.ToString().ToUpperInvariant();
+            grade.text = text;
+            grade.color = text == "HIT" ? new Color32(242, 230, 200, 255) : text == "MISS" ? new Color32(143, 131, 110, 255) : new Color32(243, 210, 126, 255);
         }
         // At rest the gauge mirrors the challenge: ready while it runs, then the line's verdict once it has ended.
         var state = model != null ? model.State : LandingChallengeState.Active;

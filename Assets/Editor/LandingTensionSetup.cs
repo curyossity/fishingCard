@@ -68,7 +68,7 @@ public static class LandingTensionSetup
         var streakGroup = Group(streak); streakGroup.alpha = 0;
         var strip = Image(streak, "Strip", AssetDatabase.LoadAssetAtPath<Sprite>(CommonRoot + "message-strip.png"), Vector2.zero, streak.sizeDelta);
         strip.type = UnityEngine.UI.Image.Type.Sliced; strip.pixelsPerUnitMultiplier = 2;
-        var label = Text(streak, "Label", font, "STREAK ×2", 14, new Color32(255, 214, 102, 255), Vector2.zero, new Vector2(200, 30));
+        var label = Text(streak, "Label", font, "STREAK 2", 14, new Color32(255, 214, 102, 255), Vector2.zero, new Vector2(200, 30));
         data.FindProperty("streak").objectReferenceValue = streakGroup; data.FindProperty("streakLabel").objectReferenceValue = label;
 
         // Lamp sparks: each unused attempt lamp fires a glowing spark in its own colours into the trophy plaque after a landing

@@ -128,12 +128,13 @@ public static class LandingTensionChecks
         var resistance = typeof(LandingChallengeRuntime).GetProperty("Resistance");
         var attempts = typeof(LandingChallengeRuntime).GetProperty("AttemptsRemaining");
 
-        // Streak: two successful strikes in a row (Resistance held out of reach) show STREAK ×2.
+        // Streak: two successful strikes in a row (Resistance held out of reach) show STREAK 2.
         resistance.SetValue(model, 100000m);
         for (int i = 0; i < 2; i++) { yield return Strike(owner); yield return Settle(owner); }
         yield return null;
-        Check(tension.Streak == 2 && new SerializedObject(tension).FindProperty("streak").objectReferenceValue is CanvasGroup chip && chip.alpha == 1,
-            "Two successful strikes did not show a STREAK ×2 chip.");
+        Check(tension.Streak == 2 && new SerializedObject(tension).FindProperty("streak").objectReferenceValue is CanvasGroup chip && chip.alpha == 1
+            && ((TMPro.TMP_Text)new SerializedObject(tension).FindProperty("streakLabel").objectReferenceValue).text == "STREAK 2",
+            "Two successful strikes did not show a STREAK 2 chip.");
         yield return new WaitForEndOfFrame(); Capture("Streak");
 
         // Last cast: with one attempt left the edges pulse red and the message says so.

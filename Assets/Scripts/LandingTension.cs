@@ -10,7 +10,7 @@ using UnityEngine.UI;
 ///   fires a glowing spark in its own colours into the plaque, one after another; the lamp stays put and goes dark as it fires
 ///   (like a spent attempt), and its share of the quick-catch bonus joins the size on arrival, ending on the catch's final size.
 ///   It stays through the LANDED beat.
-/// - Streak: after a successful strike, a STREAK ×M chip shows the multiplier the next successful strike gets; it punches as it grows.
+/// - Streak: after a successful strike, a STREAK N chip counts the successful strikes in a row; it punches as it grows.
 /// - Last cast: on the final attempt the screen's edges pulse red.
 /// Purely presentational: it reads the controller and the score rush's displayed total, runs on the unscaled clock, holds still
 /// under reduced motion, and hides and restores everything it owns on a new encounter, an ended expedition or disable.
@@ -196,14 +196,14 @@ public sealed class LandingTension : MonoBehaviour
         foreach (var ghost in trail) if (ghost != null) ghost.enabled = false;
     }
 
-    /// <summary>The STREAK ×M chip: visible from one success while the streak raises the next strike, punching each time it grows.</summary>
+    /// <summary>The STREAK N chip: counts successful strikes in a row, visible from one success while the streak raises the next strike, punching each time it grows.</summary>
     private void RenderStreak(bool ended, decimal next)
     {
         if (streak == null) return;
         bool show = !ended && streakCount >= 1 && next > 1;
         streak.alpha = show ? 1 : 0;
         if (!show) { streak.transform.localScale = streakRest; return; }
-        streakLabel.text = "STREAK ×" + next.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        streakLabel.text = "STREAK " + streakCount;
         float age = streakPunchAt < 0 ? 1 : Time.unscaledTime - streakPunchAt;
         streak.transform.localScale = streakRest * (Reduced ? 1 : TackleHaulCount.Punch(age, .26f, .3f));
     }

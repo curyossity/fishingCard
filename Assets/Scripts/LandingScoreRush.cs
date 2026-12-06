@@ -54,6 +54,9 @@ public sealed class LandingScoreRush : MonoBehaviour
     public IReadOnlyList<SoundEvent> SoundEvents => soundEvents.AsReadOnly();
     private static readonly string[] Suffixes = { "M", "B", "T", "Q" };
     public bool IsPlaying => running;
+    /// <summary>What the Strike card is ramming with right now (HIT, CRITICAL, STREAK or MISS); null while no strike is presented.</summary>
+    public string CurrentStrikeCaption => running && receipt?.Score != null && shownStep >= 0 && shownStep < sequence.Steps.Count
+        ? StrikeCaption(receipt.Score, sequence.Steps[shownStep]) : null;
     public LandingScoreSequence Sequence => sequence;
     public LandingImpactTiming Timing => timing;
     public decimal DisplayedTotal { get; private set; }
@@ -137,6 +140,15 @@ public sealed class LandingScoreRush : MonoBehaviour
         Render(timing.ToSequence(elapsed));
         if (elapsed >= timing.Duration) Finish();
     }
+    /// <summary>Names what the Strike card is ramming with: the strike itself is always HIT (even when critical), its critical
+    /// multiplier CRITICAL and its streak multiplier STREAK; rig creatures' steps keep the strike's HIT, and a Miss reads MISS.</summary>
+    public static string StrikeCaption(LandingScore score, LandingScoreSequence.Step step)
+    {
+        if (score.Accuracy == LandingAccuracy.Miss) return "MISS";
+        return step.SourceId == LandingScoreSequence.CriticalSourceId ? "CRITICAL"
+            : step.SourceId == LandingScoreSequence.StreakSourceId ? "STREAK" : "HIT";
+    }
+
     /// <summary>Samples canonical score motion and the impact camera while scheduling sound against mapped wall deadlines.</summary>
     private void Render(float elapsed)
     {
@@ -171,7 +183,7 @@ public sealed class LandingScoreRush : MonoBehaviour
         DisplayedStrike = payout ? receipt.Score.Points : sequence.ValueAt(elapsed);
 
         value.text = Format(DisplayedStrike);
-        caption.text = payout ? (receipt.Score.Points == 0 ? "MISS" : "LANDING POINTS") : receipt.Score.Accuracy.ToString().ToUpperInvariant();
+        caption.text = payout ? (receipt.Score.Points == 0 ? "MISS" : "LANDING POINTS") : StrikeCaption(receipt.Score, sequence.Steps[visible]);
         if (payout) operation.text = "+" + Format(receipt.Score.Points);
         readout.alpha = payout ? 1 - Mathf.Clamp01((payoutAge - .3f) / .24f) : 1;
         feedback.SetScoreSources(payout || LandingScoreSequence.FromStrike(sequence.Steps[visible]) ? null : sequence.Steps[visible].SourceIds, 0);
