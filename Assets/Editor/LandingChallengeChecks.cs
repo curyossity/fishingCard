@@ -107,6 +107,13 @@ public static class LandingChallengeChecks
         }
         Check(patterns.Count == 3 && sawWarning, "Pattern selection/telegraph did not cover all three behaviors.");
         Check(tuning.Resistance(0, 0) == 40 && tuning.Resistance(120, 3) == 150, "Resistance ignored profile growth or creature override.");
+        var compounding = new LandingSettings(4, 40, 10, 1, 20, 1.5f, .24, .1, .012, 3.4, .26, .22, resistanceGrowth: 1.12);
+        Check(compounding.Resistance(0, 0) == 40 && compounding.Resistance(0, 3) == 99 && compounding.Resistance(0, 10) == 435,
+            "Compounding Resistance growth did not widen the gap between depths.");
+        Check(compounding.Resistance(0, 11) - compounding.Resistance(0, 10) > compounding.Resistance(0, 2) - compounding.Resistance(0, 1),
+            "Deeper Resistance gaps are not wider.");
+        var installed = UnityEditor.AssetDatabase.LoadAssetAtPath<LandingChallengeProfile>("Assets/LandingChallenge/LandingChallenge.asset").CreateSettings();
+        Check(installed.ResistanceGrowth == 1.12m && installed.Resistance(0, 10) == 435, "The installed profile does not compound Resistance.");
         ValidateRewards();
         return checks;
     }

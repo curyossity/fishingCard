@@ -8,6 +8,8 @@ public sealed class LandingChallengeProfile : ScriptableObject
     [SerializeField, Min(1)] private int attempts = 4;
     [SerializeField, Min(1)] private int defaultResistance = 40;
     [SerializeField, Min(0)] private int resistancePerDepth = 10;
+    [Tooltip("Compounding Resistance growth per depth descended (1 = none). It widens the gap between depths so Resistance keeps pace with a rig whose score compounds.")]
+    [SerializeField, Min(1)] private float resistanceGrowth = 1.12f;
     [Header("Precision Scoring")]
     [Tooltip("Accuracy base for a hit at the very edge of the zone; it grows linearly to the maximum at the center.")]
     [SerializeField, Min(0)] private float minimumPoints = 1;
@@ -41,7 +43,7 @@ public sealed class LandingChallengeProfile : ScriptableObject
             zoneWidth, criticalShare, fishWidth, zonePeriod, fishSpeed, feedbackSeconds,
             new LandingMotionSettings(burstNormalSeconds, burstWarningSeconds, burstSeconds, warningSpeedMultiplier,
                 burstSpeedMultiplier, erraticStepSeconds, Array.ConvertAll(erraticPositions, value => (double)value)),
-            maximumZoneGrowth, maximumAssistedZoneWidth, maximumFishSlow);
+            maximumZoneGrowth, maximumAssistedZoneWidth, maximumFishSlow, resistanceGrowth);
     }
 }
 
@@ -51,6 +53,8 @@ public sealed class LandingSettings
     public int Attempts { get; }
     public int DefaultResistance { get; }
     public int ResistancePerDepth { get; }
+    /// <summary>Compounding Resistance growth per depth descended (1 = linear growth only).</summary>
+    public decimal ResistanceGrowth { get; }
     /// <summary>Accuracy base at the zone's edge and at its exact center; hits between them scale linearly with precision.</summary>
     public decimal MinimumPoints { get; }
     public decimal MaximumPoints { get; }
@@ -75,8 +79,10 @@ public sealed class LandingSettings
     /// <summary>Creates an immutable configuration and validates the zone, its critical core, finite motion and nonnegative scoring.</summary>
     public LandingSettings(int attempts, int resistance, int resistancePerDepth, float minimumPoints, float maximumPoints, float criticalMultiplier,
         double zoneWidth, double criticalShare, double fishWidth, double zonePeriod, double fishSpeed, double feedbackSeconds, LandingMotionSettings motion = null,
-        double maximumZoneGrowth = .75, double maximumAssistedZoneWidth = .9, double maximumFishSlow = .75)
+        double maximumZoneGrowth = .75, double maximumAssistedZoneWidth = .9, double maximumFishSlow = .75, double resistanceGrowth = 1)
     {
+        if (!Finite(resistanceGrowth) || resistanceGrowth < 1 || resistanceGrowth > 10)
+            throw new ArgumentException("Resistance growth per depth must be between 1 and 10.");
         if (attempts < 1 || resistance < 1 || resistancePerDepth < 0 || !Finite(minimumPoints) || !Finite(maximumPoints) || !Finite(criticalMultiplier)
             || minimumPoints < 0 || maximumPoints < minimumPoints || criticalMultiplier < 1 || !Finite(zoneWidth) || !Finite(criticalShare) || !Finite(fishWidth)
             || zoneWidth <= 0 || zoneWidth >= 1 || criticalShare <= 0 || criticalShare > 1 || fishWidth <= 0 || fishWidth >= 1
@@ -93,11 +99,21 @@ public sealed class LandingSettings
         ZonePeriod = zonePeriod; FishSpeed = fishSpeed; FeedbackSeconds = feedbackSeconds;
         Motion = motion ?? LandingMotionSettings.Prototype();
         MaximumZoneGrowth = maximumZoneGrowth; MaximumAssistedZoneWidth = maximumAssistedZoneWidth; MaximumFishSlow = maximumFishSlow;
+        ResistanceGrowth = Math.Round((decimal)resistanceGrowth, 4); // Authored as a float; keep the intended value exactly.
     }
 
-    /// <summary>Resolves an optional creature-specific base independently of Weight, using editable prototype depth growth.</summary>
+    /// <summary>
+    /// Resolves an optional creature-specific base independently of Weight: (base + per-depth step × depth) × growth^depth, rounded
+    /// up to whole points. The compounding growth widens the gap between depths so Resistance keeps pace with a rig whose score
+    /// multiplies as it grows; with growth 1 it is the plain linear curve.
+    /// </summary>
     public decimal Resistance(int creatureBase, int progressedDepth)
-    { return (creatureBase > 0 ? creatureBase : DefaultResistance) + (decimal)Math.Max(0, progressedDepth) * ResistancePerDepth; }
+    {
+        int depth = Math.Max(0, progressedDepth);
+        decimal resistance = checked((creatureBase > 0 ? creatureBase : DefaultResistance) + (decimal)depth * ResistancePerDepth);
+        for (int i = 0; i < depth; i++) resistance = checked(resistance * ResistanceGrowth);
+        return Math.Ceiling(resistance);
+    }
 
     /// <summary>Identifies invalid authored floating-point values before entering a challenge.</summary>
     private static bool Finite(double value) { return !double.IsNaN(value) && !double.IsInfinity(value); }

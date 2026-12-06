@@ -15,6 +15,7 @@ MonoBehaviour:
   attempts: 4
   defaultResistance: 40
   resistancePerDepth: 10
+  resistanceGrowth: 1.12
   goodPoints: 10
   perfectPoints: 20
   goodWidth: 0.24

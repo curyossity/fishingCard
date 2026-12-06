@@ -68,6 +68,8 @@ The [Rig Building specification](Rig%20Building%20Mechanic.md) owns unique speci
 
 Every challenge resolves a positive Resistance target. It may use an explicitly authored creature base or a profile default. **Never derive Resistance from Weight.**
 
+Resistance grows with the depths descended this expedition and compounds, so the gap between one depth and the next keeps widening while the rig's score multiplies: `Resistance = (base + step × depth) × growth^depth`, rounded up. Prototype tuning (`LandingChallenge.asset`): base 40, step 10, growth ×1.12, giving 40 at the first depth, about 160 by depth 5 and about 435 by depth 10. The Apex multiplies its depth's Resistance (×1.5) and a Trophy multiplies it by 1.3.
+
 Difficulty should grow primarily through Resistance and player power primarily through scoring growth, combinations and multipliers. Do not mainly increase fish speed/shrink zones and then make upgrades reverse those same changes. Creature motion complexity can vary without becoming the sole progression axis.
 
 The 40 / 150 / 600 early/middle/late targets and the Lionfish 120 / 125-point example are illustrative. They are not final creature data or a progression curve. For a runnable prototype, the editable default is **base 40 + 10 per progressed depth**; an authored positive creature base replaces the default base. This is explicitly provisional and must be playtested/replaced as encounter pacing is designed. It grants no biome completion rule or expedition endpoint.
