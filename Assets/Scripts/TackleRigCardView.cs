@@ -1,9 +1,15 @@
+using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 /// <summary>Reusable blank rig face, portrait and live role/value labels in the approved pixel presentation.</summary>
-public sealed class TackleRigCardView : MonoBehaviour
+public sealed class TackleRigCardView : MonoBehaviour, IPointerClickHandler
 {
+    private static readonly Color32 DevouredShade = new Color32(150, 70, 62, 255);
+    /// <summary>Raised when the card is clicked; Build uses it to choose a devouring creature's prey.</summary>
+    public event Action<TackleRigCardView> Clicked;
+    private bool devoured;
     [SerializeField] private UnityEngine.UI.Image face, portrait;
     [SerializeField] private Sprite catchFace, baitFace;
     [SerializeField] private TMP_Text nameLabel, roleLabel, valueLabel;
@@ -16,7 +22,18 @@ public sealed class TackleRigCardView : MonoBehaviour
     public RectTransform ClipTransform => railClip != null ? railClip.transform as RectTransform : null;
 
     /// <summary>Briefly accents a scoring source without changing its role, value or supplied artwork.</summary>
-    public void SetContributing(bool active) { face.color = active ? new Color32(255, 222, 151, 255) : Color.white; }
+    public void SetContributing(bool active) { face.color = devoured ? DevouredShade : active ? new Color32(255, 222, 151, 255) : Color.white; }
+
+    /// <summary>Darkens the card when the pending placement would devour it, and restores it otherwise.</summary>
+    public void SetDevoured(bool active)
+    {
+        devoured = active;
+        face.color = active ? DevouredShade : Color.white;
+        portrait.color = active ? new Color32(120, 70, 66, 255) : Color.white;
+    }
+
+    /// <summary>Forwards a click (including one on the tooltip surface, which does not consume clicks) to the Build screen.</summary>
+    public void OnPointerClick(PointerEventData eventData) => Clicked?.Invoke(this);
 
     /// <summary>Accents the existing upgraded position without enabling rearrangement or another acquisition.</summary>
     public void SetAcquiredHighlight(bool active) { if (acquiredHighlight != null) acquiredHighlight.SetActive(active); }

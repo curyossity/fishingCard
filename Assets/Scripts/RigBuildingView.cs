@@ -39,6 +39,9 @@ public sealed class RigBuildingView : MonoBehaviour
     private FishingRunController controller;
     private long occurrence = -1, revision = -1;
     private int selected = -1;
+    /// <summary>The neighbour a devouring creature would eat at the selected gap (instance id), or -1.</summary>
+    private int devourTarget = -1;
+    private int[] devourCandidates = Array.Empty<int>();
     private bool upgrading;
     private bool placing, hasRailLayout;
     private Vector2 ghostDestination;
@@ -46,6 +49,7 @@ public sealed class RigBuildingView : MonoBehaviour
     private Coroutine feedback;
     private readonly InputAction move = new InputAction("Build position", InputActionType.Value, expectedControlType: "Axis");
     private readonly InputAction submit = new InputAction("Build commit", InputActionType.Button, "<Keyboard>/enter");
+    private readonly InputAction switchPrey = new InputAction("Build switch prey", InputActionType.Button, "<Keyboard>/tab");
 
     /// <summary>Owns only Build input and fonts; the controller retains acquisition and progression ownership.</summary>
     private void Awake()
@@ -53,14 +57,15 @@ public sealed class RigBuildingView : MonoBehaviour
         if (displayFont != null) MaterialReferenceManager.AddFontAsset(displayFont);
         move.AddCompositeBinding("1DAxis").With("Negative", "<Keyboard>/leftArrow").With("Positive", "<Keyboard>/rightArrow");
         move.AddCompositeBinding("1DAxis").With("Negative", "<Gamepad>/dpad/left").With("Positive", "<Gamepad>/dpad/right");
-        move.performed += Move; submit.performed += Submit; commit.onClick.AddListener(Commit);
+        switchPrey.AddBinding("<Gamepad>/buttonNorth");
+        move.performed += Move; submit.performed += Submit; switchPrey.performed += SwitchPrey; commit.onClick.AddListener(Commit);
     }
     /// <summary>Enables phase-local actions; upgrade feedback still rejects all placement commands.</summary>
-    private void OnEnable() { move.Enable(); submit.Enable(); }
+    private void OnEnable() { move.Enable(); submit.Enable(); switchPrey.Enable(); }
     /// <summary>Stops cosmetic work and releases its input gate if a screen owner interrupts the display.</summary>
     private void OnDisable()
     {
-        move.Disable(); submit.Disable();
+        move.Disable(); submit.Disable(); switchPrey.Disable();
         if (feedback != null) { StopCoroutine(feedback); feedback = null; }
         StopHaulCount();
         long shown = occurrence; occurrence = revision = -1;
@@ -69,7 +74,7 @@ public sealed class RigBuildingView : MonoBehaviour
         if(buildFeedback!=null)buildFeedback.Finish();
     }
     /// <summary>Releases the native input actions owned by this view.</summary>
-    private void OnDestroy() { move.performed -= Move; submit.performed -= Submit; move.Dispose(); submit.Dispose(); }
+    private void OnDestroy() { move.performed -= Move; submit.performed -= Submit; switchPrey.performed -= SwitchPrey; move.Dispose(); submit.Dispose(); switchPrey.Dispose(); }
 
     /// <summary>Whether Present would show Build for this state; lets the phase transition act before the switch.</summary>
     public static bool WouldShow(FishingRunController owner) => owner != null && owner.RunActive && !owner.LandingFeedbackPending && !owner.LandingOutcomePending
@@ -89,7 +94,7 @@ public sealed class RigBuildingView : MonoBehaviour
         long id = upgrade || placement ? owner.LastRigAcquisition.Occurrence : owner.BuildOccurrence;
         if (occurrence != id || revision != owner.Rig.Revision || upgrading != upgrade || placing != placement)
         {
-            occurrence = id; revision = owner.Rig.Revision; upgrading = upgrade; placing = placement; selected = -1;
+            occurrence = id; revision = owner.Rig.Revision; upgrading = upgrade; placing = placement; selected = -1; devourTarget = -1;
             if (!ShowingReceipt)
                 for (int i = owner.Rig.Members.Length; i >= 0; i--)
                     if (owner.Rig.CanInsert(owner.PendingRigCreature, i, out _)) { selected = i; break; }
@@ -170,7 +175,9 @@ public sealed class RigBuildingView : MonoBehaviour
         var creature = ShowingReceipt ? receipt.Member.Definition : controller.PendingRigCreature;
         var members = ShowingReceipt ? receipt.Members : controller.Rig.Members;
         int projected = controller.Rig.HaulValue; string error = null; CardInstance[] preview = Array.Empty<CardInstance>();
-        bool valid = !ShowingReceipt && selected >= 0 && controller.Rig.TryPreview(creature, selected, out preview, out projected, out error, controller.PendingCatchSize, controller.PendingCatchDepthFactor);
+        devourCandidates = !ShowingReceipt && selected >= 0 ? controller.Rig.DevourCandidates(creature, selected) : Array.Empty<int>();
+        if (Array.IndexOf(devourCandidates, devourTarget) < 0) devourTarget = devourCandidates.Length > 0 ? devourCandidates[0] : -1;
+        bool valid = !ShowingReceipt && selected >= 0 && controller.Rig.TryPreview(creature, selected, out preview, out projected, out error, controller.PendingCatchSize, controller.PendingCatchDepthFactor, devourTarget);
         var displayed = ShowingReceipt ? receipt.Member : valid ? preview.First(m => string.Equals(m.Definition.UniqueId, creature.UniqueId, StringComparison.OrdinalIgnoreCase)) : CardInstance.CreateRigCreature(-1, creature);
         string biome = ShowingReceipt ? receipt.BiomeName : controller.CurrentBiome?.GetDepthTier(controller.CurrentDepth)?.DisplayName ?? controller.CurrentBiome?.DisplayName ?? "Waters";
         TackleBuildTypography.SetText(heading, biome.ToUpperInvariant() + " / BUILD");
@@ -212,6 +219,8 @@ public sealed class RigBuildingView : MonoBehaviour
         if (strikeFeedback != null) strikeFeedback.Present(controller.LastLandingStrike, rigCards, false);
         string placement = selected == 0 ? "Before " + (members.Length > 0 ? members[0].Definition.DisplayName : creature.DisplayName)
             : selected > 0 && selected <= members.Length ? "After " + members[selected - 1].Definition.DisplayName : "Choose a position";
+        if (valid && devourTarget >= 0)
+            placement += " · devours " + members.First(m => m.InstanceId == devourTarget).Definition.DisplayName + (devourCandidates.Length > 1 ? " (Tab or click to switch)" : "");
         TackleBuildTypography.SetText(message, upgrading ? creature.DisplayName + " +1 level" : valid ? placement : error ?? "No legal insertion position");
     }
 
@@ -234,7 +243,7 @@ public sealed class RigBuildingView : MonoBehaviour
         int count = members.Length;bool hasGhost=buildFeedback!=null&&preview!=null&&!ShowingReceipt;
         int displayedCount=count+(hasGhost?1:0);
         float width = Mathf.Max(railScroll.viewport.rect.width, displayedCount * 304 + 106), first = (width - (displayedCount * 304 - 83)) * .5f - 3;
-        while (railCards.Count < count) railCards.Add(Instantiate(railCardPrefab, railContent));
+        while (railCards.Count < count) { var created = Instantiate(railCardPrefab, railContent); created.Clicked += ChoosePrey; railCards.Add(created); }
         while (gaps.Count <= count) gaps.Add(Instantiate(gapTemplate, railContent));
         while (ropes.Count < Mathf.Max(0, displayedCount - 1)) { var rope = Instantiate(ropeTemplate, railContent); rope.transform.SetAsFirstSibling(); ropes.Add(rope); }
         for (int i = 0; i < ropes.Count; i++)
@@ -245,8 +254,10 @@ public sealed class RigBuildingView : MonoBehaviour
         for (int i = 0; i < railCards.Count; i++)
         {
             var card = railCards[i]; card.gameObject.SetActive(i < count); if (i >= count) continue;
-            var projectedMember = preview == null ? members[i] : preview.First(m => m.InstanceId == members[i].InstanceId);
-            card.Bind(projectedMember, preview != null);
+            // A creature the pending placement would devour is absent from the preview: it keeps its committed face, darkened.
+            var projectedMember = preview == null ? members[i] : preview.FirstOrDefault(m => m.InstanceId == members[i].InstanceId);
+            card.Bind(projectedMember ?? members[i], preview != null);
+            card.SetDevoured(projectedMember == null);
             var targetPosition=new Vector2(first+(i+(hasGhost&&i>=selected?1:0))*304,-27);
             if(buildFeedback!=null)buildFeedback.Place((RectTransform)card.transform,targetPosition,hasRailLayout&&!ShowingReceipt);else ((RectTransform)card.transform).anchoredPosition=targetPosition;
             card.SetClipVisible(true);
@@ -339,10 +350,26 @@ public sealed class RigBuildingView : MonoBehaviour
         var focused = EventSystem.current?.currentSelectedGameObject;
         return focused == null || focused.transform.IsChildOf(transform) && focused.GetComponent<TackleCardTooltipSource>() == null && focused.GetComponent<LandingContributionView>() == null;
     }
-    /// <summary>Submits only the landed occurrence and rig revision that produced this preview.</summary>
+    /// <summary>Submits only the landed occurrence and rig revision that produced this preview, with the chosen prey.</summary>
     private void Commit()
     {
         if (controller == null || ShowingReceipt || !commit.interactable) return;
-        controller.TryCommitRigPlacement(occurrence, revision, selected);
+        controller.TryCommitRigPlacement(occurrence, revision, selected, devourTarget);
+    }
+
+    /// <summary>Makes a clicked neighbour the devouring creature's prey; other clicks keep their inspection behaviour.</summary>
+    private void ChoosePrey(TackleRigCardView card)
+    {
+        if (controller == null || ShowingReceipt || card.BoundInstance == null) return;
+        int id = card.BoundInstance.InstanceId;
+        if (Array.IndexOf(devourCandidates, id) < 0 || id == devourTarget) return;
+        devourTarget = id; Refresh();
+    }
+
+    /// <summary>Switches the prey between the two neighbours of the selected gap.</summary>
+    private void SwitchPrey(InputAction.CallbackContext context)
+    {
+        if (controller == null || ShowingReceipt || !gameObject.activeInHierarchy || devourCandidates.Length < 2) return;
+        devourTarget = devourCandidates[(Array.IndexOf(devourCandidates, devourTarget) + 1) % devourCandidates.Length]; Refresh();
     }
 }

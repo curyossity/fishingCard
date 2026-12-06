@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
     name: Narrow Escape
-    description: Critical hits on the final available attempt gain +{amount} Landing
-      Points.
+    description: "The strike on your final attempt scores \xD7{multiplier}, or \xD7{tipmultiplier}
+      as the Line Tip."
     effects:
-    - kind: 0
+    - kind: 1
       trigger: 0
-      accuracy: 2
-      amount: 20
-      amountPerLevel: 4
+      accuracy: 0
+      amount: 1
+      amountPerLevel: 0
       count: 0
       tag: 
       perPosition: 1
@@ -32,6 +32,10 @@ MonoBehaviour:
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 2
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_tidepool_eel
   displayName: Tidepool Eel
   cardType: 3
@@ -40,6 +44,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Elusive
+  trophy: 0
   artwork: {fileID: 21300000, guid: 81fe43d0e15edfa4490425d972199897, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 81fe43d0e15edfa4490425d972199897, type: 3}
   artworkLayout: 0
@@ -53,7 +58,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 2
-  value: 14
+  value: 12
   lengthCm: 60
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

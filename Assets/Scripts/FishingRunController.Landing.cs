@@ -97,7 +97,7 @@ public sealed partial class FishingRunController
     private void BeginSelectedLanding()
     {
         if (!UsesLandingChallenge) return;
-        decimal resistance = DescentResistance(landingSettings.Resistance(CurrentEncounter.LandingResistance, Math.Max(0, currentDepth - startingDepth)));
+        decimal resistance = TrophyCreature.Resistance(CurrentEncounter, DescentResistance(landingSettings.Resistance(CurrentEncounter.LandingResistance, Math.Max(0, currentDepth - startingDepth))));
         landing.Begin(CurrentEncounterRevision, resistance, landingSettings, preparedLandingRig, landingRandom, Time.realtimeSinceStartupAsDouble,
             preparedExtraAttempts, preparedProtectedMisses, CurrentEncounter);
         landingTerminalHandled = false; awaitingRigPlacement = false; lastLandingInputFrame = Time.frameCount;

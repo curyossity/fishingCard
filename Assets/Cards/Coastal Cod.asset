@@ -14,24 +14,66 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
     name: Bigger Prey
-    description: Successful strikes gain +{amount} Landing Points against higher-rarity
-      creatures.
+    description: Successful strikes gain +{amount} Landing Points against Common
+      creatures, +{amount1} against Uncommon and +{amount2} against Rare or better.
     effects:
     - kind: 0
       trigger: 0
       accuracy: 0
-      amount: 8
-      amountPerLevel: 2
+      amount: 3
+      amountPerLevel: 0
       count: 0
       tag: 
       perPosition: 1
       valueTarget: 0
       targetTag: 
-      condition: 7
+      condition: 12
       encounterTag: 
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
+    - kind: 0
+      trigger: 0
+      accuracy: 0
+      amount: 5
+      amountPerLevel: 0
+      count: 0
+      tag: 
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
+      condition: 12
+      encounterTag: 
+      triggerLimit: 0
+      levelsPerIncrement: 1
+      maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 1
+      scaling: 0
+    - kind: 0
+      trigger: 0
+      accuracy: 0
+      amount: 10
+      amountPerLevel: 0
+      count: 0
+      tag: 
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
+      condition: 13
+      encounterTag: 
+      triggerLimit: 0
+      levelsPerIncrement: 1
+      maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 2
+      scaling: 0
   uniqueId: creature_coastal_cod
   displayName: Cod
   cardType: 3
@@ -40,6 +82,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Predator
+  trophy: 0
   artwork: {fileID: 21300000, guid: b842330d263e93647825ca83f17ff546, type: 3}
   encounterArtwork: {fileID: 21300000, guid: b842330d263e93647825ca83f17ff546, type: 3}
   artworkLayout: 0
@@ -53,7 +96,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 2
-  value: 12
+  value: 9
   lengthCm: 80
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

@@ -13,25 +13,29 @@ MonoBehaviour:
   m_Name: Sea Urchin
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Hold Fast
-    description: Successful strikes immediately following a Miss gain +{amount} Landing
-      Points.
+    name: Spine Wall
+    description: Protects {amount} Miss each encounter per two Armored creatures
+      in its chain (itself included).
     effects:
-    - kind: 0
+    - kind: 5
       trigger: 0
       accuracy: 0
-      amount: 12
-      amountPerLevel: 2
-      count: 0
-      tag: 
+      amount: 1
+      amountPerLevel: 0
+      count: 15
+      tag: Armored
       perPosition: 1
       valueTarget: 0
       targetTag: 
-      condition: 4
+      condition: 0
       encounterTag: 
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 2
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_sea_urchin
   displayName: Sea Urchin
   cardType: 3
@@ -40,6 +44,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Armored
+  trophy: 0
   artwork: {fileID: 21300000, guid: 414669a68369d8540bdbd5e51bf16fe5, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 414669a68369d8540bdbd5e51bf16fe5, type: 3}
   artworkLayout: 0
@@ -53,7 +58,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 1
-  value: 9
+  value: 7
   lengthCm: 9
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

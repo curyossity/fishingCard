@@ -2,11 +2,30 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum RigAbilityKind { LandingBonus, LandingMultiplier, ValueBonus, ValueMultiplier, ExtraAttempts, MissProtection, BlockInsertionBefore, BlockInsertionAfter, PeakBase, ZoneWidth, CriticalWidth, SlowInZone }
+/// <summary>
+/// What an ability component does. The rule-benders change how the rig itself is read rather than scoring: CountsAsTag makes the
+/// creatures it reaches count as Tag, CopyUpstreamTag adds the upstream neighbour's printed tag to the holder, CopyDownstreamAbility
+/// uses the ability and level of the creature immediately downstream, LevelAura makes every creature act Amount levels higher, and
+/// Devour eats a chosen neighbour when the holder is placed.
+/// </summary>
+public enum RigAbilityKind { LandingBonus, LandingMultiplier, ValueBonus, ValueMultiplier, ExtraAttempts, MissProtection, BlockInsertionBefore, BlockInsertionAfter, PeakBase, ZoneWidth, CriticalWidth, SlowInZone,
+    CountsAsTag, CopyUpstreamTag, CopyDownstreamAbility, LevelAura, Devour }
 public enum RigAbilityTrigger { Continuous, Acquired, Upgraded, Strike }
-public enum RigPositionCount { Once, Adjacent, ContiguousOther, Before, After, Other, DifferentNeighbors, Center, LineTip, DistinctTagsBefore, DistinctOtherTags }
-public enum RigValueTarget { Self, Adjacent, Before, After, All, UntilNextSameTag }
-public enum RigStrikeCondition { Always, FirstSuccessful, FirstCritical, PreviousCritical, PreviousMiss, HalfResistance, FinalAttempt, HigherRarity, EncounterTag, FirstHit, FirstMiss, TwoSuccessful }
+/// <summary>
+/// How many positions an amount counts (index 0 is the Rod End). BothNeighbors counts 2 when both neighbours match the tag;
+/// LastThree is active in the three positions nearest the Line Tip; AfterUntilTag counts every creature downstream, stopping
+/// before the next creature with the tag; RodEndOthersTimesTag (only at the Rod End) counts the other creatures times the creatures
+/// with the tag; Chain counts the unbroken same-tag run including the holder; AdjacentLevels sums the neighbours' levels;
+/// DevouredLevels is the levels the holder has eaten.
+/// </summary>
+public enum RigPositionCount { Once, Adjacent, ContiguousOther, Before, After, Other, DifferentNeighbors, Center, LineTip, DistinctTagsBefore, DistinctOtherTags,
+    BothNeighbors, LastThree, AfterUntilTag, RodEndOthersTimesTag, Chain, AdjacentLevels, DevouredLevels }
+/// <summary>Who receives a value or tag grant: Chain is the holder's unbroken run of the target tag, WithinTwo every other creature up to two positions away.</summary>
+public enum RigValueTarget { Self, Adjacent, Before, After, All, UntilNextSameTag, Chain, WithinTwo }
+public enum RigStrikeCondition { Always, FirstSuccessful, FirstCritical, PreviousCritical, PreviousMiss, HalfResistance, FinalAttempt, HigherRarity, EncounterTag, FirstHit, FirstMiss, TwoSuccessful,
+    EncounterRarity, EncounterRarityAtLeast }
+/// <summary>Strike-time growth of a scoring amount: ConsecutiveSuccesses multiplies it by the successful strikes in a row, this one included.</summary>
+public enum RigStrikeScaling { None, ConsecutiveSuccesses }
 
 /// <summary>One authored creature ability with related components, stepped level progression and optional coefficient caps.</summary>
 [Serializable]
@@ -44,10 +63,15 @@ public sealed class CreatureAbilityEffectDefinition
     [SerializeField, Min(0)] private int triggerLimit;
     [SerializeField, Min(1)] private int levelsPerIncrement = 1;
     [SerializeField, Min(0)] private float maximumAmount;
+    [SerializeField, Min(0), Tooltip("Base amount used instead of Amount while the holder is the Line Tip; 0 keeps Amount.")] private float lineTipAmount;
+    [SerializeField, Min(0), Tooltip("Counted positions needed per unit (2 = one per two creatures); 0 or 1 counts every position.")] private int positionsPerUnit = 1;
+    [SerializeField, Tooltip("The encountered creature's rarity for the EncounterRarity conditions.")] private CardRarity encounterRarity;
+    [SerializeField] private RigStrikeScaling scaling;
 
     /// <summary>Validates effect boundaries before any rig or reward state can change.</summary>
     public RigAbilityEffect Snapshot() => new RigAbilityEffect(kind, trigger, accuracy, amount, amountPerLevel, count, tag, perPosition, valueTarget, targetTag,
-        condition, encounterTag, triggerLimit, levelsPerIncrement == 0 ? 1 : levelsPerIncrement, maximumAmount);
+        condition, encounterTag, triggerLimit, levelsPerIncrement == 0 ? 1 : levelsPerIncrement, maximumAmount, lineTipAmount,
+        positionsPerUnit < 1 ? 1 : positionsPerUnit, encounterRarity, scaling);
 }
 
 /// <summary>Frozen primary ability; its components are shared safely by independent previews and result snapshots.</summary>
@@ -83,12 +107,21 @@ public sealed class RigAbilityEffect
     public int TriggerLimit { get; }
     public int LevelsPerIncrement { get; }
     public decimal MaximumAmount { get; }
+    /// <summary>Base amount while the holder is the Line Tip (0 = no change).</summary>
+    public decimal LineTipAmount { get; }
+    public int PositionsPerUnit { get; }
+    public CardRarity EncounterRarity { get; }
+    public RigStrikeScaling Scaling { get; }
+    /// <summary>Rule-benders change how the rig is read; they never score, grant value or assist directly.</summary>
+    public bool IsRuleBender => Kind == RigAbilityKind.CountsAsTag || Kind == RigAbilityKind.CopyUpstreamTag || Kind == RigAbilityKind.CopyDownstreamAbility
+        || Kind == RigAbilityKind.LevelAura || Kind == RigAbilityKind.Devour;
 
     /// <summary>Rejects invalid enum/numeric authoring and unsupported triggers rather than silently ignoring it.</summary>
     public RigAbilityEffect(RigAbilityKind kind, RigAbilityTrigger trigger, LandingAccuracyFilter accuracy, float amount, float perLevel,
         RigPositionCount count = RigPositionCount.Once, string tag = null, bool perPosition = true,
         RigValueTarget target = RigValueTarget.Self, string targetTag = null, RigStrikeCondition condition = RigStrikeCondition.Always,
-        string encounterTag = null, int triggerLimit = 0, int levelsPerIncrement = 1, float maximumAmount = 0)
+        string encounterTag = null, int triggerLimit = 0, int levelsPerIncrement = 1, float maximumAmount = 0, float lineTipAmount = 0,
+        int positionsPerUnit = 1, CardRarity encounterRarity = CardRarity.Common, RigStrikeScaling scaling = RigStrikeScaling.None)
     {
         if (!Enum.IsDefined(typeof(RigAbilityKind), kind) || !Enum.IsDefined(typeof(RigAbilityTrigger), trigger)
             || !Enum.IsDefined(typeof(RigPositionCount), count) || !Enum.IsDefined(typeof(RigValueTarget), target)
@@ -98,20 +131,32 @@ public sealed class RigAbilityEffect
         if (!Enum.IsDefined(typeof(RigStrikeCondition), condition) || triggerLimit < 0 || levelsPerIncrement < 1
             || float.IsNaN(maximumAmount) || float.IsInfinity(maximumAmount) || maximumAmount < 0 || maximumAmount > 0 && maximumAmount < amount)
             throw new ArgumentException("Invalid ability condition, trigger limit or level progression.");
-        if (trigger != RigAbilityTrigger.Continuous && trigger != RigAbilityTrigger.Strike && (kind != RigAbilityKind.ValueBonus || target != RigValueTarget.Self))
-            throw new ArgumentException("Acquired/Upgraded triggers currently support self sale-value grants only.");
+        if (float.IsNaN(lineTipAmount) || float.IsInfinity(lineTipAmount) || lineTipAmount < 0 || positionsPerUnit < 1
+            || !Enum.IsDefined(typeof(CardRarity), encounterRarity) || !Enum.IsDefined(typeof(RigStrikeScaling), scaling))
+            throw new ArgumentException("Invalid Line Tip amount, position divisor, encounter rarity or strike scaling.");
+        if (kind == RigAbilityKind.Devour ? trigger != RigAbilityTrigger.Acquired || amount != 1 || perLevel != 0
+            : trigger != RigAbilityTrigger.Continuous && trigger != RigAbilityTrigger.Strike && (kind != RigAbilityKind.ValueBonus || target != RigValueTarget.Self))
+            throw new ArgumentException("Acquired/Upgraded triggers support self sale-value grants and a single Devour on placement only.");
+        if ((kind == RigAbilityKind.CountsAsTag || kind == RigAbilityKind.CopyUpstreamTag || kind == RigAbilityKind.CopyDownstreamAbility || kind == RigAbilityKind.LevelAura)
+            && trigger != RigAbilityTrigger.Continuous)
+            throw new ArgumentException("Rule-benders apply continuously.");
+        if (kind == RigAbilityKind.CountsAsTag && (target != RigValueTarget.WithinTwo && target != RigValueTarget.Self
+            || !Array.Exists(CreatureTagVocabulary.All, t => string.Equals(t, tag?.Trim(), StringComparison.OrdinalIgnoreCase))))
+            throw new ArgumentException("Counts-as grants require a supported tag and a Self or WithinTwo reach.");
         if (trigger == RigAbilityTrigger.Strike && kind != RigAbilityKind.ExtraAttempts)
             throw new ArgumentException("Strike grants support additional attempts only.");
         if (trigger == RigAbilityTrigger.Strike && triggerLimit < 1)
             throw new ArgumentException("Strike attempt grants require a finite per-encounter trigger limit.");
         bool scoring = kind == RigAbilityKind.LandingBonus || kind == RigAbilityKind.LandingMultiplier || kind == RigAbilityKind.PeakBase;
+        if (scaling != RigStrikeScaling.None && !scoring)
+            throw new ArgumentException("Strike scaling requires a scoring rule.");
         if ((condition != RigStrikeCondition.Always || triggerLimit > 0) && !scoring && trigger != RigAbilityTrigger.Strike)
             throw new ArgumentException("Encounter conditions and trigger limits require a scoring rule or strike grant.");
         if (scoring && trigger != RigAbilityTrigger.Continuous)
             throw new ArgumentException("Scoring rules must use the continuous strike evaluator.");
         bool wholeUnits = kind == RigAbilityKind.ValueBonus || kind == RigAbilityKind.ExtraAttempts || kind == RigAbilityKind.MissProtection
-            || kind == RigAbilityKind.BlockInsertionBefore || kind == RigAbilityKind.BlockInsertionAfter;
-        if (wholeUnits && (amount % 1 != 0 || perLevel % 1 != 0 || maximumAmount % 1 != 0))
+            || kind == RigAbilityKind.BlockInsertionBefore || kind == RigAbilityKind.BlockInsertionAfter || kind == RigAbilityKind.LevelAura;
+        if (wholeUnits && (amount % 1 != 0 || perLevel % 1 != 0 || maximumAmount % 1 != 0 || lineTipAmount % 1 != 0))
             throw new ArgumentException("Value, attempt and restriction components require whole-unit scaling; no rounding rule is implied.");
         if (kind == RigAbilityKind.ValueMultiplier && (amount % 1 != 0 || perLevel % 1 != 0))
             throw new ArgumentException("Fractional sale multipliers need an explicit economy rounding policy.");
@@ -123,12 +168,14 @@ public sealed class RigAbilityEffect
         Kind = kind; Trigger = trigger; Accuracy = accuracy; BaseAmount = (decimal)amount; PerLevel = (decimal)perLevel;
         Count = count; Tag = tag?.Trim(); PerPosition = perPosition; ValueTarget = target; TargetTag = targetTag?.Trim();
         Condition = condition; EncounterTag = encounterTag; TriggerLimit = triggerLimit; LevelsPerIncrement = levelsPerIncrement; MaximumAmount = (decimal)maximumAmount;
+        LineTipAmount = (decimal)lineTipAmount; PositionsPerUnit = positionsPerUnit; EncounterRarity = encounterRarity; Scaling = scaling;
     }
-    /// <summary>Levels have no gameplay cap; checked arithmetic rejects unsupported numeric overflow atomically.</summary>
-    public decimal Amount(int level)
+    /// <summary>Levels have no gameplay cap; checked arithmetic rejects unsupported numeric overflow atomically. At the Line Tip
+    /// an authored Line Tip amount replaces the base amount.</summary>
+    public decimal Amount(int level, bool atLineTip = false)
     {
         if (level < 1) throw new ArgumentOutOfRangeException(nameof(level));
-        decimal value = checked(BaseAmount + PerLevel * ((level - 1) / LevelsPerIncrement));
+        decimal value = checked((atLineTip && LineTipAmount > 0 ? LineTipAmount : BaseAmount) + PerLevel * ((level - 1) / LevelsPerIncrement));
         return MaximumAmount > 0 ? Math.Min(value, MaximumAmount) : value;
     }
 }

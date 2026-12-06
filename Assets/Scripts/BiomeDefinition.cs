@@ -19,6 +19,8 @@ public sealed class BiomeDefinition : ScriptableObject
 
     [Header("Apex")]
     [SerializeField] private CardDefinition[] apexEncounters = Array.Empty<CardDefinition>();
+    [Tooltip("Trophy species (TrophyCreature) found only on this biome's Big Haul nodes; never listed in a depth tier.")]
+    [SerializeField] private CardDefinition[] trophyCreatures = Array.Empty<CardDefinition>();
 
     [Header("Transition")]
     [SerializeField] private CardDefinition nextWatersEncounter;
@@ -36,6 +38,8 @@ public sealed class BiomeDefinition : ScriptableObject
     public BiomeDepthTierDefinition[] DepthTiers => depthTiers;
     public EncounterChainDefinition[] EncounterChains => encounterChains;
     public CardDefinition[] ApexEncounters => apexEncounters;
+    /// <summary>The Trophies a Big Haul node in this biome offers.</summary>
+    public CardDefinition[] TrophyCreatures => trophyCreatures ?? Array.Empty<CardDefinition>();
     public CardDefinition NextWatersEncounter => nextWatersEncounter;
     public BiomeDefinition NextBiome => nextBiome;
     public DescentMapTemplate[] DescentMaps => descentMaps ?? Array.Empty<DescentMapTemplate>();

@@ -13,16 +13,16 @@ MonoBehaviour:
   m_Name: Glass Minnow
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Diverse Company
-    description: "Successful strikes score \xD7{multiplier} with two adjacent neighbors
-      of different tags."
+    name: Shimmer
+    description: Neighbours gain +{amount} Landing Points on successful strikes,
+      doubled when both neighbours are Schooling.
     effects:
-    - kind: 1
+    - kind: 0
       trigger: 0
       accuracy: 0
-      amount: 0.25
-      amountPerLevel: 0.05
-      count: 6
+      amount: 2
+      amountPerLevel: 1
+      count: 1
       tag: 
       perPosition: 1
       valueTarget: 0
@@ -32,6 +32,29 @@ MonoBehaviour:
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
+    - kind: 0
+      trigger: 0
+      accuracy: 0
+      amount: 2
+      amountPerLevel: 1
+      count: 11
+      tag: Schooling
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
+      condition: 0
+      encounterTag: 
+      triggerLimit: 0
+      levelsPerIncrement: 1
+      maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_glass_minnow
   displayName: Glass Minnow
   cardType: 3
@@ -40,6 +63,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Schooling
+  trophy: 0
   artwork: {fileID: 21300000, guid: c49599ebf2566414c8fe9996937fd61e, type: 3}
   encounterArtwork: {fileID: 21300000, guid: c49599ebf2566414c8fe9996937fd61e, type: 3}
   artworkLayout: 0

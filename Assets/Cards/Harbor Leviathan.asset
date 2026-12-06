@@ -13,16 +13,15 @@ MonoBehaviour:
   m_Name: Harbor Leviathan
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Apex Presence
-    description: Successful strikes gain +{amount} Landing Points per distinct non-Predator
-      tag in your rig.
+    name: Leviathan's Wake
+    description: Every creature in the rig acts {amount} level higher.
     effects:
-    - kind: 0
+    - kind: 15
       trigger: 0
       accuracy: 0
-      amount: 3
-      amountPerLevel: 1
-      count: 10
+      amount: 1
+      amountPerLevel: 0
+      count: 0
       tag: 
       perPosition: 1
       valueTarget: 0
@@ -32,6 +31,10 @@ MonoBehaviour:
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: apex_harbor_leviathan
   displayName: Harbor Leviathan
   cardType: 8
@@ -40,6 +43,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Predator
+  trophy: 0
   artwork: {fileID: 21300000, guid: 055d998481e4b78459647233887483fc, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 055d998481e4b78459647233887483fc, type: 3}
   artworkLayout: 0
@@ -53,7 +57,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 8
-  value: 18
+  value: 70
   lengthCm: 600
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

@@ -13,24 +13,29 @@ MonoBehaviour:
   m_Name: Stormjaw Tuna
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Lightning Strike
-    description: "Your first critical hit each encounter scores \xD7{multiplier}."
+    name: Frenzy
+    description: "Successful strikes score +\xD7{amount} for each successful strike
+      in a row (\xD71.5, \xD72, \xD72.5\u2026). A Miss resets it."
     effects:
     - kind: 1
       trigger: 0
-      accuracy: 2
+      accuracy: 0
       amount: 0.5
-      amountPerLevel: 0.1
+      amountPerLevel: 0
       count: 0
       tag: 
       perPosition: 1
       valueTarget: 0
       targetTag: 
-      condition: 2
+      condition: 0
       encounterTag: 
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 1
   uniqueId: apex_stormjaw_tuna
   displayName: Stormjaw Tuna
   cardType: 8
@@ -39,6 +44,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Predator
+  trophy: 0
   artwork: {fileID: 21300000, guid: 7a89ce0820f009a428f92f35049da4f5, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 7a89ce0820f009a428f92f35049da4f5, type: 3}
   artworkLayout: 0
@@ -52,7 +58,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 7
-  value: 16
+  value: 55
   lengthCm: 220
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

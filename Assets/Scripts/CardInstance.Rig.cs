@@ -8,6 +8,8 @@ public sealed partial class CardInstance
     /// <summary>The summed sale value of every landed copy, each at its own trophy size (CatchSize) and catch depth (CatchDepth).</summary>
     [SerializeField] private int rigCopyValue;
     [SerializeField] private float rigLastSize = 1, rigBestSize = 1;
+    /// <summary>The summed levels of every creature this member has devoured (Devour); feeds its DevouredLevels growth.</summary>
+    [SerializeField] private int rigDevouredLevels;
     private RigAbilitySpec rigAbility;
     public bool IsRigCreature => isRigCreature;
     public int Level => isRigCreature ? rigLevel : 1;
@@ -20,6 +22,10 @@ public sealed partial class CardInstance
     public float LastCatchSize => isRigCreature ? rigLastSize : 1;
     public float BestCatchSize => isRigCreature ? rigBestSize : 1;
     internal int TriggeredRigValue => rigTriggeredValue;
+    /// <summary>The summed levels of the creatures this member has devoured this expedition.</summary>
+    public int DevouredLevels => isRigCreature ? rigDevouredLevels : 0;
+    /// <summary>Records a devoured neighbour's levels as permanent growth for the rest of the expedition.</summary>
+    internal void AddDevouredLevels(int levels) { rigDevouredLevels = checked(rigDevouredLevels + Math.Max(0, levels)); }
 
     /// <summary>Creates a role-free rig member from its first landed copy at its trophy size and catch depth, without legacy
     /// on-attach or randomized-value effects.</summary>
@@ -58,5 +64,6 @@ public sealed partial class CardInstance
         target.isRigCreature = isRigCreature; target.rigLevel = rigLevel; target.rigCopies = rigCopies;
         target.rigSaleValue = rigSaleValue; target.rigTriggeredValue = rigTriggeredValue; target.rigAbility = rigAbility;
         target.rigCopyValue = rigCopyValue; target.rigLastSize = rigLastSize; target.rigBestSize = rigBestSize;
+        target.rigDevouredLevels = rigDevouredLevels;
     }
 }

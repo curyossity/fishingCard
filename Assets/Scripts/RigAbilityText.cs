@@ -10,13 +10,24 @@ public static class RigAbilityText
     {
         if (ability == null || ability.Effects.Count == 0)
             return string.IsNullOrWhiteSpace(ability?.Description) ? "No active ability." : ability.Description;
-        if (ability.Effects.Count == 1 && ability.Description.Contains("{"))
+        if (ability.Description.Contains("{"))
         {
-            decimal value = ability.Effects[0].Amount(level);
-            return ability.Description.Replace("{amount}", Highlight(Number(value), richText))
-                .Replace("{multiplier}", Highlight(Number(1 + value), richText))
-                .Replace("{percent}", Highlight(Number(value * 100), richText))
-                .Replace("{attempts}", value == 1 ? "attempt" : "attempts");
+            // {amount}, {multiplier}, {percent} and {tipamount}/{tipmultiplier} (the Line Tip numbers) read the first component;
+            // a trailing index ({amount1}, {multiplier1}) reads a later one.
+            string text = ability.Description;
+            for (int i = ability.Effects.Count - 1; i >= 0; i--)
+            {
+                var effect = ability.Effects[i];
+                decimal value = effect.Amount(level), tip = effect.Amount(level, true);
+                foreach (string suffix in i == 0 ? new[] { "0", "" } : new[] { i.ToString(CultureInfo.InvariantCulture) })
+                    text = text.Replace("{tipamount" + suffix + "}", Highlight(Number(tip), richText))
+                        .Replace("{tipmultiplier" + suffix + "}", Highlight(Number(1 + tip), richText))
+                        .Replace("{amount" + suffix + "}", Highlight(Number(value), richText))
+                        .Replace("{multiplier" + suffix + "}", Highlight(Number(1 + value), richText))
+                        .Replace("{percent" + suffix + "}", Highlight(Number(value * 100), richText));
+            }
+            decimal first = ability.Effects[0].Amount(level);
+            return text.Replace("{attempts}", first == 1 ? "attempt" : "attempts");
         }
         var lines = new List<string>();
         foreach (var effect in ability.Effects)
@@ -51,9 +62,19 @@ public static class RigAbilityText
                     sentence = "Widen the critical core by " + Number(effect.Amount(level) * 100) + "%, within the zone."; break;
                 case RigAbilityKind.SlowInZone:
                     sentence = "The fish moves " + Number(effect.Amount(level) * 100) + "% slower inside the zone."; break;
+                case RigAbilityKind.CountsAsTag:
+                    sentence = (effect.ValueTarget == RigValueTarget.Self ? "This creature counts" : "Creatures within two positions count") + " as " + effect.Tag + "."; break;
+                case RigAbilityKind.CopyUpstreamTag:
+                    sentence = "Also counts as its upstream neighbour's tag."; break;
+                case RigAbilityKind.CopyDownstreamAbility:
+                    sentence = "Copies the ability and level of the creature immediately downstream."; break;
+                case RigAbilityKind.LevelAura:
+                    sentence = "Every creature in the rig acts " + Highlight(number, richText) + " level" + (effect.Amount(level) == 1 ? "" : "s") + " higher."; break;
+                case RigAbilityKind.Devour:
+                    sentence = "When placed, eats one neighbour of your choice."; break;
                 default: throw new ArgumentOutOfRangeException();
             }
-            if (effect.Trigger != RigAbilityTrigger.Continuous) sentence = "On " + (effect.Trigger == RigAbilityTrigger.Acquired ? "acquisition: " : effect.Trigger == RigAbilityTrigger.Upgraded ? "upgrade: " : "strike: ") + sentence;
+            if (effect.Trigger != RigAbilityTrigger.Continuous && effect.Kind != RigAbilityKind.Devour) sentence = "On " + (effect.Trigger == RigAbilityTrigger.Acquired ? "acquisition: " : effect.Trigger == RigAbilityTrigger.Upgraded ? "upgrade: " : "strike: ") + sentence;
             lines.Add(sentence);
         }
         return string.Join("\n", lines);

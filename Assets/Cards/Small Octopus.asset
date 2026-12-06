@@ -13,25 +13,28 @@ MonoBehaviour:
   m_Name: Small Octopus
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Measured Rhythm
-    description: Critical hits gain +{amount} Landing Points if the previous strike
-      was also critical.
+    name: Mimic
+    description: Copies the ability and level of the creature immediately downstream.
     effects:
-    - kind: 0
+    - kind: 14
       trigger: 0
-      accuracy: 2
-      amount: 15
-      amountPerLevel: 3
+      accuracy: 0
+      amount: 0
+      amountPerLevel: 0
       count: 0
       tag: 
       perPosition: 1
       valueTarget: 0
       targetTag: 
-      condition: 3
+      condition: 0
       encounterTag: 
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_small_octopus
   displayName: Small Octopus
   cardType: 3
@@ -40,6 +43,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Elusive
+  trophy: 0
   artwork: {fileID: 21300000, guid: 2ec917f8b1fe3364eb6c23b8da5b388e, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 2ec917f8b1fe3364eb6c23b8da5b388e, type: 3}
   artworkLayout: 0
@@ -53,7 +57,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 1
-  value: 9
+  value: 10
   lengthCm: 40
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

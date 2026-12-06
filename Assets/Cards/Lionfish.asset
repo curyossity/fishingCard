@@ -13,24 +13,48 @@ MonoBehaviour:
   m_Name: Lionfish
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Last Opening
-    description: "Successful strikes on the final available attempt score \xD7{multiplier}."
+    name: Devour
+    description: "When placed, eats one neighbour of your choice; its value stays
+      in the haul. Successful strikes score +\xD7{amount1} per level it has eaten."
     effects:
-    - kind: 1
-      trigger: 0
+    - kind: 16
+      trigger: 1
       accuracy: 0
-      amount: 0.5
-      amountPerLevel: 0.1
+      amount: 1
+      amountPerLevel: 0
       count: 0
       tag: 
       perPosition: 1
       valueTarget: 0
       targetTag: 
-      condition: 6
+      condition: 0
       encounterTag: 
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
+    - kind: 1
+      trigger: 0
+      accuracy: 0
+      amount: 0.25
+      amountPerLevel: 0
+      count: 17
+      tag: 
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
+      condition: 0
+      encounterTag: 
+      triggerLimit: 0
+      levelsPerIncrement: 1
+      maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_lionfish
   displayName: Lionfish
   cardType: 3
@@ -39,6 +63,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Predator
+  trophy: 0
   artwork: {fileID: 21300000, guid: f15f9cfe07dcb99488990b4c3d820a66, type: 3}
   encounterArtwork: {fileID: 21300000, guid: f15f9cfe07dcb99488990b4c3d820a66, type: 3}
   artworkLayout: 0
@@ -52,7 +77,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 2
-  value: 30
+  value: 22
   lengthCm: 35
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

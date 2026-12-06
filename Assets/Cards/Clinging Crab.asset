@@ -13,25 +13,29 @@ MonoBehaviour:
   m_Name: Clinging Crab
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Sure Grip
-    description: "Your first non-critical hit each encounter uses {amount}\xD7 the
-      top accuracy base."
+    name: Cling Tight
+    description: Successful strikes gain +{amount} Landing Points per level of its
+      neighbours.
     effects:
-    - kind: 8
+    - kind: 0
       trigger: 0
-      accuracy: 1
-      amount: 1
-      amountPerLevel: 0.1
-      count: 0
+      accuracy: 0
+      amount: 3
+      amountPerLevel: 1
+      count: 16
       tag: 
       perPosition: 1
       valueTarget: 0
       targetTag: 
-      condition: 9
+      condition: 0
       encounterTag: 
-      triggerLimit: 1
+      triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_clinging_crab
   displayName: Clinging Crab
   cardType: 3
@@ -40,6 +44,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Armored
+  trophy: 0
   artwork: {fileID: 21300000, guid: 70b6c19b8d91e9c42922124af1648925, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 70b6c19b8d91e9c42922124af1648925, type: 3}
   artworkLayout: 0
@@ -53,7 +58,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 2
-  value: 14
+  value: 12
   lengthCm: 12
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

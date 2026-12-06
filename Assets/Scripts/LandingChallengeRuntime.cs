@@ -13,7 +13,7 @@ public sealed class LandingChallengeRuntime
     private int protectedMisses;
     private readonly Dictionary<LandingRigRule, int> triggerUses = new Dictionary<LandingRigRule, int>();
     private LandingAccuracy? previousAccuracy;
-    private int successfulStrikes, hitStrikes, criticalStrikes, misses;
+    private int successfulStrikes, hitStrikes, criticalStrikes, misses, streak;
     private CardRarity encounterRarity;
     private string encounterTag;
     private double zoneWidth, criticalWidth, fishSlow, fishMotionTime, integratedTime;
@@ -110,7 +110,7 @@ public sealed class LandingChallengeRuntime
         var used = new List<LandingRigRule>();
         var attemptContributions = new List<LandingContribution>();
         var context = new LandingStrikeContext { Points = Points, Resistance = Resistance, Attempts = AttemptsRemaining,
-            Successes = successfulStrikes, Hits = hitStrikes, Criticals = criticalStrikes, Misses = misses,
+            Successes = successfulStrikes, Hits = hitStrikes, Criticals = criticalStrikes, Misses = misses, Streak = streak,
             Previous = previousAccuracy, EncounterRarity = encounterRarity, EncounterTag = encounterTag, Uses = triggerUses };
         try
         {
@@ -140,8 +140,8 @@ public sealed class LandingChallengeRuntime
         if (LastMissProtected) protectedMisses--; else AttemptsRemaining--;
         AttemptsRemaining += granted;
         foreach (var rule in used) triggerUses[rule] = triggerUses.TryGetValue(rule, out int uses) ? uses + 1 : 1;
-        if (score.Accuracy == LandingAccuracy.Miss) misses++;
-        else { successfulStrikes++; if (score.Accuracy == LandingAccuracy.Hit) hitStrikes++; else criticalStrikes++; }
+        if (score.Accuracy == LandingAccuracy.Miss) { misses++; streak = 0; }
+        else { successfulStrikes++; streak++; if (score.Accuracy == LandingAccuracy.Hit) hitStrikes++; else criticalStrikes++; }
         previousAccuracy = score.Accuracy;
         Revision++;
         feedbackRemaining = settings.FeedbackSeconds;
@@ -183,7 +183,7 @@ public sealed class LandingChallengeRuntime
         AttemptsRemaining = InitialAttempts = protectedMisses = 0; LastMissProtected = false; LastScore = null; Error = null;
         motionTime = lastClock = feedbackRemaining = fishPhase = 0;
         FishPosition = ZonePosition = .5; IsTelegraphingBurst = false;
-        triggerUses.Clear(); previousAccuracy = null; successfulStrikes = hitStrikes = criticalStrikes = misses = 0;
+        triggerUses.Clear(); previousAccuracy = null; successfulStrikes = hitStrikes = criticalStrikes = misses = streak = 0;
         encounterTag = null; encounterRarity = CardRarity.Common;
         zoneWidth = criticalWidth = fishSlow = fishMotionTime = integratedTime = 0;
     }

@@ -14,23 +14,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
     name: Shared Fortune
-    description: Gain +{amount} sale value per other contiguous Schooling creature.
+    description: Every creature in its Schooling chain gains +{amount} sale value.
     effects:
     - kind: 2
       trigger: 0
       accuracy: 0
-      amount: 5
+      amount: 3
       amountPerLevel: 1
-      count: 2
-      tag: Schooling
+      count: 0
+      tag: 
       perPosition: 1
-      valueTarget: 0
-      targetTag: 
+      valueTarget: 6
+      targetTag: Schooling
       condition: 0
       encounterTag: 
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_mackerel
   displayName: Mackerel
   cardType: 3
@@ -39,6 +43,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Schooling
+  trophy: 0
   artwork: {fileID: 21300000, guid: 63cff97e2675552419a9b4de25cd3aef, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 63cff97e2675552419a9b4de25cd3aef, type: 3}
   artworkLayout: 0
@@ -52,7 +57,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 1
-  value: 10
+  value: 9
   lengthCm: 35
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

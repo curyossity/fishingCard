@@ -13,14 +13,15 @@ MonoBehaviour:
   m_Name: Mussel
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Reliable Grip
-    description: Non-critical hits gain +{amount} Landing Points.
+    name: Cluster
+    description: Non-critical hits gain +{amount} Landing Points, and +{amount1}
+      more per neighbouring Armored creature.
     effects:
     - kind: 0
       trigger: 0
       accuracy: 1
-      amount: 6
-      amountPerLevel: 2
+      amount: 3
+      amountPerLevel: 0
       count: 0
       tag: 
       perPosition: 1
@@ -31,6 +32,29 @@ MonoBehaviour:
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
+    - kind: 0
+      trigger: 0
+      accuracy: 1
+      amount: 2
+      amountPerLevel: 0
+      count: 1
+      tag: Armored
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
+      condition: 0
+      encounterTag: 
+      triggerLimit: 0
+      levelsPerIncrement: 1
+      maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_mussel
   displayName: Mussel
   cardType: 3
@@ -39,6 +63,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Armored
+  trophy: 0
   artwork: {fileID: 21300000, guid: a4ed4361190f29740838c1bcf99b5e74, type: 3}
   encounterArtwork: {fileID: 21300000, guid: a4ed4361190f29740838c1bcf99b5e74, type: 3}
   artworkLayout: 0

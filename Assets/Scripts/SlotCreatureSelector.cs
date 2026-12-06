@@ -18,6 +18,14 @@ public static class SlotCreatureSelector
 
     /// <summary>Builds a distinct biome pool, excluding Apex and locked creatures without normal-creature depth limits.</summary>
     public static CardDefinition[] EligiblePool(IEnumerable<CardDefinition> pool, string biomeId, Func<CardDefinition, bool> unlocked)
+        => Eligible(pool, biomeId, unlocked, false);
+
+    /// <summary>The biome's eligible Trophies (see TrophyCreature), which only Big Haul nodes offer and every other pool excludes.</summary>
+    public static CardDefinition[] TrophyPool(IEnumerable<CardDefinition> pool, string biomeId, Func<CardDefinition, bool> unlocked)
+        => Eligible(pool, biomeId, unlocked, true);
+
+    /// <summary>Filters one kind of creature (ordinary or Trophy) available in the biome, unlocked and uniquely identified.</summary>
+    private static CardDefinition[] Eligible(IEnumerable<CardDefinition> pool, string biomeId, Func<CardDefinition, bool> unlocked, bool trophies)
     {
         var result = new List<CardDefinition>();
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -25,7 +33,7 @@ public static class SlotCreatureSelector
         {
             if (card != null && card.CardType == CardType.Creature && !CreatureTagVocabulary.IsSingleTag(card.Tags))
                 throw new ArgumentException("Creature " + card.DisplayName + " requires exactly one supported gameplay tag.");
-            if (card == null || card.CardType != CardType.Creature || !card.IsAvailableInBiome(biomeId)
+            if (card == null || card.CardType != CardType.Creature || card.IsTrophy != trophies || !card.IsAvailableInBiome(biomeId)
                 || (unlocked != null ? !unlocked(card) : !string.IsNullOrWhiteSpace(card.RequiredCreatureUnlockId)) || result.Contains(card)
                 || (int)card.Rarity < 0 || (int)card.Rarity > 3
                 || !string.IsNullOrEmpty(card.UniqueId) && !ids.Add(card.UniqueId)) continue;

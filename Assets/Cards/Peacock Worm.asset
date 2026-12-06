@@ -13,17 +13,17 @@ MonoBehaviour:
   m_Name: Peacock Worm
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Firm Footing
-    description: Successful strikes gain +{amount} Landing Points while this creature
-      is at the Line Tip.
+    name: Bedrock
+    description: At the Rod End, successful strikes gain +{amount} Landing Points
+      for every other creature, per Anchored creature in the rig.
     effects:
     - kind: 0
       trigger: 0
       accuracy: 0
-      amount: 8
-      amountPerLevel: 2
-      count: 8
-      tag: 
+      amount: 1
+      amountPerLevel: 0
+      count: 14
+      tag: Anchored
       perPosition: 1
       valueTarget: 0
       targetTag: 
@@ -32,6 +32,10 @@ MonoBehaviour:
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_peacock_worm
   displayName: Peacock Worm
   cardType: 3
@@ -40,6 +44,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Anchored
+  trophy: 0
   artwork: {fileID: 21300000, guid: 413ac7a4cfca3fa4d85e0c6427f407e0, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 413ac7a4cfca3fa4d85e0c6427f407e0, type: 3}
   artworkLayout: 0
@@ -53,7 +58,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 0
-  value: 18
+  value: 20
   lengthCm: 25
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

@@ -13,25 +13,29 @@ MonoBehaviour:
   m_Name: Jellyfish
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Drifting Trap
-    description: Successful strikes gain +{amount} Landing Points against Schooling
-      creatures.
+    name: Stinging Trail
+    description: Successful strikes gain +{amount} Landing Points per creature downstream,
+      stopping before the next Predator.
     effects:
     - kind: 0
       trigger: 0
       accuracy: 0
-      amount: 8
-      amountPerLevel: 2
-      count: 0
-      tag: 
+      amount: 1
+      amountPerLevel: 1
+      count: 13
+      tag: Predator
       perPosition: 1
       valueTarget: 0
       targetTag: 
-      condition: 8
-      encounterTag: Schooling
+      condition: 0
+      encounterTag: 
       triggerLimit: 0
-      levelsPerIncrement: 1
+      levelsPerIncrement: 2
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_jellyfish
   displayName: Jellyfish
   cardType: 3
@@ -40,6 +44,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Predator
+  trophy: 0
   artwork: {fileID: 21300000, guid: c8b98d65354711d4092c80f4e9bc0767, type: 3}
   encounterArtwork: {fileID: 21300000, guid: c8b98d65354711d4092c80f4e9bc0767, type: 3}
   artworkLayout: 0
@@ -53,7 +58,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 1
-  value: 8
+  value: 7
   lengthCm: 30
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0

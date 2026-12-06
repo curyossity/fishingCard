@@ -60,6 +60,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 1c2283c16571400dbe1f802fabad2813, type: 2}
     - {fileID: 11400000, guid: 9499c27ba6064cbfb777a458a78c5b13, type: 2}
     - {fileID: 11400000, guid: c7f47e9d119b4db7974af424ef9f23b7, type: 2}
+    - {fileID: 11400000, guid: e1ea404861f1c4341a245d5fc34f9c59, type: 2}
   - tierId: mid_depth
     displayName: Mid-depth
     minimumDepth: 8
@@ -80,6 +81,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 9499c27ba6064cbfb777a458a78c5b13, type: 2}
     - {fileID: 11400000, guid: fb3cb53b927d4b82980fb349b641e6e3, type: 2}
     - {fileID: 11400000, guid: c7f47e9d119b4db7974af424ef9f23b7, type: 2}
+    - {fileID: 11400000, guid: e1ea404861f1c4341a245d5fc34f9c59, type: 2}
     - {fileID: 11400000, guid: 2b5e345dea8745ce83d2867e4453b542, type: 2}
     - {fileID: 11400000, guid: 4ebc6e8d7c6d4b919276f8419968967e, type: 2}
     - {fileID: 11400000, guid: 9936664d779b40ffa91f2bb7408d52a1, type: 2}
@@ -112,6 +114,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: fb3cb53b927d4b82980fb349b641e6e3, type: 2}
     - {fileID: 11400000, guid: bb1e829a1dd746088949e4ae0587e7da, type: 2}
     - {fileID: 11400000, guid: c7f47e9d119b4db7974af424ef9f23b7, type: 2}
+    - {fileID: 11400000, guid: e1ea404861f1c4341a245d5fc34f9c59, type: 2}
     - {fileID: 11400000, guid: 2b5e345dea8745ce83d2867e4453b542, type: 2}
     - {fileID: 11400000, guid: 4ebc6e8d7c6d4b919276f8419968967e, type: 2}
     - {fileID: 11400000, guid: 9936664d779b40ffa91f2bb7408d52a1, type: 2}
@@ -130,6 +133,12 @@ MonoBehaviour:
   apexEncounters:
   - {fileID: 11400000, guid: 413a50766f634f8b973ea134fd6f11e8, type: 2}
   - {fileID: 11400000, guid: b5ccb176f3c24237b3c00a24be500a45, type: 2}
+  trophyCreatures:
+  - {fileID: 11400000, guid: 34823f1bb0509e649bc2d909dde12759, type: 2}
+  - {fileID: 11400000, guid: 837d919c3f865a14eaa22673f14ce6b0, type: 2}
+  - {fileID: 11400000, guid: f5d13db85fb5fc94a917fa89bd4c6466, type: 2}
+  - {fileID: 11400000, guid: a0d87f65340a0244ab9b8b8a55a8c4e2, type: 2}
+  - {fileID: 11400000, guid: 0665d589c585672478be49544ec9b221, type: 2}
   nextWatersEncounter: {fileID: 11400000, guid: 7f1d730a8573484b8627cda214b2bb37, type: 2}
   nextBiome: {fileID: 0}
   descentMaps:

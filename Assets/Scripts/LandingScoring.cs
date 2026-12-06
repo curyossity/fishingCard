@@ -82,6 +82,8 @@ public sealed class LandingRigRule
             case RigStrikeCondition.FirstHit: return context.Hits == 0;
             case RigStrikeCondition.FirstMiss: return context.Misses == 0;
             case RigStrikeCondition.TwoSuccessful: return context.Previous != null && context.Previous != LandingAccuracy.Miss;
+            case RigStrikeCondition.EncounterRarity: return context.EncounterRarity == Ability.EncounterRarity;
+            case RigStrikeCondition.EncounterRarityAtLeast: return context.EncounterRarity >= Ability.EncounterRarity;
             default: return true;
         }
     }
@@ -133,6 +135,8 @@ public sealed class LandingStrikeContext
 {
     public decimal Points, Resistance;
     public int Attempts, Successes, Hits, Criticals, Misses;
+    /// <summary>Successful strikes in a row before this one; any Miss resets it.</summary>
+    public int Streak;
     public LandingAccuracy? Previous;
     public CardRarity EncounterRarity;
     public string EncounterTag;
@@ -225,15 +229,17 @@ public static class LandingScoring
                     }
                     if (count == 0) continue;
                 }
-                decimal amount = checked(rule.Bonus * count);
+                // A streak-scaled rule grows with the successful strikes in a row, this one included.
+                decimal growth = rule.Ability?.Scaling == RigStrikeScaling.ConsecutiveSuccesses ? (context?.Streak ?? 0) + 1 : 1;
+                decimal amount = checked(rule.Bonus * count * growth), ruleMultiplier = growth == 1 ? rule.Multiplier : checked(1 + (rule.Multiplier - 1) * growth);
                 if (rule.Ability?.Kind == RigAbilityKind.PeakBase)
                 {
                     decimal nextBase = Math.Max(substitutedBase, checked(settings.MaximumPoints * rule.Amount));
                     amount = checked(nextBase - substitutedBase); substitutedBase = nextBase;
                 }
-                bonus = checked(bonus + amount); multiplier = checked(multiplier * rule.Multiplier);
-                if (amount != 0 || rule.Multiplier != 1)
-                    contributions.Add(new LandingContribution(member.Id, member.Name + ": " + rule.Label, amount, rule.Multiplier, 0, rule.Explanation, rule.SupportingIds));
+                bonus = checked(bonus + amount); multiplier = checked(multiplier * ruleMultiplier);
+                if (amount != 0 || ruleMultiplier != 1)
+                    contributions.Add(new LandingContribution(member.Id, member.Name + ": " + rule.Label, amount, ruleMultiplier, 0, rule.Explanation, rule.SupportingIds));
             }
         }
         decimal critical = accuracy == LandingAccuracy.Critical ? settings.CriticalMultiplier : 1;

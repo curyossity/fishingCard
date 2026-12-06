@@ -17,6 +17,8 @@ public class CardDefinition : ScriptableObject
     [SerializeField] private bool backupTechnique;
     [SerializeField] private string techniqueRole;
     [SerializeField] private string[] tags = Array.Empty<string>();
+    [Tooltip("A Trophy has no ability, a high base value and extra Resistance, and is found only on Big Haul (High value) nodes.")]
+    [SerializeField] private bool trophy;
 
     [Header("Presentation")]
     [SerializeField] private Sprite artwork;
@@ -85,6 +87,8 @@ public class CardDefinition : ScriptableObject
     public bool IsBackupTechnique => cardType == CardType.Technique && backupTechnique;
     public string TechniqueRole => techniqueRole;
     public string[] Tags => tags;
+    /// <summary>A vanilla, high-value species found only on Big Haul nodes (see TrophyCreature).</summary>
+    public bool IsTrophy => trophy;
     public Sprite Artwork => artwork;
     public Sprite EncounterArtwork => encounterArtwork;
     public CardArtworkLayout ArtworkLayout => artworkLayout;

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
     name: Patient Window
-    description: The needle moves {percent}% slower inside the zone.
+    description: The fish moves {percent}% slower inside the zone.
     effects:
     - kind: 11
       trigger: 0

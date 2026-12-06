@@ -20,7 +20,7 @@ MonoBehaviour:
     - kind: 2
       trigger: 0
       accuracy: 0
-      amount: 5
+      amount: 2
       amountPerLevel: 1
       count: 0
       tag: 
@@ -32,6 +32,10 @@ MonoBehaviour:
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_sea_sponge
   displayName: Sea Sponge
   cardType: 3
@@ -40,6 +44,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Anchored
+  trophy: 0
   artwork: {fileID: 21300000, guid: d49099aecf6e04541a60750e12e8cd06, type: 3}
   encounterArtwork: {fileID: 21300000, guid: d49099aecf6e04541a60750e12e8cd06, type: 3}
   artworkLayout: 0

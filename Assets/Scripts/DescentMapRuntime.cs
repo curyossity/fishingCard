@@ -33,7 +33,7 @@ public readonly struct DescentGuarantee : IEquatable<DescentGuarantee>
         DescentEncounterKind.Rarity => "A " + Rarity + " creature.",
         DescentEncounterKind.DuplicateSpecies => "A species already in your rig: landing it upgrades that creature.",
         DescentEncounterKind.NewSpecies => "A species not yet in your rig: landing it expands the rig.",
-        DescentEncounterKind.HighValue => "One of the most valuable creatures of these waters.",
+        DescentEncounterKind.HighValue => "A Trophy: no ability, worth a fortune, and harder to land.",
         DescentEncounterKind.Apex => "The biome's Apex: much harder to land.",
         DescentEncounterKind.Treasure => "Treasure.",
         _ => "Any creature of these waters."

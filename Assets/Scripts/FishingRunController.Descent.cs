@@ -138,8 +138,9 @@ public sealed partial class FishingRunController
                 CardDefinition[] eligible = SlotCreatureSelector.EligiblePool(currentBiome?.GetStandardCreaturePool(), CurrentBiomeId, IsSlotCreatureUnlocked);
                 var rigSpecies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var member in rig.Members) if (member?.Definition != null) rigSpecies.Add(member.Definition.UniqueId);
+                CardDefinition[] trophies = SlotCreatureSelector.TrophyPool(currentBiome?.TrophyCreatures, CurrentBiomeId, IsSlotCreatureUnlocked);
                 if (!DescentCreatureSelector.TrySelect(eligible, node.Guarantee, rigSpecies, descentSettings, random,
-                    out CardDefinition creature, out notice, out string failure))
+                    out CardDefinition creature, out notice, out string failure, trophies))
                 { DescentNotice = failure; return false; }
                 revealed = encounterRuntime.BeginDescentEncounter(creature, "Descent " + node.Guarantee.Label + ": " + creature.DisplayName);
             }

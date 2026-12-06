@@ -48,8 +48,9 @@ public sealed partial class FishingRunController
         buildOccurrence++; BuildFailure = null;
     }
 
-    /// <summary>Commits a single legal placement or automatic duplicate upgrade, then continues without legacy Descend/overload effects.</summary>
-    public bool TryCommitRigPlacement(long occurrence, long revision, int position)
+    /// <summary>Commits a single legal placement (with the neighbour a devouring species eats) or automatic duplicate upgrade, then
+    /// continues without legacy Descend/overload effects.</summary>
+    public bool TryCommitRigPlacement(long occurrence, long revision, int position, int devourTargetId = -1)
     {
         if (!UsesLandingChallenge || !CoreActionInputReady || rigResolutionInProgress || !awaitingRigPlacement
             || occurrence != buildOccurrence || revision != rig.Revision || pendingRigCreature == null
@@ -61,7 +62,7 @@ public sealed partial class FishingRunController
             int previousHaul = rig.HaulValue, previousLevel = rig.FindSpecies(creature.UniqueId)?.Level ?? 0;
             var previousMembers = Array.ConvertAll(rig.Members, item => item.CreateSnapshot());
             string biomeName = CurrentBiome?.GetDepthTier(CurrentDepth)?.DisplayName ?? CurrentBiome?.DisplayName ?? "Waters";
-            if (!rig.TryAcquire(revision, creature, position, out bool upgraded, out string error, pendingCatchSize, pendingCatchDepthFactor))
+            if (!rig.TryAcquire(revision, creature, position, out bool upgraded, out string error, pendingCatchSize, pendingCatchDepthFactor, devourTargetId))
             { BuildFailure = error; return false; }
             encounterRuntime.TakeHookedEncounter();
             var member = rig.FindSpecies(creature.UniqueId);

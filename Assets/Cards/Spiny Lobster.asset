@@ -13,25 +13,28 @@ MonoBehaviour:
   m_Name: Spiny Lobster
   m_EditorClassIdentifier: Assembly-CSharp::CardDefinition
   primaryAbility:
-    name: Build Endurance
-    description: Gain +{amount} {attempts} after two consecutive successful strikes,
-      once per encounter.
+    name: Counterclaw
+    description: "A successful strike right after a Miss scores \xD7{multiplier}."
     effects:
-    - kind: 4
-      trigger: 3
+    - kind: 1
+      trigger: 0
       accuracy: 0
       amount: 1
-      amountPerLevel: 1
+      amountPerLevel: 0.25
       count: 0
       tag: 
       perPosition: 1
       valueTarget: 0
       targetTag: 
-      condition: 11
+      condition: 4
       encounterTag: 
-      triggerLimit: 1
-      levelsPerIncrement: 3
-      maximumAmount: 3
+      triggerLimit: 0
+      levelsPerIncrement: 1
+      maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_spiny_lobster
   displayName: Spiny Lobster
   cardType: 3
@@ -40,6 +43,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Armored
+  trophy: 0
   artwork: {fileID: 21300000, guid: ce218eebe94ae0f41a2957aefda753c9, type: 3}
   encounterArtwork: {fileID: 21300000, guid: ce218eebe94ae0f41a2957aefda753c9, type: 3}
   artworkLayout: 0
@@ -53,7 +57,7 @@ MonoBehaviour:
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 3
-  value: 24
+  value: 22
   lengthCm: 45
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0
