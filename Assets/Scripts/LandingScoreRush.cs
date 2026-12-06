@@ -151,6 +151,7 @@ public sealed class LandingScoreRush : MonoBehaviour
             if (LandingScoreSequence.FromStrike(face)) scoringPortrait.RestoreEncounter();
             else scoringPortrait.ShowContributors(receipt.Members.Where(m => face.SourceIds.Contains(m.InstanceId)).ToArray());
             operation.text = visible == 0 ? "" : critical ? "CRIT ×" + FormatMultiplier(face.Amount)
+                : face.SourceId == LandingScoreSequence.StreakSourceId ? "STREAK ×" + FormatMultiplier(face.Amount)
                 : face.Multiply ? "×" + FormatMultiplier(face.Amount) : "+" + Format(face.Amount);
             operation.color = face.Multiply ? new Color32(167, 220, 194, 255) : new Color32(240, 205, 133, 255);
         }

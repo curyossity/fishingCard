@@ -21,6 +21,8 @@ Failure immediately ends the expedition. The failed creature is not acquired. Aw
 
 Every accepted strike consumes one attempt, including Miss. Initially use **four attempts**, subject to balancing. Show attempts remaining at all times. Reaching Resistance succeeds immediately, including on the final attempt; otherwise exhausting attempts fails immediately. No challenge timer, automatic strike, held-key repetition or extra tactical decision is introduced.
 
+**Streak.** Successful strikes in a row make each other stronger: every earlier successful strike in an unbroken run adds 25% to a successful strike's final multiplier (×1.25 on the second, ×1.5 on the third, ×1.75 on the fourth), and any Miss, protected or not, resets the run. The streak multiplies the whole strike after a critical hit's ×1.5, and the Strike card delivers it as the last ram ("STREAK ×1.5"). After a successful strike, a STREAK chip on the Strike card shows the multiplier the next successful strike gets. The bonus is tunable (`streakBonus` in `LandingChallenge.asset`; 0 turns it off). It rewards steady play, alongside the quick-catch trophy size, and works against holding back for one huge final strike.
+
 ## Motion
 
 The zone follows a predictable oscillation while remaining entirely on the track. The fish also stays on the track. Select **one of three patterns uniformly at random for each encounter**; individual species assignments are not part of this increment.

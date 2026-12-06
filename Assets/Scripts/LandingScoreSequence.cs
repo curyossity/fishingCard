@@ -12,6 +12,8 @@ public sealed class LandingScoreSequence
     public const int StrikeSourceId = -1;
     /// <summary>Source of a critical hit's final whole-strike multiplier step, also delivered by the Strike card.</summary>
     public const int CriticalSourceId = -2;
+    /// <summary>Source of the streak's final whole-strike multiplier step, delivered by the Strike card after any critical step.</summary>
+    public const int StreakSourceId = -3;
     /// <summary>Whether a step is delivered by the Strike card (the accuracy base or the critical multiplier) rather than a rig creature.</summary>
     public static bool FromStrike(Step step) => step.SourceId < 0;
     public readonly struct Step
@@ -91,9 +93,19 @@ public sealed class LandingScoreSequence
         {
             // A critical hit's whole-strike multiplier is the last beat before the slam: the Strike card rams once more.
             decimal previous = steps[steps.Count - 1].Value;
+            decimal value = score.PointsBeforeStreak;
+            float strength = StrengthFor(previous, value, score.Base);
+            float span = .68f + strength * .22f;
+            steps.Add(new Step(CriticalSourceId, value, score.Critical, true, time, span, new[] { CriticalSourceId }, previous, strength));
+            time += span;
+        }
+        if (score.Streak != 1 && scoring)
+        {
+            // The streak's whole-strike multiplier is the very last beat: the Strike card rams once more.
+            decimal previous = steps[steps.Count - 1].Value;
             float strength = StrengthFor(previous, score.Points, score.Base);
             float span = .68f + strength * .22f;
-            steps.Add(new Step(CriticalSourceId, score.Points, score.Critical, true, time, span, new[] { CriticalSourceId }, previous, strength));
+            steps.Add(new Step(StreakSourceId, score.Points, score.Streak, true, time, span, new[] { StreakSourceId }, previous, strength));
             time += span;
         }
         // Compress only time above the readable per-beat floor, retaining arithmetic and every grouped identity.

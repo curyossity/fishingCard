@@ -19,6 +19,8 @@ public sealed class LandingChallengeProfile : ScriptableObject
     [SerializeField, Range(.01f, 1)] private float criticalShare = .10f;
     [Tooltip("Final multiplier on the whole strike (after the rig) for a critical hit.")]
     [SerializeField, Min(1)] private float criticalMultiplier = 1.5f;
+    [Tooltip("Streak: each earlier successful strike in a row adds this to a successful strike's final multiplier (.25 = x1.25, x1.5, x1.75...). A Miss resets it.")]
+    [SerializeField, Min(0)] private float streakBonus = .25f;
     [Header("Track")]
     [SerializeField, Range(.01f, .99f), UnityEngine.Serialization.FormerlySerializedAs("goodWidth")] private float zoneWidth = .24f;
     [Tooltip("Width of the moving fish, drawn at exactly this width. A strike counts the best point the fish covers.")]
@@ -43,7 +45,7 @@ public sealed class LandingChallengeProfile : ScriptableObject
             zoneWidth, criticalShare, fishWidth, zonePeriod, fishSpeed, feedbackSeconds,
             new LandingMotionSettings(burstNormalSeconds, burstWarningSeconds, burstSeconds, warningSpeedMultiplier,
                 burstSpeedMultiplier, erraticStepSeconds, Array.ConvertAll(erraticPositions, value => (double)value)),
-            maximumZoneGrowth, maximumAssistedZoneWidth, maximumFishSlow, resistanceGrowth);
+            maximumZoneGrowth, maximumAssistedZoneWidth, maximumFishSlow, resistanceGrowth, streakBonus);
     }
 }
 
@@ -60,6 +62,8 @@ public sealed class LandingSettings
     public decimal MaximumPoints { get; }
     /// <summary>Final whole-strike multiplier for a critical hit.</summary>
     public decimal CriticalMultiplier { get; }
+    /// <summary>What each earlier successful strike in a row adds to a successful strike's final streak multiplier.</summary>
+    public decimal StreakBonus { get; }
     /// <summary>Zone width as a share of the track.</summary>
     public double ZoneWidth { get; }
     /// <summary>Centered share of the zone's width that scores a critical hit.</summary>
@@ -79,8 +83,10 @@ public sealed class LandingSettings
     /// <summary>Creates an immutable configuration and validates the zone, its critical core, finite motion and nonnegative scoring.</summary>
     public LandingSettings(int attempts, int resistance, int resistancePerDepth, float minimumPoints, float maximumPoints, float criticalMultiplier,
         double zoneWidth, double criticalShare, double fishWidth, double zonePeriod, double fishSpeed, double feedbackSeconds, LandingMotionSettings motion = null,
-        double maximumZoneGrowth = .75, double maximumAssistedZoneWidth = .9, double maximumFishSlow = .75, double resistanceGrowth = 1)
+        double maximumZoneGrowth = .75, double maximumAssistedZoneWidth = .9, double maximumFishSlow = .75, double resistanceGrowth = 1, double streakBonus = 0)
     {
+        if (!Finite(streakBonus) || streakBonus < 0 || streakBonus > 10)
+            throw new ArgumentException("The streak bonus must be between 0 and 10.");
         if (!Finite(resistanceGrowth) || resistanceGrowth < 1 || resistanceGrowth > 10)
             throw new ArgumentException("Resistance growth per depth must be between 1 and 10.");
         if (attempts < 1 || resistance < 1 || resistancePerDepth < 0 || !Finite(minimumPoints) || !Finite(maximumPoints) || !Finite(criticalMultiplier)
@@ -99,6 +105,7 @@ public sealed class LandingSettings
         ZonePeriod = zonePeriod; FishSpeed = fishSpeed; FeedbackSeconds = feedbackSeconds;
         Motion = motion ?? LandingMotionSettings.Prototype();
         MaximumZoneGrowth = maximumZoneGrowth; MaximumAssistedZoneWidth = maximumAssistedZoneWidth; MaximumFishSlow = maximumFishSlow;
+        StreakBonus = Math.Round((decimal)streakBonus, 4);
         ResistanceGrowth = Math.Round((decimal)resistanceGrowth, 4); // Authored as a float; keep the intended value exactly.
     }
 

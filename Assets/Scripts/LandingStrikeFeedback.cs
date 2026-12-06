@@ -112,8 +112,10 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
             foreach (var item in items) BindRow(Pool(rowViews, rowPrefab, rows, row++), item.Member, item.Title, item.Amount, item.Reason, item.Context, item.Support);
             if (score.Critical != 1)
                 BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "Critical hit", "×" + Number(score.Critical), "The strike landed in the zone's critical core: the whole strike is multiplied last.", "", null);
-            string critical = score.Critical != 1 ? " × " + Number(score.Critical) : "";
-            BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "TOTAL", LandingScoreRush.Format(score.Points) + " points", "(" + Number(score.Base) + " + " + Number(score.Bonuses) + ") × " + Number(score.Multiplier) + critical + " = " + Number(score.Points), "Accuracy base plus flat bonuses, then the product of multipliers, then a critical hit's multiplier.", null);
+            if (score.Streak != 1)
+                BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "Streak", "×" + Number(score.Streak), "Successful strikes in a row: each earlier one adds to this strike's final multiplier. A Miss resets it.", "", null);
+            string critical = (score.Critical != 1 ? " × " + Number(score.Critical) : "") + (score.Streak != 1 ? " × " + Number(score.Streak) : "");
+            BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "TOTAL", LandingScoreRush.Format(score.Points) + " points", "(" + Number(score.Base) + " + " + Number(score.Bonuses) + ") × " + Number(score.Multiplier) + critical + " = " + Number(score.Points), "Accuracy base plus flat bonuses, then the product of multipliers, then a critical hit's and the streak's multipliers.", null);
             foreach (var recovery in score.Contributions.Where(c => c.Attempts > 0))
                 BindRow(Pool(rowViews, rowPrefab, rows, row++), shown.Members.FirstOrDefault(m => m.InstanceId == recovery.SourceId), recovery.Label,
                     "+" + recovery.Attempts + " attempt", recovery.Explanation, "Recovery is separate from Landing Points.", recovery.SupportingIds.ToArray());

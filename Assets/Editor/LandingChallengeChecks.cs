@@ -114,6 +114,22 @@ public static class LandingChallengeChecks
             "Deeper Resistance gaps are not wider.");
         var installed = UnityEditor.AssetDatabase.LoadAssetAtPath<LandingChallengeProfile>("Assets/LandingChallenge/LandingChallenge.asset").CreateSettings();
         Check(installed.ResistanceGrowth == 1.12m && installed.Resistance(0, 10) == 435, "The installed profile does not compound Resistance.");
+        var streaky = new LandingSettings(4, 40, 10, 1, 20, 1.5f, .24, .1, .012, 3.4, .26, .22, streakBonus: .25);
+        var none = Array.Empty<LandingRigMember>();
+        Check(LandingScoring.Resolve(LandingAccuracy.Hit, Ten, streaky, none, new LandingStrikeContext()).Points == 10
+            && LandingScoring.Resolve(LandingAccuracy.Hit, Ten, streaky, none, new LandingStrikeContext { Streak = 1 }).Points == 12.5m
+            && LandingScoring.Resolve(LandingAccuracy.Hit, Ten, streaky, none, new LandingStrikeContext { Streak = 3 }).Points == 17.5m,
+            "The streak did not add 25% per earlier successful strike in a row.");
+        Check(LandingScoring.Resolve(LandingAccuracy.Miss, 0, streaky, none, new LandingStrikeContext { Streak = 3 }).Streak == 1
+            && LandingScoring.Resolve(LandingAccuracy.Hit, Ten, Settings(), none, new LandingStrikeContext { Streak = 3 }).Streak == 1, "A Miss or a profile without a streak bonus got a streak multiplier.");
+        var streakCritical = LandingScoring.Resolve(LandingAccuracy.Critical, 1, streaky, none, new LandingStrikeContext { Streak = 2 });
+        var streakSteps = new LandingScoreSequence(streakCritical).Steps;
+        Check(streakCritical.Points == 45 && streakCritical.PointsBeforeStreak == 30 && streakSteps[streakSteps.Count - 1].SourceId == LandingScoreSequence.StreakSourceId
+            && streakSteps[streakSteps.Count - 1].Value == 45 && streakSteps[streakSteps.Count - 2].SourceId == LandingScoreSequence.CriticalSourceId
+            && streakSteps[streakSteps.Count - 2].Value == 30, "The streak is not the Strike card's final ram after the critical one.");
+        Check(installed.StreakBonus == .25m, "The installed profile has no streak bonus.");
+        var live = new LandingChallengeRuntime(); live.Begin(1, 999999, streaky, none, new System.Random(3), 0);
+        Check(live.Streak == 0 && live.NextStreakMultiplier == 1, "A fresh encounter started with a streak.");
         ValidateRewards();
         return checks;
     }

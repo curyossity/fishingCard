@@ -110,7 +110,7 @@ The first scoring base contact is at 301.6 ms. With scoring contributors, a sing
     - **Size:** on arrival, that lamp's share of the quick-catch bonus joins the size with a rising tick, ending exactly on `PendingCatchSize`.
     - **Clock and skip:** the lamps fly on the outcome's clock. `LandingOutcomeTiming.Lamps` lengthens the LANDED beat about 0.22 s per lamp, and Skip or the beat's end shows the final size.
   - **Header:** the LANDED header's length follows the plaque.
-  - **Streak:** a STREAK ×N chip on the strike card for consecutive successful strikes.
+  - **Streak:** a STREAK ×M chip on the strike card showing the streak multiplier the next successful strike gets (the multiplier itself is scored by `LandingScoring` from `LandingChallengeRuntime`'s run of successful strikes).
   - **Last cast:** on the final attempt, the edges pulse red, the last lamp blinks and the message reads LAST CAST.
   - **Rules:** it uses the unscaled clock, holds still under reduced motion and restores everything on a new encounter, an ended expedition or disable.
 - **`LandingTensionSetup`:** retained by score-rush and combat-card authoring; it builds the layers, with art from `Tools/Art/make_landing_tension_art.py`.

@@ -39,6 +39,10 @@ public sealed class LandingChallengeRuntime
     public decimal MinimumPoints => settings?.MinimumPoints ?? 0;
     public decimal MaximumPoints => settings?.MaximumPoints ?? 0;
     public decimal CriticalMultiplier => settings?.CriticalMultiplier ?? 1;
+    /// <summary>Successful strikes in a row so far this encounter (a Miss resets it).</summary>
+    public int Streak => streak;
+    /// <summary>The streak multiplier the next successful strike would get.</summary>
+    public decimal NextStreakMultiplier => 1 + (settings?.StreakBonus ?? 0) * streak;
     /// <summary>Assisted zone width and its hidden centered critical core, both in track units.</summary>
     public double ZoneWidth => zoneWidth;
     public double CriticalWidth => criticalWidth;
@@ -132,7 +136,7 @@ public sealed class LandingChallengeRuntime
             if (attemptContributions.Count > 0)
             {
                 var contributions = new List<LandingContribution>(score.Contributions); contributions.AddRange(attemptContributions);
-                score = new LandingScore(score.Accuracy, score.Base, score.Bonuses, score.Multiplier, contributions.ToArray(), score.Precision, score.Critical);
+                score = new LandingScore(score.Accuracy, score.Base, score.Bonuses, score.Multiplier, contributions.ToArray(), score.Precision, score.Critical, score.Streak);
             }
         }
         catch (OverflowException) { Error = "Landing scoring exceeds supported decimal precision. Check authored bonuses and multipliers."; return false; }

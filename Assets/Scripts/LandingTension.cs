@@ -10,7 +10,7 @@ using UnityEngine.UI;
 ///   fires a glowing spark in its own colours into the plaque, one after another; the lamp stays put and goes dark as it fires
 ///   (like a spent attempt), and its share of the quick-catch bonus joins the size on arrival, ending on the catch's final size.
 ///   It stays through the LANDED beat.
-/// - Streak: consecutive successful strikes in an encounter show a STREAK ×N chip that punches as it grows.
+/// - Streak: after a successful strike, a STREAK ×M chip shows the multiplier the next successful strike gets; it punches as it grows.
 /// - Last cast: on the final attempt the screen's edges pulse red.
 /// Purely presentational: it reads the controller and the score rush's displayed total, runs on the unscaled clock, holds still
 /// under reduced motion, and hides and restores everything it owns on a new encounter, an ended expedition or disable.
@@ -76,13 +76,13 @@ public sealed class LandingTension : MonoBehaviour
             {
                 bool success = model.LastScore.Accuracy == LandingAccuracy.Critical || model.LastScore.Accuracy == LandingAccuracy.Hit;
                 streakCount = success ? streakCount + 1 : 0;
-                if (streakCount >= 2) streakPunchAt = Time.unscaledTime;
+                if (streakCount >= 1) streakPunchAt = Time.unscaledTime;
             }
             revision = model.Revision;
         }
         bool ended = controller.ExpeditionEndVisible;
         RenderOverkill(controller, model, displayedPoints, ended, lamps);
-        RenderStreak(ended);
+        RenderStreak(ended, model.NextStreakMultiplier);
         LastCast = !ended && controller.RunActive && model.State == LandingChallengeState.Active && model.AttemptsRemaining == 1
             && !controller.LandingFeedbackPending && !controller.LandingRevealPending;
         RenderVignette();
@@ -196,14 +196,14 @@ public sealed class LandingTension : MonoBehaviour
         foreach (var ghost in trail) if (ghost != null) ghost.enabled = false;
     }
 
-    /// <summary>The STREAK ×N chip: visible from two consecutive successes, punching each time it grows.</summary>
-    private void RenderStreak(bool ended)
+    /// <summary>The STREAK ×M chip: visible from one success while the streak raises the next strike, punching each time it grows.</summary>
+    private void RenderStreak(bool ended, decimal next)
     {
         if (streak == null) return;
-        bool show = !ended && streakCount >= 2;
+        bool show = !ended && streakCount >= 1 && next > 1;
         streak.alpha = show ? 1 : 0;
         if (!show) { streak.transform.localScale = streakRest; return; }
-        streakLabel.text = "STREAK ×" + streakCount;
+        streakLabel.text = "STREAK ×" + next.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         float age = streakPunchAt < 0 ? 1 : Time.unscaledTime - streakPunchAt;
         streak.transform.localScale = streakRest * (Reduced ? 1 : TackleHaulCount.Punch(age, .26f, .3f));
     }

@@ -175,13 +175,17 @@ public sealed class LandingScore
     public double Precision { get; }
     /// <summary>Final whole-strike critical multiplier: 1 unless the strike was Critical.</summary>
     public decimal Critical { get; }
+    /// <summary>Final whole-strike streak multiplier, applied after the critical one: 1 + bonus × earlier successful strikes in a row.</summary>
+    public decimal Streak { get; }
+    /// <summary>The strike before its streak multiplier: (base + bonuses) × multipliers × critical.</summary>
+    public decimal PointsBeforeStreak => checked((Base + Bonuses) * Multiplier * Critical);
     public IReadOnlyList<LandingContribution> Contributions { get; }
     /// <summary>Captures all score components without rounding away fractional multipliers; a critical multiplier applies last, to the whole strike.</summary>
-    public LandingScore(LandingAccuracy accuracy, decimal basis, decimal bonuses, decimal multiplier, LandingContribution[] contributions, double precision = 0, decimal critical = 1)
+    public LandingScore(LandingAccuracy accuracy, decimal basis, decimal bonuses, decimal multiplier, LandingContribution[] contributions, double precision = 0, decimal critical = 1, decimal streak = 1)
     {
-        if (critical < 1) throw new ArgumentException("A critical multiplier cannot reduce a strike.");
-        Accuracy = accuracy; Base = basis; Bonuses = bonuses; Multiplier = multiplier; Precision = precision; Critical = critical;
-        Points = checked((basis + bonuses) * multiplier * critical);
+        if (critical < 1 || streak < 1) throw new ArgumentException("A critical or streak multiplier cannot reduce a strike.");
+        Accuracy = accuracy; Base = basis; Bonuses = bonuses; Multiplier = multiplier; Precision = precision; Critical = critical; Streak = streak;
+        Points = checked((basis + bonuses) * multiplier * critical * streak);
         Contributions = Array.AsReadOnly((LandingContribution[])(contributions ?? Array.Empty<LandingContribution>()).Clone());
     }
 }
@@ -243,6 +247,8 @@ public static class LandingScoring
             }
         }
         decimal critical = accuracy == LandingAccuracy.Critical ? settings.CriticalMultiplier : 1;
-        return new LandingScore(accuracy, basis, bonus, multiplier, contributions.ToArray(), precision, critical);
+        // The streak rewards consistency: every earlier successful strike in a row adds to this successful strike's final multiplier.
+        decimal streak = accuracy == LandingAccuracy.Miss || context == null ? 1 : checked(1 + settings.StreakBonus * context.Streak);
+        return new LandingScore(accuracy, basis, bonus, multiplier, contributions.ToArray(), precision, critical, streak);
     }
 }

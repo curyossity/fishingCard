@@ -233,6 +233,7 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             if (item.Attempts > 0) text.Append(" +").Append(item.Attempts).Append(" attempts");
         }
         if (score.Critical != 1) text.Append("\nCRITICAL x").Append(Number(score.Critical));
+        if (score.Streak != 1) text.Append("\nSTREAK x").Append(Number(score.Streak));
         text.Append("\nTOTAL +").Append(LandingScoreRush.Format(score.Points));
         if (failure) text.Append("\nFailed creature not acquired");
         return text.ToString();
