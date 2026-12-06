@@ -21,7 +21,7 @@ MonoBehaviour:
       trigger: 0
       accuracy: 0
       amount: 3
-      amountPerLevel: 1
+      amountPerLevel: 0
       count: 2
       tag: Schooling
       perPosition: 1
@@ -32,6 +32,10 @@ MonoBehaviour:
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_sardine
   displayName: Sardine
   cardType: 3
@@ -40,6 +44,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Schooling
+  trophy: 0
   artwork: {fileID: 21300000, guid: 267f9ab8f03835c4696036ffc1195ee4, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 267f9ab8f03835c4696036ffc1195ee4, type: 3}
   artworkLayout: 0

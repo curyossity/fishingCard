@@ -20,7 +20,7 @@ MonoBehaviour:
       trigger: 0
       accuracy: 2
       amount: 0.3
-      amountPerLevel: 0.05
+      amountPerLevel: 0
       count: 0
       tag: 
       perPosition: 1
@@ -31,6 +31,10 @@ MonoBehaviour:
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_cuttlefish
   displayName: Cuttlefish
   cardType: 3
@@ -39,6 +43,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Elusive
+  trophy: 0
   artwork: {fileID: 21300000, guid: 866182a991bac2e4fbc2f3701f351665, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 866182a991bac2e4fbc2f3701f351665, type: 3}
   artworkLayout: 0

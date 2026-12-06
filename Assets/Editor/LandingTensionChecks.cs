@@ -12,7 +12,7 @@ using UnityEngine;
 /// - Rules: the size curve and its cap, per-copy values (a duplicate keeps its own size), previews matching commits, and a
 ///   typical length on every creature.
 /// - Assets: the overkill plaque, streak chip and last-cast vignette are bound, hidden and never take the pointer.
-/// - Live (fresh comparison Play session): a streak shows from two successes, the last cast pulses red, and an overkill landing
+/// - Live (fresh comparison Play session): the streak chip stays hidden without the Stormjaw Tuna and shows STREAK 2 with it, the last cast pulses red, and an overkill landing
 ///   shows the plaque, names the length in the LANDED header and values the placed copy at its size and catch depth; a quick catch's remaining
 ///   attempt lamps fly into the plaque one by one, going dark, and the size ends on the final size.
 /// The live check never changes the player's save.
@@ -128,11 +128,19 @@ public static class LandingTensionChecks
         var resistance = typeof(LandingChallengeRuntime).GetProperty("Resistance");
         var attempts = typeof(LandingChallengeRuntime).GetProperty("AttemptsRemaining");
 
-        // Streak: two successful strikes in a row (Resistance held out of reach) show STREAK 2.
+        // Streak: two successful strikes in a row (Resistance held out of reach). The expedition's empty rig has no streak
+        // ability, so the chip stays hidden; once the encounter's rig holds the Stormjaw Tuna it shows STREAK 2.
         resistance.SetValue(model, 100000m);
         for (int i = 0; i < 2; i++) { yield return Strike(owner); yield return Settle(owner); }
         yield return null;
-        Check(tension.Streak == 2 && new SerializedObject(tension).FindProperty("streak").objectReferenceValue is CanvasGroup chip && chip.alpha == 1
+        var chip = (CanvasGroup)new SerializedObject(tension).FindProperty("streak").objectReferenceValue;
+        Check(tension.Streak == 2 && !model.StreakMatters && chip.alpha == 0, "The streak chip showed without the Stormjaw Tuna in the rig.");
+        var tunaRig = new RigRuntime();
+        Check(tunaRig.TryAcquire(tunaRig.Revision, AssetDatabase.LoadAssetAtPath<CardDefinition>("Assets/Cards/Stormjaw Tuna.asset"), 0, out _, out _), "Could not seed the Stormjaw Tuna.");
+        typeof(LandingChallengeRuntime).GetField("rig", BindingFlags.Instance | BindingFlags.NonPublic)
+            .SetValue(model, Array.AsReadOnly(tunaRig.SnapshotForLanding(out _, out _)));
+        yield return null; yield return null;
+        Check(model.StreakMatters && chip.alpha == 1
             && ((TMPro.TMP_Text)new SerializedObject(tension).FindProperty("streakLabel").objectReferenceValue).text == "STREAK 2",
             "Two successful strikes did not show a STREAK 2 chip.");
         yield return new WaitForEndOfFrame(); Capture("Streak");

@@ -14,7 +14,13 @@ Abilities may share outcomes while using different conditions and decisions. Sup
 
 Each species has one `CardDefinition.primaryAbility`: name, description and related data-driven components. Components specify operation, trigger, accuracy filter, positional count, tag filter, whether to count each qualifying position and value recipients. A related benefit/restriction can belong to one ability. No Catch/Bait choice or sale-value sacrifice exists.
 
-`CreatureAbilityDefinition.Snapshot()` validates and freezes the blueprint when a species joins the rig. Its runtime level and copy count live on the member. Amounts use `initial + increment × floor((level - 1) / levelsPerIncrement)`, with an optional authored maximum amount. A missing serialized interval defaults to one for existing definitions. These parameters are editable tuning; an effect's coefficient cap is not a creature level cap. Encounter/card descriptions resolve amount, multiplier, percentage and attempt-pluralization tokens from the same current-level data as gameplay.
+`CreatureAbilityDefinition.Snapshot()` validates and freezes the blueprint when a species joins the rig. Its runtime level and copy count live on the member. Levels are what let a run's rig snowball, so the two scoring families share fixed level curves (`RigAbilityEffect.LevelCurve` / `MultiplierCurve`) instead of per-species increments:
+
+- **Landing Point bonuses** scale by `(L² + 1) / 2`, rounded up to whole points: ×1, ×2.5, ×5, ×8.5, ×13, ×18.5 at Levels 1–6. Each level-up adds `base × (L − ½)`, so every level is worth more than the last (a +2 bonus grows +2, +5, +10, +17, +26).
+- **Multipliers** scale their extra part by the level, to two decimals: ×1.3 becomes ×1.6, ×1.9, ×2.2. The curve is gentler because multipliers compound with each other and with the already-growing bonuses.
+- An authored Line Tip amount follows the same curve as the base amount it replaces.
+
+Scoring effects must leave the per-level increment at 0 and the interval at 1 (validation rejects anything else), so the authored base amount is the only scoring tuning. Utility effects (attempts, Miss protection, zone and critical width, slowing, sale value, level aura) keep linear growth: `initial + increment × floor((level - 1) / levelsPerIncrement)`, with an optional authored maximum amount. A missing serialized interval defaults to one for existing definitions. These parameters are editable tuning; an effect's coefficient cap is not a creature level cap. Encounter/card descriptions resolve amount, multiplier, percentage and attempt-pluralization tokens from the same current-level data as gameplay.
 
 ## Positional semantics
 

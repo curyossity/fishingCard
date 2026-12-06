@@ -21,7 +21,7 @@ MonoBehaviour:
       trigger: 0
       accuracy: 0
       amount: 2
-      amountPerLevel: 1
+      amountPerLevel: 0
       count: 1
       tag: 
       perPosition: 1
@@ -40,7 +40,7 @@ MonoBehaviour:
       trigger: 0
       accuracy: 0
       amount: 2
-      amountPerLevel: 1
+      amountPerLevel: 0
       count: 11
       tag: Schooling
       perPosition: 1

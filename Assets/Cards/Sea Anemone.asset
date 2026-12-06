@@ -20,8 +20,8 @@ MonoBehaviour:
     - kind: 0
       trigger: 0
       accuracy: 0
-      amount: 2
-      amountPerLevel: 1
+      amount: 3
+      amountPerLevel: 0
       count: 9
       tag: 
       perPosition: 1
@@ -32,6 +32,10 @@ MonoBehaviour:
       triggerLimit: 0
       levelsPerIncrement: 1
       maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
   uniqueId: creature_sea_anemone
   displayName: Sea Anemone
   cardType: 3
@@ -40,6 +44,7 @@ MonoBehaviour:
   techniqueRole: 
   tags:
   - Anchored
+  trophy: 0
   artwork: {fileID: 21300000, guid: 7151a23d7a1983f4da21e0600d6f141f, type: 3}
   encounterArtwork: {fileID: 21300000, guid: 7151a23d7a1983f4da21e0600d6f141f, type: 3}
   artworkLayout: 0

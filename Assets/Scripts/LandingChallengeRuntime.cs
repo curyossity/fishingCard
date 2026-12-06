@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 public enum LandingMovementPattern { Steady, Burst, Erratic }
 public enum LandingChallengeState { Inactive, Active, Succeeded, Failed }
@@ -41,8 +42,12 @@ public sealed class LandingChallengeRuntime
     public decimal CriticalMultiplier => settings?.CriticalMultiplier ?? 1;
     /// <summary>Successful strikes in a row so far this encounter (a Miss resets it).</summary>
     public int Streak => streak;
-    /// <summary>The streak multiplier the next successful strike would get.</summary>
+    /// <summary>The profile's global streak multiplier the next successful strike would get (1 while the profile's bonus is off).</summary>
     public decimal NextStreakMultiplier => 1 + (settings?.StreakBonus ?? 0) * streak;
+    /// <summary>Whether the streak matters this encounter: the profile has a global streak bonus, or a rig ability grows with
+    /// successful strikes in a row (the Stormjaw Tuna's Frenzy).</summary>
+    public bool StreakMatters => (settings?.StreakBonus ?? 0) > 0
+        || rig.Any(m => m.Rules.Any(r => r.Ability?.Scaling == RigStrikeScaling.ConsecutiveSuccesses));
     /// <summary>Assisted zone width and its hidden centered critical core, both in track units.</summary>
     public double ZoneWidth => zoneWidth;
     public double CriticalWidth => criticalWidth;

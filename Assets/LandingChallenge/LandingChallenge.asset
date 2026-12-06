@@ -16,7 +16,7 @@ MonoBehaviour:
   defaultResistance: 40
   resistancePerDepth: 10
   resistanceGrowth: 1.12
-  streakBonus: 0.25
+  streakBonus: 0
   goodPoints: 10
   perfectPoints: 20
   goodWidth: 0.24

@@ -15,7 +15,8 @@ MonoBehaviour:
   primaryAbility:
     name: Spine Wall
     description: Protects {amount} Miss each encounter per two Armored creatures
-      in its chain (itself included).
+      in its chain (itself included). Successful strikes gain +{amount1} Landing
+      Points per Armored creature in that chain.
     effects:
     - kind: 5
       trigger: 0
@@ -34,6 +35,25 @@ MonoBehaviour:
       maximumAmount: 0
       lineTipAmount: 0
       positionsPerUnit: 2
+      encounterRarity: 0
+      scaling: 0
+    - kind: 0
+      trigger: 0
+      accuracy: 0
+      amount: 2
+      amountPerLevel: 0
+      count: 15
+      tag: Armored
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
+      condition: 0
+      encounterTag: 
+      triggerLimit: 0
+      levelsPerIncrement: 1
+      maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
       encounterRarity: 0
       scaling: 0
   uniqueId: creature_sea_urchin

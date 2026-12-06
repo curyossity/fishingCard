@@ -35,7 +35,7 @@ public static class RigBuildingArtChecks
         Check(!prefab.GetComponentsInChildren<UnityEngine.UI.Image>(true).Any(i=>i.name=="build-effect"||i.name=="build-portrait"),"Assembled frame overlays remain on the integrated housing.");
         foreach(var text in prefab.GetComponentsInChildren<TMP_Text>(true))
             Check(!text.text.Contains("NEW SPECIES")&&!text.text.Contains("DUPLICATE")&&!text.text.Contains("CATCH")&&!text.text.Contains("BAIT"),"Obsolete Build wording: "+text.text);
-        var ability=new RigAbilitySpec("Schooling","",new[]{new RigAbilityEffect(RigAbilityKind.LandingMultiplier,RigAbilityTrigger.Continuous,LandingAccuracyFilter.Successful,.2f,.2f,RigPositionCount.ContiguousOther,"Schooling")});
+        var ability=new RigAbilitySpec("Schooling","",new[]{new RigAbilityEffect(RigAbilityKind.LandingMultiplier,RigAbilityTrigger.Continuous,LandingAccuracyFilter.Successful,.2f,0,RigPositionCount.ContiguousOther,"Schooling")});
         Check(RigAbilityText.Describe(ability,1,false)=="Successful strikes gain +0.2x per other contiguous Schooling creature.","Level 1 effect description is wrong.");
         Check(RigAbilityText.Describe(ability,3,false)=="Successful strikes gain +0.6x per other contiguous Schooling creature.","Level 3 still displays the base effect.");
         Check(RigAbilityText.Describe(new RigAbilitySpec("","",null),1)=="No active ability.","An unassigned creature gained a fabricated effect.");

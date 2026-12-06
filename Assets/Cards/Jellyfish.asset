@@ -20,8 +20,8 @@ MonoBehaviour:
     - kind: 0
       trigger: 0
       accuracy: 0
-      amount: 1
-      amountPerLevel: 1
+      amount: 2
+      amountPerLevel: 0
       count: 13
       tag: Predator
       perPosition: 1
@@ -30,7 +30,7 @@ MonoBehaviour:
       condition: 0
       encounterTag: 
       triggerLimit: 0
-      levelsPerIncrement: 2
+      levelsPerIncrement: 1
       maximumAmount: 0
       lineTipAmount: 0
       positionsPerUnit: 1

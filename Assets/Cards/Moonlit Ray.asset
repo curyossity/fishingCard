@@ -39,7 +39,7 @@ MonoBehaviour:
     - kind: 0
       trigger: 0
       accuracy: 0
-      amount: 1
+      amount: 2
       amountPerLevel: 0
       count: 4
       tag: 

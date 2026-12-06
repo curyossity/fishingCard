@@ -52,7 +52,8 @@ public sealed class CreatureAbilityEffectDefinition
     [SerializeField] private RigAbilityKind kind;
     [SerializeField] private RigAbilityTrigger trigger;
     [SerializeField] private LandingAccuracyFilter accuracy;
-    [SerializeField, Min(0)] private float amount, amountPerLevel;
+    [SerializeField, Min(0)] private float amount;
+    [SerializeField, Min(0), Tooltip("Linear growth per level for utility effects. Landing Point bonuses and multipliers must leave this at 0: they follow the shared level curves (RigAbilityEffect.LevelCurve / MultiplierCurve).")] private float amountPerLevel;
     [SerializeField] private RigPositionCount count;
     [SerializeField] private string tag;
     [SerializeField] private bool perPosition = true;
@@ -154,6 +155,8 @@ public sealed class RigAbilityEffect
             throw new ArgumentException("Encounter conditions and trigger limits require a scoring rule or strike grant.");
         if (scoring && trigger != RigAbilityTrigger.Continuous)
             throw new ArgumentException("Scoring rules must use the continuous strike evaluator.");
+        if (FollowsLevelCurve(kind) && (perLevel != 0 || levelsPerIncrement != 1))
+            throw new ArgumentException("Landing Point bonuses and multipliers grow by the shared level curves, not by per-level amounts.");
         bool wholeUnits = kind == RigAbilityKind.ValueBonus || kind == RigAbilityKind.ExtraAttempts || kind == RigAbilityKind.MissProtection
             || kind == RigAbilityKind.BlockInsertionBefore || kind == RigAbilityKind.BlockInsertionAfter || kind == RigAbilityKind.LevelAura;
         if (wholeUnits && (amount % 1 != 0 || perLevel % 1 != 0 || maximumAmount % 1 != 0 || lineTipAmount % 1 != 0))
@@ -170,12 +173,37 @@ public sealed class RigAbilityEffect
         Condition = condition; EncounterTag = encounterTag; TriggerLimit = triggerLimit; LevelsPerIncrement = levelsPerIncrement; MaximumAmount = (decimal)maximumAmount;
         LineTipAmount = (decimal)lineTipAmount; PositionsPerUnit = positionsPerUnit; EncounterRarity = encounterRarity; Scaling = scaling;
     }
+    /// <summary>Whether a kind's amount grows by the shared level curves: Landing Point bonuses and multipliers do, so levelling the
+    /// creatures that score is what lets a run's rig snowball; utility effects (attempts, protection, zone help, sale value, level
+    /// aura) grow linearly by their authored per-level amount instead.</summary>
+    public static bool FollowsLevelCurve(RigAbilityKind kind) => kind == RigAbilityKind.LandingBonus || kind == RigAbilityKind.LandingMultiplier;
+
+    /// <summary>The Landing Point bonus curve, (L² + 1) / 2: ×1, ×2.5, ×5, ×8.5, ×13, ×18.5… Each level-up adds base × (L − ½),
+    /// so every level is worth more than the last (a +2 bonus grows +2, +5, +10, +17, +26).</summary>
+    public static decimal LevelCurve(int level)
+    {
+        if (level < 1) throw new ArgumentOutOfRangeException(nameof(level));
+        return checked(((decimal)level * level + 1) / 2);
+    }
+
+    /// <summary>The multiplier curve: a multiplier's extra part grows with the level (×1.3 becomes ×1.6, ×1.9, ×2.2…). It is
+    /// gentler than the bonus curve because multipliers compound with each other and with the already-growing bonuses.</summary>
+    public static decimal MultiplierCurve(int level)
+    {
+        if (level < 1) throw new ArgumentOutOfRangeException(nameof(level));
+        return level;
+    }
+
     /// <summary>Levels have no gameplay cap; checked arithmetic rejects unsupported numeric overflow atomically. At the Line Tip
-    /// an authored Line Tip amount replaces the base amount.</summary>
+    /// an authored Line Tip amount replaces the base amount. Landing Point bonuses follow LevelCurve rounded up to whole points;
+    /// a multiplier's extra part (×1.3 is 0.3) follows MultiplierCurve to two decimals.</summary>
     public decimal Amount(int level, bool atLineTip = false)
     {
         if (level < 1) throw new ArgumentOutOfRangeException(nameof(level));
-        decimal value = checked((atLineTip && LineTipAmount > 0 ? LineTipAmount : BaseAmount) + PerLevel * ((level - 1) / LevelsPerIncrement));
+        decimal baseAmount = atLineTip && LineTipAmount > 0 ? LineTipAmount : BaseAmount;
+        decimal value = Kind == RigAbilityKind.LandingBonus ? Math.Ceiling(checked(baseAmount * LevelCurve(level)))
+            : Kind == RigAbilityKind.LandingMultiplier ? Math.Round(checked(baseAmount * MultiplierCurve(level)), 2, MidpointRounding.AwayFromZero)
+            : checked(baseAmount + PerLevel * ((level - 1) / LevelsPerIncrement));
         return MaximumAmount > 0 ? Math.Min(value, MaximumAmount) : value;
     }
 }

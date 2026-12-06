@@ -127,9 +127,21 @@ public static class LandingChallengeChecks
         Check(streakCritical.Points == 45 && streakCritical.PointsBeforeStreak == 30 && streakSteps[streakSteps.Count - 1].SourceId == LandingScoreSequence.StreakSourceId
             && streakSteps[streakSteps.Count - 1].Value == 45 && streakSteps[streakSteps.Count - 2].SourceId == LandingScoreSequence.CriticalSourceId
             && streakSteps[streakSteps.Count - 2].Value == 30, "The streak is not the Strike card's final ram after the critical one.");
-        Check(installed.StreakBonus == .25m, "The installed profile has no streak bonus.");
+        // The streak only matters through the Stormjaw Tuna's Frenzy: the installed profile has no global streak multiplier.
+        Check(installed.StreakBonus == 0, "The installed profile multiplies every strike by the streak; only the Tuna's Frenzy should.");
         var live = new LandingChallengeRuntime(); live.Begin(1, 999999, streaky, none, new System.Random(3), 0);
         Check(live.Streak == 0 && live.NextStreakMultiplier == 1, "A fresh encounter started with a streak.");
+        var plain = new LandingChallengeRuntime(); plain.Begin(1, 999999, installed, none, new System.Random(3), 0);
+        Check(!plain.StreakMatters && plain.NextStreakMultiplier == 1, "The streak matters without a streak ability in the rig.");
+        var tunaRig = new RigRuntime();
+        Check(tunaRig.TryAcquire(tunaRig.Revision, UnityEditor.AssetDatabase.LoadAssetAtPath<CardDefinition>("Assets/Cards/Stormjaw Tuna.asset"), 0, out _, out _),
+            "Could not seed the Stormjaw Tuna.");
+        var tunaMembers = tunaRig.SnapshotForLanding(out _, out _);
+        var withTuna = new LandingChallengeRuntime(); withTuna.Begin(1, 999999, installed, tunaMembers, new System.Random(3), 0);
+        Check(withTuna.StreakMatters, "The Stormjaw Tuna's Frenzy does not make the streak matter.");
+        var frenzyFirst = LandingScoring.Resolve(LandingAccuracy.Hit, Ten, installed, tunaMembers, new LandingStrikeContext { Streak = 0 });
+        var frenzyThird = LandingScoring.Resolve(LandingAccuracy.Hit, Ten, installed, tunaMembers, new LandingStrikeContext { Streak = 2 });
+        Check(frenzyThird.Points > frenzyFirst.Points && frenzyThird.Streak == 1, "The Tuna's Frenzy did not grow with the streak, or a global streak multiplier applied.");
         ValidateRewards();
         return checks;
     }

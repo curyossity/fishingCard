@@ -36,20 +36,37 @@ public static class RigBuildingChecks
         checks = 0;
         try
         {
+            // Level curves: Landing Point bonuses grow (L² + 1) / 2 and every level-up is worth more than the last; a multiplier's
+            // extra part grows with the level; utility effects keep their linear per-level growth.
+            var bonusCurve = new RigAbilityEffect(RigAbilityKind.LandingBonus, RigAbilityTrigger.Continuous, LandingAccuracyFilter.Successful, 2, 0);
+            Check(Enumerable.Range(1, 6).Select(l => bonusCurve.Amount(l)).SequenceEqual(new decimal[] { 2, 5, 10, 17, 26, 37 }), "A +2 bonus does not grow +2, +5, +10, +17, +26, +37.");
+            var oddCurve = new RigAbilityEffect(RigAbilityKind.LandingBonus, RigAbilityTrigger.Continuous, LandingAccuracyFilter.Successful, 3, 0);
+            Check(oddCurve.Amount(2) == 8 && oddCurve.Amount(4) == 26, "A bonus on the level curve is not rounded up to whole points.");
+            var multiplierCurve = new RigAbilityEffect(RigAbilityKind.LandingMultiplier, RigAbilityTrigger.Continuous, LandingAccuracyFilter.Critical, .3f, 0);
+            Check(multiplierCurve.Amount(1) == .3m && multiplierCurve.Amount(3) == .9m && multiplierCurve.Amount(4) == 1.2m, "A x1.3 multiplier does not grow x1.9 at level 3 and x2.2 at level 4.");
+            var tipCurve = new RigAbilityEffect(RigAbilityKind.LandingMultiplier, RigAbilityTrigger.Continuous, LandingAccuracyFilter.Successful, 1, 0, lineTipAmount: 2);
+            Check(tipCurve.Amount(3, true) == 6 && tipCurve.Amount(3) == 3, "The Line Tip amount does not follow the multiplier curve.");
+            var utility = new RigAbilityEffect(RigAbilityKind.ExtraAttempts, RigAbilityTrigger.Continuous, LandingAccuracyFilter.Successful, 1, 1, levelsPerIncrement: 3, maximumAmount: 3);
+            Check(utility.Amount(1) == 1 && utility.Amount(4) == 2 && utility.Amount(99) == 3, "Utility effects lost their linear, capped growth.");
+            bool rejected = false;
+            try { new RigAbilityEffect(RigAbilityKind.LandingBonus, RigAbilityTrigger.Continuous, LandingAccuracyFilter.Successful, 2, 1); }
+            catch (ArgumentException) { rejected = true; }
+            Check(rejected, "A Landing Point bonus accepted a per-level amount that the level curve would ignore.");
+
             var sardine = Fixture("Sardine", 5, "Schooling");
             var a = Fixture("School A", 3, "Schooling"); var b = Fixture("School B", 4, "Schooling");
             var c = Fixture("School C", 6, "Schooling"); var cod = Fixture("Cod", 12, "Armored");
-            Effect(sardine, RigAbilityKind.LandingMultiplier, .2f, .1f, RigPositionCount.ContiguousOther, "Schooling");
+            Effect(sardine, RigAbilityKind.LandingMultiplier, .2f, 0, RigPositionCount.ContiguousOther, "Schooling");
             var rig = new RigRuntime(); Acquire(rig, sardine, 0); Acquire(rig, a, 1); Acquire(rig, b, 2); Acquire(rig, c, 3);
             var ids = rig.Members.Select(m => m.InstanceId).ToArray();
             var originalMember = rig.Members[0];
             Check(Score(rig) == 32, "Level 1 contiguous multiplier must be x1.6.");
-            Acquire(rig, sardine, -1); Check(Score(rig) == 38, "Level 2 multiplier must be x1.9.");
+            Acquire(rig, sardine, -1); Check(Score(rig) == 44, "Level 2 multiplier must be x2.2 (the extra 0.2 per creature doubles).");
             Check(ReferenceEquals(rig.Members[0], originalMember), "An upgrade replaced the existing member object.");
-            Acquire(rig, sardine, -1); Check(Score(rig) == 44, "Level 3 multiplier must be x2.2.");
+            Acquire(rig, sardine, -1); Check(Score(rig) == 56, "Level 3 multiplier must be x2.8.");
             Check(rig.Members.Length == 4 && rig.Members[0].Level == 3 && rig.Members[0].AccumulatedBaseValue == 15, "Duplicates created slots or lost their base sale value.");
             Check(rig.Members.Select(m => m.InstanceId).SequenceEqual(ids), "Duplicate upgrade changed order/identity.");
-            Acquire(rig, a, -1); Check(Score(rig) == 44, "An upgraded neighbor counted as multiple positions.");
+            Acquire(rig, a, -1); Check(Score(rig) == 56, "An upgraded neighbor counted as multiple positions.");
             long revision = rig.Revision; int value = rig.HaulValue;
             for (int position = 0; position <= rig.Members.Length; position++)
             {
@@ -61,7 +78,7 @@ public static class RigBuildingChecks
             Acquire(rig, cod, 1); Check(Score(rig) == 20, "Insertion did not break contiguous connectivity.");
             Check(!rig.TryAcquire(revision, cod, 0, out _, out _) && rig.FindSpecies(cod.UniqueId).Level == 1, "Stale command acquired twice.");
             Check(rig.TryRemoveByAbility(rig.Revision, rig.FindSpecies(cod.UniqueId).InstanceId, out _), "Authorized removal failed.");
-            Check(Score(rig) == 44 && rig.HaulValue == value + cod.Value, "Removal did not restore synergy/preserve collected base value.");
+            Check(Score(rig) == 56 && rig.HaulValue == value + cod.Value, "Removal did not restore synergy/preserve collected base value.");
             var snapshot = rig.CreateHaulSnapshot(); var result = new FishingRunResult(); result.RecordLandingFailure(snapshot, 5);
             Check(result.HaulValue == rig.HaulValue && result.Haul[0].Level == 3, "Result lost upgraded value/levels.");
             result.Record(rig.CreateHaulSnapshot(), Array.Empty<CardInstance>(), Array.Empty<CardInstance>(), 5, 0, 0, false);

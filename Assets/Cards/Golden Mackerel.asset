@@ -15,6 +15,7 @@ MonoBehaviour:
   primaryAbility:
     name: Shared Fortune
     description: Every creature in its Schooling chain gains +{amount} sale value.
+      Successful strikes gain +{amount1} Landing Points per creature in that chain.
     effects:
     - kind: 2
       trigger: 0
@@ -26,6 +27,25 @@ MonoBehaviour:
       perPosition: 1
       valueTarget: 6
       targetTag: Schooling
+      condition: 0
+      encounterTag: 
+      triggerLimit: 0
+      levelsPerIncrement: 1
+      maximumAmount: 0
+      lineTipAmount: 0
+      positionsPerUnit: 1
+      encounterRarity: 0
+      scaling: 0
+    - kind: 0
+      trigger: 0
+      accuracy: 0
+      amount: 2
+      amountPerLevel: 0
+      count: 15
+      tag: Schooling
+      perPosition: 1
+      valueTarget: 0
+      targetTag: 
       condition: 0
       encounterTag: 
       triggerLimit: 0

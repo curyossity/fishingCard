@@ -21,7 +21,7 @@ MonoBehaviour:
       trigger: 0
       accuracy: 0
       amount: 0.5
-      amountPerLevel: 0.2
+      amountPerLevel: 0
       count: 12
       tag: 
       perPosition: 1
