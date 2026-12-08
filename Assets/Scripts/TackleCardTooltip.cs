@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -84,7 +85,7 @@ public sealed class TackleCardTooltip : MonoBehaviour
         title.text = member.Definition.DisplayName.ToUpperInvariant();
         rarity.text = member.Definition.Rarity.ToString().ToUpperInvariant();
         string value = member.HidesOwnValueDuringRun ? "?" : member.HaulValueContribution.ToString();
-        metadata.text = "<color=#E9BC63>" + string.Join(" / ", member.Tags) + "</color>    Lv " + member.Level + "    SALE " + value;
+        metadata.text = TagLine(member.Tags, source.RigTags) + "    Lv " + member.Level + "    SALE " + value;
         abilityName.text = member.PrimaryAbility.Name;
         rules.text = RigAbilityText.Describe(member.PrimaryAbility, member.Level);
         string plain = RigAbilityText.Describe(member.PrimaryAbility, member.Level, false);
@@ -95,6 +96,14 @@ public sealed class TackleCardTooltip : MonoBehaviour
         context.richText = true;
         if (!string.IsNullOrEmpty(relationshipContext)) context.text += "\n\n" + relationshipContext;
         LayoutAndShow();
+    }
+    /// <summary>The creature's own tags in gold, then any tag the rig lends it (counts-as, copy-upstream) in teal, marked "+".</summary>
+    public static string TagLine(string[] own, string[] rigTags)
+    {
+        own = own ?? Array.Empty<string>();
+        var lent = (rigTags ?? Array.Empty<string>()).Where(t => !own.Contains(t, StringComparer.OrdinalIgnoreCase)).ToArray();
+        string line = "<color=#E9BC63>" + string.Join(" / ", own) + "</color>";
+        return lent.Length == 0 ? line : line + " <color=#8FD8C9>+ " + string.Join(" + ", lent) + "</color>";
     }
     /// <summary>Adds model-derived insertion relationships to the inspected card without owning their evaluation.</summary>
     public void SetRelationshipContext(TackleCardTooltipSource owner, string text)

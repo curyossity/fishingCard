@@ -17,6 +17,27 @@ public static class TackleCardTooltipChecks
     private static int checks;
     private const BindingFlags Private = BindingFlags.Static | BindingFlags.NonPublic;
 
+    /// <summary>Checks that inspection shows tags lent by rule-benders (counts-as, copy-upstream) after the creature's own tags,
+    /// using the same rig reading as gameplay, without changing any member's printed tags.</summary>
+    public static int ValidateRules()
+    {
+        checks = 0;
+        var rig = new RigRuntime();
+        foreach (string name in new[] { "Sea Urchin", "Flounder", "Lanternfish", "Cod" }) Acquire(rig, Card(name));
+        var members = rig.Members; var tags = RigRuntime.ReadTags(members);
+        Check(tags[0].SequenceEqual(new[] { "Armored", "Schooling" }), "Lanternfish's Schooling is not shown two positions upstream.");
+        Check(tags[1].SequenceEqual(new[] { "Elusive", "Schooling", "Armored" }), "Flounder does not show its copied upstream tag and lent tag after its own.");
+        Check(tags[2].SequenceEqual(new[] { "Schooling" }), "Lanternfish lends a tag to itself.");
+        Check(tags[3].SequenceEqual(new[] { "Predator", "Schooling" }), "Lanternfish's Schooling is not shown downstream.");
+        Check(members.Select(m => m.Tags.Length).All(n => n == 1), "Reading the rig changed a member's printed tags.");
+        Check(TackleCardTooltip.TagLine(members[0].Tags, tags[0]) == "<color=#E9BC63>Armored</color> <color=#8FD8C9>+ Schooling</color>"
+            && TackleCardTooltip.TagLine(members[2].Tags, tags[2]) == "<color=#E9BC63>Schooling</color>"
+            && TackleCardTooltip.TagLine(members[2].Tags, null) == "<color=#E9BC63>Schooling</color>", "The tooltip tag line does not mark lent tags.");
+        var alone = RigRuntime.ReadTags(new[] { members[0] });
+        Check(alone[0].SequenceEqual(new[] { "Armored" }), "A creature keeps a lent tag after its lender left the snapshot.");
+        return checks;
+    }
+
     /// <summary>Checks serialized bindings across every installed phase and card master.</summary>
     public static int ValidateAssets()
     {

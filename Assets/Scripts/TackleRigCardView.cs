@@ -41,8 +41,9 @@ public sealed class TackleRigCardView : MonoBehaviour, IPointerClickHandler
     /// <summary>Uses the original three-card tray's clips or independent clips when the scrolling rig grows.</summary>
     public void SetClipVisible(bool active) { if (railClip != null) railClip.SetActive(active); }
 
-    /// <summary>Displays role-aware resolved value without exposing concealed numbers or running attachment effects.</summary>
-    public void Bind(CardInstance instance, bool afterPlacement = false)
+    /// <summary>Displays role-aware resolved value without exposing concealed numbers or running attachment effects. rigTags are
+    /// the member's tags as its rig reads them (RigRuntime.ReadTags), so inspection can show tags lent by other creatures.</summary>
+    public void Bind(CardInstance instance, bool afterPlacement = false, string[] rigTags = null)
     {
         BoundInstance = instance;
         nameLabel.text = instance.Definition.DisplayName.ToUpperInvariant();
@@ -58,6 +59,6 @@ public sealed class TackleRigCardView : MonoBehaviour, IPointerClickHandler
         Sprite image = instance.Definition.Artwork;
         portrait.sprite = image;
         portrait.enabled = image != null;
-        if (tooltipSource != null) tooltipSource.Rebind(instance, afterPlacement);
+        if (tooltipSource != null) tooltipSource.Rebind(instance, afterPlacement, rigTags);
     }
 }

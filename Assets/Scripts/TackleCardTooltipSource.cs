@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -12,10 +14,13 @@ public sealed class TackleCardTooltipSource : UnityEngine.UI.Selectable, IScroll
     private bool hovered, focused;
     private CardInstance bound;
     private int boundLevel, boundValue;
+    private string[] boundTags;
     public RectTransform FaceBounds => faceBounds;
     public bool Above => above;
     public bool AfterPlacement { get; private set; }
     public CardInstance Member => card != null ? card.BoundInstance : null;
+    /// <summary>The member's tags as its rig reads them, including tags lent by other creatures; its own tags when unbound to a rig.</summary>
+    public string[] RigTags => boundTags ?? Member?.Tags ?? Array.Empty<string>();
 
     /// <summary>Caches the local view; the overlay lives outside all card clipping masks.</summary>
     protected override void Awake() { base.Awake(); card = GetComponent<TackleRigCardView>(); }
@@ -28,12 +33,13 @@ public sealed class TackleCardTooltipSource : UnityEngine.UI.Selectable, IScroll
         if (host != null) host.Dismiss(this);
         base.OnDisable();
     }
-    /// <summary>Invalidates stale snapshots, including same-species previews for another gap.</summary>
-    public void Rebind(CardInstance member, bool afterPlacement)
+    /// <summary>Invalidates stale snapshots, including same-species previews for another gap and changed lent tags.</summary>
+    public void Rebind(CardInstance member, bool afterPlacement, string[] rigTags = null)
     {
-        if (ReferenceEquals(bound, member) && boundLevel == member?.Level && boundValue == member?.HaulValueContribution && AfterPlacement == afterPlacement) return;
+        if (ReferenceEquals(bound, member) && boundLevel == member?.Level && boundValue == member?.HaulValueContribution && AfterPlacement == afterPlacement
+            && (boundTags ?? Array.Empty<string>()).SequenceEqual(rigTags ?? Array.Empty<string>())) return;
         if (host != null) host.Dismiss(this);
-        bound = member; boundLevel = member?.Level ?? 0; boundValue = member?.HaulValueContribution ?? 0;
+        bound = member; boundLevel = member?.Level ?? 0; boundValue = member?.HaulValueContribution ?? 0; boundTags = rigTags;
         AfterPlacement = afterPlacement;
         // Binding may happen under a stationary pointer after a placement preview changes.
         if ((hovered || focused) && member != null && host != null) host.Request(this, focused);

@@ -228,11 +228,12 @@ public sealed class RigBuildingView : MonoBehaviour
     private void RefreshCabinet(CardInstance[] members)
     {
         while (rigCards.Count < members.Length) rigCards.Add(Instantiate(cardPrefab, rigContent));
+        var tags = RigRuntime.ReadTags(members);
         for (int i = 0; i < rigCards.Count; i++)
         {
             rigCards[i].gameObject.SetActive(i < members.Length);
             if (i >= members.Length) continue;
-            rigCards[i].Bind(members[i]); ((RectTransform)rigCards[i].transform).anchoredPosition = new Vector2(0, -20 - i * 275);
+            rigCards[i].Bind(members[i], false, tags[i]); ((RectTransform)rigCards[i].transform).anchoredPosition = new Vector2(0, -20 - i * 275);
         }
         rigContent.sizeDelta = new Vector2(315, Mathf.Max(825, 40 + members.Length * 275));
     }
@@ -251,12 +252,14 @@ public sealed class RigBuildingView : MonoBehaviour
             ropes[i].gameObject.SetActive(i < displayedCount - 1);
             if (i < displayedCount - 1) { ropes[i].rectTransform.anchoredPosition = new Vector2(first + 110 + i * 304, -7); ropes[i].rectTransform.sizeDelta = new Vector2(304, 48); }
         }
+        var committedTags = RigRuntime.ReadTags(members); var previewTags = preview == null ? null : RigRuntime.ReadTags(preview);
         for (int i = 0; i < railCards.Count; i++)
         {
             var card = railCards[i]; card.gameObject.SetActive(i < count); if (i >= count) continue;
             // A creature the pending placement would devour is absent from the preview: it keeps its committed face, darkened.
             var projectedMember = preview == null ? members[i] : preview.FirstOrDefault(m => m.InstanceId == members[i].InstanceId);
-            card.Bind(projectedMember ?? members[i], preview != null);
+            int projectedIndex = preview == null ? i : Array.IndexOf(preview, projectedMember);
+            card.Bind(projectedMember ?? members[i], preview != null, projectedMember == null ? committedTags[i] : (preview == null ? committedTags : previewTags)[projectedIndex]);
             card.SetDevoured(projectedMember == null);
             var targetPosition=new Vector2(first+(i+(hasGhost&&i>=selected?1:0))*304,-27);
             if(buildFeedback!=null)buildFeedback.Place((RectTransform)card.transform,targetPosition,hasRailLayout&&!ShowingReceipt);else ((RectTransform)card.transform).anchoredPosition=targetPosition;

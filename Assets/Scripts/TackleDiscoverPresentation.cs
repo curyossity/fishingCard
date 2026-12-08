@@ -107,6 +107,7 @@ public sealed class TackleDiscoverPresentation : MonoBehaviour
         bool changed = previousOrder.Count != rig.Length;
         for (int i = 0; i < rig.Length && !changed; i++) changed |= !ReferenceEquals(rig[i], previousOrder[i]);
         var ordered = new List<TackleRigCardView>();
+        var tags = RigRuntime.ReadTags(rig);
         int haul = 0;
         bool concealed = false;
         for (int i = 0; i < rig.Length; i++)
@@ -117,7 +118,7 @@ public sealed class TackleDiscoverPresentation : MonoBehaviour
             if (card == null) card = Instantiate(rigCardPrefab, rigContent);
             ordered.Add(card);
             card.gameObject.SetActive(true);
-            card.Bind(instance);
+            card.Bind(instance, false, tags[i]);
             var rect = (RectTransform)card.transform;
             rect.anchoredPosition = new Vector2(0, -20 - i * 275);
             card.transform.SetSiblingIndex(i);

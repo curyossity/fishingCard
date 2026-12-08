@@ -199,11 +199,12 @@ public sealed class TackleLandingPresentation : MonoBehaviour
     private void RefreshRig(CardInstance[] rig, LandingScore score, bool highlight)
     {
         while (cards.Count < rig.Length) cards.Add(Instantiate(rigCardPrefab, rigContent));
+        var tags = RigRuntime.ReadTags(rig);
         for (int i = 0; i < cards.Count; i++)
         {
             var card = cards[i]; card.gameObject.SetActive(i < rig.Length);
             if (i >= rig.Length) continue;
-            card.Bind(rig[i]); card.transform.SetSiblingIndex(i);
+            card.Bind(rig[i], false, tags[i]); card.transform.SetSiblingIndex(i);
             ((RectTransform)card.transform).anchoredPosition = new Vector2(0, -20 - i * 275);
             bool contributes = false;
             if (highlight && score != null) foreach (var item in score.Contributions) contributes |= item.SourceId == rig[i].InstanceId;

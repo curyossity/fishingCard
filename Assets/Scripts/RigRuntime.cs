@@ -67,6 +67,20 @@ public sealed class RigRuntime
         return reading;
     }
 
+    /// <summary>
+    /// Every member's tags as the rig currently reads them, in snapshot order: its own tags first, then any tag a rule-bender
+    /// (counts-as or copy-upstream) lends it, in canonical order. Snapshots that are not all rig creatures keep their own tags.
+    /// </summary>
+    public static string[][] ReadTags(CardInstance[] snapshot)
+    {
+        snapshot = snapshot ?? Array.Empty<CardInstance>();
+        if (snapshot.Any(m => m == null || !m.IsRigCreature || m.PrimaryAbility == null))
+            return snapshot.Select(m => m == null ? Array.Empty<string>() : (string[])m.Tags.Clone()).ToArray();
+        var reading = new RigRuntime { members = snapshot.ToList() }.Read();
+        return snapshot.Select((m, i) => m.Tags.Concat(CreatureTagVocabulary.Normalize(reading.Tags[i].ToArray())
+            .Where(t => !m.HasTag(t))).ToArray()).ToArray();
+    }
+
     /// <summary>Whether an ability contains a component of the kind.</summary>
     private static bool HasKind(RigAbilitySpec ability, RigAbilityKind kind) => ability != null && ability.Effects.Any(e => e.Kind == kind);
     /// <summary>Whether placing this species eats a chosen neighbour (Devour).</summary>
