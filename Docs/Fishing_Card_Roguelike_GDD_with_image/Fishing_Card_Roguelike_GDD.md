@@ -107,9 +107,9 @@ Timing determines action quality; the rig transforms that quality into a stronge
 
 The initial model is:
 
-`Strike Landing Points = (Accuracy Base + Applicable Rig Bonuses) × Product of Applicable Rig Multipliers`
+`Strike Landing Points = Line(Accuracy Base)`: starting from the Accuracy Base, each rig creature from the Rod end to the Line Tip applies its applicable bonus or multiplier in turn, to everything before it
 
-The prototype accuracy base is **0 on a Miss, and 1 at the zone's edge rising linearly to 20 at its center** (whole points); a critical hit then multiplies the whole strike by **×1.5**, applied after the rig's multipliers. Apply eligible flat bonuses before multiplying eligible multipliers. A normal Miss receives no ordinary successful-strike bonuses or multipliers; an explicit Miss scoring ability is required to change that behavior. Retain fractional scores in the current prototype rather than assigning a final integer-rounding policy. Each strike resolves and adds its score once, with source attribution for feedback. Points reset at the next encounter and are not sale value, Gold or permanent progression.
+The prototype accuracy base is **0 on a Miss, and 1 at the zone's edge rising linearly to 20 at its center** (whole points); a critical hit then multiplies the whole strike by **×1.5**, applied after the rig's multipliers. Because the Line resolves in order, placement matters for every scoring creature: a bonus is worth most nearer the Rod, a multiplier nearer the Tip. A normal Miss receives no ordinary successful-strike bonuses or multipliers; an explicit Miss scoring ability is required to change that behavior. Retain fractional scores in the current prototype rather than assigning a final integer-rounding policy. Each strike resolves and adds its score once, with source attribution for feedback. Points reset at the next encounter and are not sale value, Gold or permanent progression.
 
 **Trophy size** (decided 5 December 2026): two things make the catch bigger. Landing Points beyond the creature's Resistance on the landing strike count, and so do the attempts left unused when it is landed.
 - **Size:** `1 + 0.5 × overkill ÷ Resistance + 0.5 × attempts left ÷ attempts at the start`, capped at ×3. With four attempts, landing on the first adds +0.375 and landing on the last adds nothing.

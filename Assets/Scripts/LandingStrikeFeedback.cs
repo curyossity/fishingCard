@@ -96,8 +96,12 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
         items.Clear(); badges.Clear(); attemptSources.Clear();
         if (receipt?.Score == null) { Clear(); return; }
         var score = receipt.Score;
-        foreach (var contribution in score.Contributions.Where(c => c.Bonus != 0)) Add(contribution, "+" + Number(contribution.Bonus) + " points");
-        foreach (var contribution in score.Contributions.Where(c => c.Multiplier != 1)) Add(contribution, "×" + Number(contribution.Multiplier));
+        // Rows follow the Line, Rod end to Line Tip, the same order the strike resolved in.
+        foreach (var contribution in score.Contributions)
+        {
+            if (contribution.Bonus != 0) Add(contribution, "+" + Number(contribution.Bonus) + " points");
+            if (contribution.Multiplier != 1) Add(contribution, "×" + Number(contribution.Multiplier));
+        }
         foreach (var contribution in score.Contributions.Where(c => c.Attempts > 0))
         {
             attemptSources.Add(contribution.SourceId);
@@ -115,7 +119,7 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
             if (score.Streak != 1)
                 BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "Streak", "×" + Number(score.Streak), "Successful strikes in a row: each earlier one adds to this strike's final multiplier. A Miss resets it.", "", null);
             string critical = (score.Critical != 1 ? " × " + Number(score.Critical) : "") + (score.Streak != 1 ? " × " + Number(score.Streak) : "");
-            BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "TOTAL", LandingScoreRush.Format(score.Points) + " points", "(" + Number(score.Base) + " + " + Number(score.Bonuses) + ") × " + Number(score.Multiplier) + critical + " = " + Number(score.Points), "Accuracy base plus flat bonuses, then the product of multipliers, then a critical hit's and the streak's multipliers.", null);
+            BindRow(Pool(rowViews, rowPrefab, rows, row++), null, "TOTAL", LandingScoreRush.Format(score.Points) + " points", LineFormula(score, critical.Length > 0) + critical + " = " + Number(score.Points), "The accuracy base, then each rig creature in turn from the Rod end to the Line Tip (adding or multiplying), then a critical hit's and the streak's multipliers.", null);
             foreach (var recovery in score.Contributions.Where(c => c.Attempts > 0))
                 BindRow(Pool(rowViews, rowPrefab, rows, row++), shown.Members.FirstOrDefault(m => m.InstanceId == recovery.SourceId), recovery.Label,
                     "+" + recovery.Attempts + " attempt", recovery.Explanation, "Recovery is separate from Landing Points.", recovery.SupportingIds.ToArray());
@@ -206,4 +210,16 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
     private static string Number(decimal value) => value.ToString("0.############################", CultureInfo.InvariantCulture);
     /// <summary>Rounds only assistance percentages for display, never scoring coefficients or Landing Points.</summary>
     private static string Percent(double value) => (value * 100).ToString("0.#", CultureInfo.InvariantCulture);
+    /// <summary>The Line's arithmetic in resolution order, e.g. "(20 + 4) × 2 + 3": each bonus adds to, and each multiplier
+    /// multiplies, everything before it. With multipliedAfter, a trailing addition is bracketed for the critical/streak that follows.</summary>
+    public static string LineFormula(LandingScore score, bool multipliedAfter = false)
+    {
+        string text = Number(score.Base); bool grouped = false;
+        foreach (var item in score.Contributions)
+        {
+            if (item.Bonus != 0) { text += " + " + Number(item.Bonus); grouped = false; }
+            if (item.Multiplier != 1) { text = (grouped || !text.Contains(" ") ? text : "(" + text + ")") + " × " + Number(item.Multiplier); grouped = true; }
+        }
+        return multipliedAfter && !grouped && text.Contains(" ") ? "(" + text + ")" : text;
+    }
 }

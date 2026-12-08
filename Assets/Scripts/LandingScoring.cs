@@ -177,16 +177,40 @@ public sealed class LandingScore
     public decimal Critical { get; }
     /// <summary>Final whole-strike streak multiplier, applied after the critical one: 1 + bonus × earlier successful strikes in a row.</summary>
     public decimal Streak { get; }
-    /// <summary>The strike before its streak multiplier: (base + bonuses) × multipliers × critical.</summary>
-    public decimal PointsBeforeStreak => checked((Base + Bonuses) * Multiplier * Critical);
+    /// <summary>The strike after the whole Line has resolved, before the critical and streak multipliers.</summary>
+    public decimal PointsBeforeCritical { get; }
+    /// <summary>The strike before its streak multiplier: the Line's result × critical.</summary>
+    public decimal PointsBeforeStreak => checked(PointsBeforeCritical * Critical);
     public IReadOnlyList<LandingContribution> Contributions { get; }
-    /// <summary>Captures all score components without rounding away fractional multipliers; a critical multiplier applies last, to the whole strike.</summary>
+    /// <summary>
+    /// Captures all score components without rounding away fractional multipliers. The Line resolves from the Rod end to the Line
+    /// Tip: starting at the accuracy base, each contribution in order adds its bonus, then applies its multiplier. A critical
+    /// multiplier, then the streak's, apply last to the whole strike. Bonuses and Multiplier are the totals of the contributions
+    /// (their sum and product) and must agree with them; without scoring contributions they apply as (base + bonuses) × multiplier.
+    /// </summary>
     public LandingScore(LandingAccuracy accuracy, decimal basis, decimal bonuses, decimal multiplier, LandingContribution[] contributions, double precision = 0, decimal critical = 1, decimal streak = 1)
     {
         if (critical < 1 || streak < 1) throw new ArgumentException("A critical or streak multiplier cannot reduce a strike.");
         Accuracy = accuracy; Base = basis; Bonuses = bonuses; Multiplier = multiplier; Precision = precision; Critical = critical; Streak = streak;
-        Points = checked((basis + bonuses) * multiplier * critical * streak);
         Contributions = Array.AsReadOnly((LandingContribution[])(contributions ?? Array.Empty<LandingContribution>()).Clone());
+        decimal sum = 0, product = 1; bool scoring = false;
+        foreach (var item in Contributions)
+        {
+            if (item.Bonus == 0 && item.Multiplier == 1) continue;
+            scoring = true; sum = checked(sum + item.Bonus); product = checked(product * item.Multiplier);
+        }
+        if (scoring && (sum != bonuses || product != multiplier))
+            throw new ArgumentException("A strike's bonus and multiplier totals must match its contributions.");
+        PointsBeforeCritical = scoring ? LineValue(basis, Contributions) : checked((basis + bonuses) * multiplier);
+        Points = checked(PointsBeforeCritical * critical * streak);
+    }
+
+    /// <summary>Resolves the Line from the Rod end to the Line Tip: each contribution adds its bonus, then applies its multiplier.</summary>
+    public static decimal LineValue(decimal basis, IReadOnlyList<LandingContribution> contributions)
+    {
+        decimal value = basis;
+        foreach (var item in contributions) value = checked((value + item.Bonus) * item.Multiplier);
+        return value;
     }
 }
 
@@ -204,7 +228,8 @@ public static class LandingScoring
         return Math.Round(settings.MinimumPoints + (settings.MaximumPoints - settings.MinimumPoints) * share, MidpointRounding.AwayFromZero);
     }
 
-    /// <summary>Applies flat bonuses first, multiplies eligible multipliers in committed rig/effect order, then a critical hit's final multiplier.</summary>
+    /// <summary>Resolves eligible rules along the Line, from the Rod end (index 0) to the Line Tip, each creature's rules in authored
+    /// order (see LandingScore.LineValue), then a critical hit's and the streak's whole-strike multipliers.</summary>
     public static LandingScore Resolve(LandingAccuracy accuracy, double precision, LandingSettings settings, IReadOnlyList<LandingRigMember> rig, LandingStrikeContext context = null)
     {
         decimal basis = AccuracyBase(accuracy, precision, settings);

@@ -12,7 +12,7 @@ Current responsibility map: Navigate → Land → Build / Upgrade (the Branching
 | EncounterRuntime / slot runtime (backup) | Four prepared symbols chosen from five tags, three reels, one optional respin, explicit acceptance, eligible biome creature selection and occurrence identity |
 | SlotCreatureSelector / SlotSelectionSettings | Biome eligibility (also used by the map); for the slot backup: separate rarity roll, tag guarantees, lower-tier nearest-rarity ties and unlock/Apex eligibility; no preference from a pair's unmatched symbol |
 | LandingChallengeRuntime / LandingSettings | Absolute-clock motion, accuracy, points, attempts, protected Misses, feedback freeze and immediate success/failure |
-| LandingScoring / LandingRigMember / LandingRigRule | Frozen committed-species/tag/level scoring, flat bonuses before multiplier products, explicit Miss rules and source attribution |
+| LandingScoring / LandingRigMember / LandingRigRule | Frozen committed-species/tag/level scoring, Line-order resolution (Rod end to Line Tip, then critical and streak), explicit Miss rules and source attribution |
 | RigRuntime | One ordered position per species, levels/copies, legal insertion, pure transactional previews, upgrades, removal, triggers, derived sale values and haul snapshots |
 | CardDefinition / CreatureAbilityDefinition | Species content authority: identity, sprites, exactly one creature tag, base price, one primary-ability blueprint, descriptions, tuning and level progression; no expedition mutations |
 | CardInstance | Stable runtime member identity, effective tags, temporary level/copies, frozen ability, completed value grants and current sale value |

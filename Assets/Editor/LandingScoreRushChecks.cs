@@ -25,8 +25,10 @@ public static class LandingScoreRushChecks
             new LandingContribution(2,"Multiply first in rig",0,3), new LandingContribution(1,"Add",30,1),
             new LandingContribution(3,"Multiply",0,4), new LandingContribution(4,"Recovery",0,1,1) });
         var sequence = new LandingScoreSequence(score);
-        Check(sequence.Steps.Select(s => s.Value).SequenceEqual(new decimal[] { 20, 50, 150, 600 }), "Incorrect canonical score progression.");
-        Check(sequence.Steps[1].SourceId == 1 && sequence.Steps[2].SourceId == 2, "Multipliers ran before bonuses.");
+        // Rig contributions resolve along the Line, Rod end first: 20 × 3 = 60, + 30 = 90, × 4 = 360.
+        Check(sequence.Steps.Select(s => s.Value).SequenceEqual(new decimal[] { 20, 60, 90, 360 }) && score.Points == 360, "Incorrect canonical score progression.");
+        Check(sequence.Steps[1].SourceId == 2 && sequence.Steps[2].SourceId == 1 && sequence.Steps[3].SourceId == 3, "Rig contributions left Line order.");
+        ValidateLineOrder();
         Check(sequence.Steps.Count == 4, "Attempt recovery became a scoring operation.");
         // The Strike card's caption names what it rams with: HIT (even on a critical), then CRITICAL, then STREAK.
         var streaked = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 0, 1, Array.Empty<LandingContribution>(), 1, 1.5m, 1.25m));
@@ -135,8 +137,13 @@ public static class LandingScoreRushChecks
         var uneven = new[] { new LandingContribution(20, "Foundation", 1, 1) }
             .Concat(Enumerable.Range(0, 15).Select(i => new LandingContribution(i, "Multiply", 0, 2))).ToArray();
         var worst = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 1, 32768, uneven));
-        Check(worst.Steps.Count == 10 && worst.Intensity == 1 && worst.Duration < LandingScoreSequence.MaximumDuration
-            && worst.Steps.Skip(1).All(s => s.EndAt - s.Time >= .49999f), "Nine grouped beats plus both three-turn boundaries exceed the timing budget.");
+        Check(worst.Steps.Count == 9 && worst.Intensity == 1 && worst.Duration < LandingScoreSequence.MaximumDuration
+            && worst.Steps.Skip(1).All(s => s.EndAt - s.Time >= .49999f), "Eight grouped beats plus both turn boundaries exceed the timing budget.");
+        var alternating = Enumerable.Range(0, 150).Select(i => new LandingContribution(i, i % 2 == 0 ? "Add" : "Multiply", i % 2 == 0 ? 1 : 0, i % 2 == 0 ? 1 : 1.01m)).ToArray();
+        decimal alternatingProduct = 1; foreach (var item in alternating) alternatingProduct *= item.Multiplier;
+        var zigzag = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 75, alternatingProduct, alternating));
+        Check(zigzag.Steps.Count == 9 && zigzag.Steps.Last().Value == zigzag.Score.Points && zigzag.Duration < LandingScoreSequence.MaximumDuration
+            && zigzag.Steps.Skip(1).All(s => !s.Multiply && s.Amount == s.Value - s.PreviousValue), "Alternating rigs exceed eight beats or mislabel mixed groups.");
         for (int count = 1; count <= 150; count++)
         {
             var contributions = Enumerable.Range(0, count).Select(i => new LandingContribution(i, "Dense", 1, 1.01m)).ToArray();
@@ -144,6 +151,29 @@ public static class LandingScoreRushChecks
             var dense = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, count, product, contributions));
             Check(dense.Duration < LandingScoreSequence.MaximumDuration && dense.Steps.Skip(1).All(s => s.EndAt - s.Time >= .49999f), "Boundary turns exceed the feedback bound or remove readable collisions.");
         }
+    }
+
+    /// <summary>Checks Line-order resolution: placement changes the result, the Strike card's HIT rams first and its CRITICAL last,
+    /// and the explanation formula reads in the same order.</summary>
+    private static void ValidateLineOrder()
+    {
+        var adderFirst = new LandingScore(LandingAccuracy.Hit, 12, 4, 2, new[] { new LandingContribution(1, "Add", 4, 1), new LandingContribution(2, "Double", 0, 2) });
+        var doublerFirst = new LandingScore(LandingAccuracy.Hit, 12, 4, 2, new[] { new LandingContribution(2, "Double", 0, 2), new LandingContribution(1, "Add", 4, 1) });
+        Check(adderFirst.Points == 32 && doublerFirst.Points == 28, "Placement along the Line does not change the result.");
+        var critical = new LandingScore(LandingAccuracy.Critical, 20, 5, 2, new[] { new LandingContribution(1, "Add", 5, 1), new LandingContribution(2, "Double", 0, 2) }, 0, 1.5m);
+        var steps = new LandingScoreSequence(critical).Steps;
+        Check(critical.PointsBeforeCritical == 50 && critical.Points == 75 && steps.Select(s => s.SourceId).SequenceEqual(new[] { LandingScoreSequence.StrikeSourceId, 1, 2, LandingScoreSequence.CriticalSourceId })
+            && steps.Select(s => s.Value).SequenceEqual(new decimal[] { 20, 25, 50, 75 }), "The HIT does not ram first and the CRITICAL last around the Line.");
+        var both = new LandingScore(LandingAccuracy.Hit, 10, 3, 2, new[] { new LandingContribution(7, "Both", 3, 2) });
+        var twice = new LandingScoreSequence(both).Steps;
+        Check(both.Points == 26 && twice.Count == 3 && twice[1].SourceId == 7 && !twice[1].Multiply && twice[2].SourceId == 7 && twice[2].Multiply
+            && LandingCardHandoff.DurationFor(new LandingScoreSequence(both), 2) == 0, "A creature's bonus does not precede its own multiplier without a flip.");
+        Check(LandingStrikeFeedback.LineFormula(doublerFirst) == "12 × 2 + 4" && LandingStrikeFeedback.LineFormula(adderFirst) == "(12 + 4) × 2"
+            && LandingStrikeFeedback.LineFormula(adderFirst, true) == "(12 + 4) × 2" && LandingStrikeFeedback.LineFormula(doublerFirst, true) == "(12 × 2 + 4)",
+            "The explanation formula does not read in Line order.");
+        bool rejected = false;
+        try { new LandingScore(LandingAccuracy.Hit, 10, 9, 1, new[] { new LandingContribution(1, "Add", 3, 1) }); } catch (ArgumentException) { rejected = true; }
+        Check(rejected, "Totals that disagree with their contributions were accepted.");
     }
 
     /// <summary>Checks cumulative per-strike fill, the third-of-Resistance threshold and one bounded final drain.</summary>

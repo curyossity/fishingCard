@@ -52,9 +52,9 @@ Precision is 1 at the zone's center and 0 at its edge: `base = 1 + 19 × precisi
 
 Model:
 
-`Strike Points = (Accuracy Base + Applicable Rig Bonuses) × Product of Applicable Rig Multipliers × Critical (1.5 on a critical hit, otherwise 1)`
+`Strike Points = Line(Accuracy Base) × Critical (1.5 on a critical hit, otherwise 1)`, where Line resolves the rig in order: starting from the Accuracy Base, each rig creature from the Rod end to the Line Tip applies its eligible contributions in turn, adding a bonus to, or multiplying, everything before it.
 
-Resolve matching flat bonuses first, then multiply all matching multipliers, then the critical multiplier. Retain fractional points rather than inventing a final integer-rounding rule. Example: a dead-center critical (base 20), bonus +5 and multiplier ×2 gives (20 + 5) × 2 × 1.5 = **75**. A score is computed once and added once; animation and UI refresh must not rerun effects.
+Position therefore matters for every scoring creature: adders are worth most toward the Rod, multipliers toward the Tip. A creature with several rules applies them in authored order. Retain fractional points rather than inventing a final integer-rounding rule. Example: a dead-center critical (base 20) with a +5 creature nearer the Rod and a ×2 creature nearer the Tip gives (20 + 5) × 2 × 1.5 = **75**; swapped, it gives (20 × 2 + 5) × 1.5 = **67.5**. The Strike card's HIT is always the first ram and the critical the last; the rig creatures ram in between in Line order. A score is computed once and added once; animation and UI refresh must not rerun effects.
 
 A normal Miss receives no ordinary successful-strike bonuses or multipliers and scores zero. Only an explicitly authored Miss scoring rule may change that behavior. Ability conditions must be deterministic and understandable. Reject invalid/nonfinite/negative authoring before entering Land; reject arithmetic overflow without consuming an attempt or selecting an unrelated outcome.
 
@@ -62,7 +62,7 @@ A normal Miss receives no ordinary successful-strike bonuses or multipliers and 
 
 Capture committed species, stable IDs, effective tags, levels and primary abilities. Never include the encountered creature or a placement preview. Each species counts once for adjacency and contiguous groups, regardless of upgrade level or collected copies.
 
-`RigRuntime.SnapshotForLanding` resolves current positional conditions and level amounts into immutable source-attributed flat bonuses and multipliers. Flat bonuses resolve before multiplier products. Successful/Hit/Critical/explicit-Miss conditions remain distinct (Hit means a non-critical hit; abilities written for the former Good and Perfect grades now mean a non-critical hit and a critical hit). Extra attempts and protected Misses are captured as encounter-local allowances; a protected Miss does not consume an attempt. Ordinary bonuses still do not score on Miss.
+`RigRuntime.SnapshotForLanding` resolves current positional conditions and level amounts into immutable source-attributed flat bonuses and multipliers. Contributions keep Line order (Rod end first), the order they resolve in. Successful/Hit/Critical/explicit-Miss conditions remain distinct (Hit means a non-critical hit; abilities written for the former Good and Perfect grades now mean a non-critical hit and a critical hit). Extra attempts and protected Misses are captured as encounter-local allowances; a protected Miss does not consume an attempt. Ordinary bonuses still do not score on Miss.
 
 The [Rig Building specification](Rig%20Building%20Mechanic.md) owns unique species, upgrades, ability authoring and sale-value derivation. Examples there are not automatically assigned to actual species. Techniques, physical accuracy assistance and other effect families need approved content/handlers.
 

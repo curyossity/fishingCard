@@ -49,45 +49,52 @@ public sealed class LandingScoreSequence
     public int OperationCount { get; }
     public int Tier => Intensity >= .75f ? 2 : Intensity >= .3f ? 1 : 0;
 
-    /// <summary>Schedules canonical additions before multipliers with gain-based emphasis and bounded grouped pacing.</summary>
+    /// <summary>Schedules the strike's operations in Line order (Rod end to Line Tip) with gain-based emphasis and bounded grouped
+    /// pacing; the Strike card's HIT comes first and its critical and streak multipliers last.</summary>
     public LandingScoreSequence(LandingScore score)
     {
         Score = score ?? throw new ArgumentNullException(nameof(score));
         double amplification = (double)(score.Points / Math.Max(1, score.Base));
         Intensity = score.Points <= 0 ? 0 : (float)Math.Max(0, Math.Min(1, Math.Log10(Math.Max(1, amplification)) / 1.5));
-        var additions = score.Contributions.Where(c => c.Bonus != 0).ToArray();
-        var multipliers = score.Contributions.Where(c => c.Multiplier != 1).ToArray();
-        OperationCount = additions.Length + multipliers.Length;
+        // Every bonus and every multiplier is one operation, in Line order (Rod end to Line Tip, each creature's rules in order).
+        var operations = new List<(LandingContribution Source, bool Multiply)>();
+        foreach (var item in score.Contributions)
+        {
+            if (item.Bonus != 0) operations.Add((item, false));
+            if (item.Multiplier != 1) operations.Add((item, true));
+        }
+        OperationCount = operations.Count;
         bool scoring = score.Points > 0;
         var steps = new List<Step> { new Step(StrikeSourceId, score.Base, score.Base, false, 0, scoring ? .52f : .28f) };
-        decimal subtotal = score.Base, product = 1;
+        decimal running = score.Base;
         float time = scoring ? .60f : .34f;
-        // Uncapped rigs retain every operation, but present related operations together instead of unreadable rapid flashes.
+        // Uncapped rigs retain every operation, but present at most eight beats: neighbouring operations along the Line ram
+        // together instead of as unreadable rapid flashes. Grouping never reorders the Line. A group of one kind shows its
+        // combined bonus or factor; a group mixing both shows the points it delivered.
         int batchSize = Math.Max(1, (int)Math.Ceiling(OperationCount / 8.0));
-        for (int offset = 0; offset < additions.Length; offset += batchSize)
+        for (int start = 0; start < operations.Count;)
         {
-            var group = additions.Skip(offset).Take(batchSize).ToArray(); decimal amount = 0;
-            foreach (var item in group) { subtotal = checked(subtotal + item.Bonus); amount += item.Bonus; }
-            decimal previous = steps[steps.Count - 1].Value;
-            float strength = StrengthFor(previous, subtotal, score.Base);
-            float span = Math.Max(.50f, .58f + strength * .18f - (steps.Count - 1) * .009f);
-            steps.Add(new Step(group[0].SourceId, subtotal, amount, false, time, span, group.Select(c => c.SourceId).ToArray(), previous, strength));
-            time += span;
-        }
-        for (int offset = 0; offset < multipliers.Length; offset += batchSize)
-        {
-            var group = multipliers.Skip(offset).Take(batchSize).ToArray(); decimal amount = 1;
-            foreach (var item in group)
+            int end = Math.Min(operations.Count, start + batchSize);
+            var batch = operations.Skip(start).Take(end - start).ToArray();
+            var group = batch.Select(o => o.Source).ToArray();
+            bool multiply = batch.All(o => o.Multiply), mixed = !multiply && batch.Any(o => o.Multiply);
+            decimal previous = running, amount = multiply ? 1 : 0;
+            foreach (var operation in batch)
             {
-                product = checked(product * item.Multiplier);
-                amount = amount > 1 && item.Multiplier > 1 && amount > decimal.MaxValue / item.Multiplier ? decimal.MaxValue : amount * item.Multiplier;
+                var item = operation.Source;
+                if (operation.Multiply)
+                {
+                    running = checked(running * item.Multiplier);
+                    if (multiply) amount = amount > 1 && item.Multiplier > 1 && amount > decimal.MaxValue / item.Multiplier ? decimal.MaxValue : amount * item.Multiplier;
+                }
+                else { running = checked(running + item.Bonus); amount += item.Bonus; }
             }
-            decimal value = product > 1 && subtotal > decimal.MaxValue / product ? decimal.MaxValue : subtotal * product;
-            decimal previous = steps[steps.Count - 1].Value;
-            float strength = StrengthFor(previous, value, score.Base);
-            float span = .68f + strength * .22f;
-            steps.Add(new Step(group[0].SourceId, value, amount, true, time, span, group.Select(c => c.SourceId).ToArray(), previous, strength));
+            if (mixed) amount = running - previous;
+            float strength = StrengthFor(previous, running, score.Base);
+            float span = multiply ? .68f + strength * .22f : Math.Max(.50f, .58f + strength * .18f - (steps.Count - 1) * .009f);
+            steps.Add(new Step(group[0].SourceId, running, amount, multiply, time, span, group.Select(c => c.SourceId).ToArray(), previous, strength));
             time += span;
+            start = end;
         }
         if (score.Critical != 1 && scoring)
         {
