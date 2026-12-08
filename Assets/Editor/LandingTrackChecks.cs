@@ -27,6 +27,47 @@ public static class LandingTrackChecks
         return turns;
     }
 
+    /// <summary>The critical float plunks, is pulled under first, bobs back past rest and settles on the art's pixel grid;
+    /// ripples leave at the plunk and later pushes, spread, fade and shrink; reduced motion holds a still float in one ring.</summary>
+    private static void ValidateFloatMotion()
+    {
+        const float step = 1 / 240f;
+        float lowest = 0, highestAfter = 0, lowestAt = 0;
+        bool grid = true;
+        for (float age = 0; age < LandingCriticalMarker.FadeAt + LandingCriticalMarker.FadeSeconds; age += step)
+        {
+            float bob = LandingCriticalMarker.Bob(age, false);
+            grid &= Mathf.Approximately(bob % LandingRippleGraphic.Cell, 0);
+            if (bob < lowest) { lowest = bob; lowestAt = age; }
+            if (age > lowestAt && lowestAt > 0) highestAfter = Mathf.Max(highestAfter, bob);
+        }
+        Check(LandingCriticalMarker.Bob(0, false) == LandingCriticalMarker.Lift && LandingCriticalMarker.Bob(LandingCriticalMarker.DropSeconds, false) == 0,
+            "The float does not drop onto the water.");
+        Check(lowest <= -LandingCriticalMarker.SinkDepth * .6f && lowestAt < LandingCriticalMarker.DropSeconds + LandingCriticalMarker.BobPeriod * .5f,
+            "The float is not pulled under first (" + lowest + " at " + lowestAt + ").");
+        Check(highestAfter > 0 && highestAfter < -lowest, "The float does not bob back above rest with a smaller swing.");
+        Check(Mathf.Abs(LandingCriticalMarker.Bob(LandingCriticalMarker.FadeAt, false)) <= 2, "The float has not settled before it fades.");
+        Check(grid, "The float leaves its two-pixel grid.");
+        Check(LandingCriticalMarker.Bob(.2f, true) == 0, "The float moves under reduced motion.");
+        Check(LandingCriticalMarker.Ripple(LandingCriticalMarker.DropSeconds + .01f, 0, false, out float r0, out float a0) && r0 < 16 && a0 > .9f
+            && !LandingCriticalMarker.Ripple(LandingCriticalMarker.DropSeconds - .01f, 0, false, out _, out _),
+            "The first ripple does not start small and bright when the float hits the water.");
+        Check(LandingCriticalMarker.Ripple(LandingCriticalMarker.DropSeconds + .6f, 0, false, out float r1, out float a1) && r1 > 50 && a1 < a0,
+            "Ripples do not spread and fade.");
+        Check(!LandingCriticalMarker.Ripple(LandingCriticalMarker.RippleStart(0) + LandingCriticalMarker.RippleSeconds, 0, false, out _, out _),
+            "A ripple outlives its life.");
+        Check(LandingCriticalMarker.Ripple(LandingCriticalMarker.RippleStart(1) + .3f, 1, false, out float later, out float laterA)
+            && LandingCriticalMarker.Ripple(LandingCriticalMarker.RippleStart(0) + .3f, 0, false, out float first, out float firstA) && later < first && laterA < firstA,
+            "Later ripples are not smaller and fainter.");
+        Check(LandingCriticalMarker.Ripple(.5f, 0, true, out float still, out _) && still == LandingCriticalMarker.ReducedRippleRadius
+            && !LandingCriticalMarker.Ripple(1f, 1, true, out _, out _), "Reduced motion does not hold one still ring.");
+        var cells = new System.Collections.Generic.HashSet<Vector2Int>();
+        LandingRippleGraphic.Rasterize(40, LandingRippleGraphic.Half.Far, cells); int far = cells.Count; bool farUp = cells.All(c => c.y >= 0);
+        LandingRippleGraphic.Rasterize(40, LandingRippleGraphic.Half.Near, cells); bool nearDown = cells.All(c => c.y < 0);
+        Check(far > 20 && cells.Count > 20 && farUp && nearDown && cells.Max(c => c.x) >= 18 && cells.Max(c => c.x) <= 20 && cells.Min(c => c.x) >= -20,
+            "Ripple rings are not split at the water line into a far and a near half on the pixel grid.");
+    }
+
     /// <summary>Best-point fish grading, critical step placement and value, Strike-card handoffs, crit labels and the marker's pop and fade.</summary>
     [MenuItem("Fishing Cards/Validation/Landing Precision Track (Rules)")]
     public static int ValidateRules()
@@ -77,7 +118,8 @@ public static class LandingTrackChecks
         }
         Check(turns == 3 && !afterCritical, "The Strike panel turns other than into the rig, between contributors and back for the critical (" + turns + " turns).");
         Check(LandingCriticalMarker.Scale(LandingCriticalMarker.PopSeconds, false) > 1.2f && Mathf.Approximately(LandingCriticalMarker.Scale(LandingCriticalMarker.SettleSeconds + .01f, false), 1)
-            && LandingCriticalMarker.Scale(.05f, true) == 1, "The critical marker does not pop and settle, or pops under reduced motion.");
+            && LandingCriticalMarker.Scale(.05f, true) == 1, "The critical label does not pop and settle, or pops under reduced motion.");
+        ValidateFloatMotion();
         Check(LandingCriticalMarker.Opacity(0) == 1 && LandingCriticalMarker.Opacity(LandingCriticalMarker.FadeAt + LandingCriticalMarker.FadeSeconds) == 0, "The critical marker does not appear at the strike and fade.");
         ValidateBubbleRules();
         return checks;
@@ -136,7 +178,7 @@ public static class LandingTrackChecks
             && !windowImage.raycastTarget && window.sizeDelta == LandingTrackSetup.WindowSize && windowImage.sprite.rect.size == LandingTrackSetup.WindowSize
             && Vector2.Distance(LandingTrackSetup.TopLeft(window), LandingTrackSetup.TopLeft(track) + LandingTrackSetup.WindowOffset) < .01f,
             "The window bar is missing, misplaced, scaled, or not directly beneath the track.");
-        foreach (string path in new[] { LandingTrackSetup.FishPath, LandingTrackSetup.WindowPath, LandingTrackSetup.BurstPath })
+        foreach (string path in new[] { LandingTrackSetup.FishPath, LandingTrackSetup.WindowPath, LandingTrackSetup.FloatPath })
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             Check(importer.filterMode == FilterMode.Point && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed, "Track art is filtered or compressed: " + path);
@@ -145,10 +187,23 @@ public static class LandingTrackChecks
         var marker = (LandingCriticalMarker)rush.FindProperty("criticalMarker").objectReferenceValue;
         Check(marker != null && marker.transform.parent == track.parent && !marker.gameObject.activeSelf, "The critical marker is unbound, inside the track's mask, or showing at rest.");
         var markerData = new SerializedObject(marker);
-        var burst = (UnityEngine.UI.Image)markerData.FindProperty("burst").objectReferenceValue;
+        var floatRect = (RectTransform)markerData.FindProperty("floatImage").objectReferenceValue;
+        var floatImage = floatRect == null ? null : floatRect.GetComponent<UnityEngine.UI.Image>();
         var label = (TMPro.TMP_Text)markerData.FindProperty("label").objectReferenceValue;
-        Check(markerData.FindProperty("track").objectReferenceValue == track && AssetDatabase.GetAssetPath(burst.sprite) == LandingTrackSetup.BurstPath && label.text == "CRITICAL",
-            "The critical marker is not the burst and CRITICAL label on the track.");
+        var farRipples = (LandingRippleGraphic)markerData.FindProperty("farRipples").objectReferenceValue;
+        var nearRipples = (LandingRippleGraphic)markerData.FindProperty("nearRipples").objectReferenceValue;
+        Check(markerData.FindProperty("track").objectReferenceValue == track && floatImage != null && AssetDatabase.GetAssetPath(floatImage.sprite) == LandingTrackSetup.FloatPath
+            && floatRect.sizeDelta == floatImage.sprite.rect.size * LandingTrackSetup.FloatScale && markerData.FindProperty("floatRest").vector2Value == floatRect.anchoredPosition
+            && label != null && label.text == "CRITICAL" && marker.transform.Find("Burst") == null,
+            "The critical marker is not the float and CRITICAL label on the track.");
+        var clip = floatRect == null ? null : floatRect.parent as RectTransform;
+        Check(clip != null && clip.GetComponent<UnityEngine.UI.RectMask2D>() != null && clip.pivot.y == 0 && clip.anchoredPosition.y == LandingTrackSetup.Waterline,
+            "The float is not clipped at the water line.");
+        Check(farRipples != null && nearRipples != null && farRipples.Layer == LandingRippleGraphic.Half.Far && nearRipples.Layer == LandingRippleGraphic.Half.Near
+            && !farRipples.raycastTarget && !nearRipples.raycastTarget && farRipples.transform.parent == marker.transform && nearRipples.transform.parent == marker.transform
+            && farRipples.transform.GetSiblingIndex() < clip.GetSiblingIndex() && clip.GetSiblingIndex() < nearRipples.transform.GetSiblingIndex()
+            && nearRipples.transform.GetSiblingIndex() < label.transform.GetSiblingIndex(),
+            "Ripples are unbound, intercept input, or are not layered far half, float, near half, label.");
         var bubbleLayer = (LandingTankBubbles)rush.FindProperty("bubbles").objectReferenceValue;
         var ceiling = LandingTrackSetup.BubbleCeiling(track.parent); var scoreCard = track.parent.Find("Score collision card");
         Check(bubbleLayer != null && bubbleLayer.transform.parent == track.parent && bubbleLayer.Tank == track && !bubbleLayer.raycastTarget
@@ -214,7 +269,18 @@ public static class LandingTrackChecks
             float expectedX = track.localPosition.x + Mathf.Lerp(track.rect.xMin, track.rect.xMax, (float)receipt.FishPosition);
             Check(marker.gameObject.activeSelf && Math.Abs(markerRect.localPosition.x - expectedX) < .5f && marker.GetComponent<CanvasGroup>().alpha > .99f,
                 "The critical marker is not showing where the fish struck.");
+            var floatMoving = (RectTransform)new SerializedObject(marker).FindProperty("floatImage").objectReferenceValue;
+            var near = (LandingRippleGraphic)new SerializedObject(marker).FindProperty("nearRipples").objectReferenceValue;
+            // Mid-plunge (a frame either side still reads as deep under): the float is well below its resting line in its ripple.
+            Check(floatMoving.anchoredPosition.y - new SerializedObject(marker).FindProperty("floatRest").vector2Value.y <= -8
+                && near.Rings.Count > 0, "The float is not plunging in its ripples on the presentation clock.");
             Capture("Critical-Marker");
+            // Later, the first ripple has spread wide around the float in both its far and near halves.
+            yield return Seek(rush, .42f);
+            var far = (LandingRippleGraphic)new SerializedObject(marker).FindProperty("farRipples").objectReferenceValue;
+            Check(marker.gameObject.activeSelf && near.Rings.Count > 0 && near.Rings[0].x > 40 && far.Rings.Count == near.Rings.Count,
+                "The float's ripple has not spread around it.");
+            Capture("Critical-Ripples");
             var critStep = sequence.Steps.Last();
             yield return Seek(rush, critStep.ImpactAt + .06f);
             var bubbles = (LandingTankBubbles)rushData.FindProperty("bubbles").objectReferenceValue;

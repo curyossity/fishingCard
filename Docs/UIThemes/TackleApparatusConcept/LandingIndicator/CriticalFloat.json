@@ -1,0 +1,7 @@
+{
+  "asset": "Assets/UIThemes/TackleApparatus/Art/Landing/Indicators/critical-float.png",
+  "source": "critical-float-source.png",
+  "authorship": "Supplied by the project owner, generated in ChatGPT (December 2026) as a static critical-hit float for the Landing timing track. Original illustration of a generic red and cream fishing bobber; no game artwork copied.",
+  "processing": "Tools/Art/make_critical_float.py reduces it to 24 x 37 native pixels (most common colour per cell centre, binary alpha). The sinking, bobbing and ripple animation is drawn in code (LandingCriticalMarker, LandingRippleGraphic).",
+  "sha256": "bdc731b8149ddd1fff64b948f373206366f40d9c57b79e73529b99c47fb9d7ab"
+}

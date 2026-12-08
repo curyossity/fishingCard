@@ -12,13 +12,11 @@ Outputs (transparent PNG) into Assets/UIThemes/TackleApparatus/Art/Landing/Indic
                         moving water line samples. Exactly the opening's size.
   tank-bubbles.png    - three bubble sizes (8 x 8 native cells, smallest first) that rise out of a full tank as the
                         big-strike anticipation cue (LandingTankBubbles).
-  critical-burst.png  - the critical-hit marker: an eight-ray gold starburst with a white-hot core, shown where the fish
-                        struck when it reached the zone's hidden critical core.
   preview.png         - (optional, scratch) the empty window and a half-filled one, with a sunbeam zone and the fish over
                         a real capture, for review only.
 
 The moving fish is the original generic marker (Docs/UIThemes/TackleApparatusConcept/LandingIndicator), copied by
-LandingTrackSetup. The zone is drawn in Unity by LandingZoneGraphic (a smooth sunbeam) so it has no visible sections at any
+LandingTrackSetup. The critical-hit float comes from Tools/Art/make_critical_float.py. The zone is drawn in Unity by LandingZoneGraphic (a smooth sunbeam) so it has no visible sections at any
 assisted width; zone_preview below approximates it. Palette ramps match Tools/Art/make_combat_cards.py and the machine
 housing (sampled from the painted Tackle Apparatus assets). Light from the top left. Deterministic (seeded).
 
@@ -213,48 +211,6 @@ def bubbles():
     return px
 
 
-def burst():
-    """23 x 23 native eight-ray star: long cardinal rays, shorter diagonals, white-hot core, gold body, ember tips, outline."""
-    n = 23
-    c = (n - 1) / 2
-    shape = np.zeros((n, n), bool)
-    level = np.zeros((n, n), float)
-    for y in range(n):
-        for x in range(n):
-            dx, dy = x - c, y - c
-            r = math.hypot(dx, dy)
-            a = math.atan2(dy, dx)
-            cardinal = abs(math.cos(2 * a)) ** 6
-            diagonal = abs(math.sin(2 * a)) ** 6
-            reach = 3.2 + 7.6 * cardinal + 4.4 * diagonal
-            if r <= reach:
-                shape[y, x] = True
-                level[y, x] = r / max(reach, 1e-6)
-    px = np.zeros((n, n, 4), np.uint8)
-    for y in range(n):
-        for x in range(n):
-            if not shape[y, x]:
-                continue
-            r = math.hypot(x - c, y - c)
-            if r < 1.6: idx = 6
-            elif r < 2.9: idx = 5
-            else:
-                t = level[y, x]
-                idx = 4 if t < .45 else 3 if t < .7 else 2 if t < .88 else 1
-            # Top-left light: nudge the upper-left half of each ray one step brighter.
-            if (x - c) + (y - c) < -1 and idx < 5 and r >= 2.9: idx += 1
-            px[y, x, :3] = FIRE[idx]
-            px[y, x, 3] = 255
-    for y in range(n):
-        for x in range(n):
-            if shape[y, x]:
-                continue
-            if any(0 <= y + j < n and 0 <= x + i < n and shape[y + j, x + i] for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                px[y, x, :3] = OUTLINE
-                px[y, x, 3] = 255
-    return px
-
-
 def zone_preview(width, height):
     """Approximates LandingZoneGraphic's default sunbeam at reference resolution for the review composite."""
     edge, center = np.array((104, 196, 186, 40), float), np.array((255, 228, 150, 178), float)
@@ -272,9 +228,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     window_img = save(window(), OUT / "track-window.png")
     water_img = save(water(), OUT / "track-water.png")
-    burst_img = save(burst(), OUT / "critical-burst.png")
     bubble_img = save(bubbles(), OUT / "tank-bubbles.png")
-    print("wrote", window_img.size, water_img.size, burst_img.size, bubble_img.size, "into", OUT)
+    print("wrote", window_img.size, water_img.size, bubble_img.size, "into", OUT)
     if len(sys.argv) > 1:
         # Compose at 1080p reference scale over the committed 4K Track capture (downscaled by two): empty, then half full.
         base = Image.open(ROOT / "Docs/Validation/PrecisionTrack/Track.png").convert("RGBA").resize((1920, 1080), Image.NEAREST)

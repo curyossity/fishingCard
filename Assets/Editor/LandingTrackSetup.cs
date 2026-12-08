@@ -12,7 +12,7 @@ using UnityEngine.UI;
 public static class LandingTrackSetup
 {
     public const string Folder = TackleDiscoverArtSetup.Root + "Art/Landing/Indicators/";
-    public const string FishPath = Folder + "generic-fish.png", WindowPath = Folder + "track-window.png", WaterPath = Folder + "track-water.png", BurstPath = Folder + "critical-burst.png";
+    public const string FishPath = Folder + "generic-fish.png", WindowPath = Folder + "track-window.png", WaterPath = Folder + "track-water.png", FloatPath = Folder + "critical-float.png";
     public const string FishSource = "Docs/UIThemes/TackleApparatusConcept/LandingIndicator/generic-fish.png";
     public const string ZoneName = "Strike Zone", FishName = "Fish Indicator", MarkerName = "Critical Marker", WindowName = "Track Window", BubblesName = "Tank Bubbles";
     public const string BubblesPath = Folder + "tank-bubbles.png";
@@ -20,8 +20,13 @@ public static class LandingTrackSetup
     public static readonly Vector2 WindowOffset = new Vector2(-16, 14);
     /// <summary>The window art's native pixels are two reference pixels, so its sprite is drawn at its exported size.</summary>
     public static readonly Vector2 WindowSize = new Vector2(994, 120);
-    /// <summary>The crit burst is drawn at 2x its 2x-scaled art (its native pixels read as 4 reference pixels), so it marks the hit without hiding the zone.</summary>
-    public const float BurstScale = 2;
+    /// <summary>The critical float's native pixels are two reference pixels, the timing window's scale (Tools/Art/make_critical_float.py).</summary>
+    public const float FloatScale = 2;
+    /// <summary>The water line the float rests on and its ripples spread from, below the track's centre; how deep the float's
+    /// tip rests under it; and the CRITICAL label's height above the line.</summary>
+    public const float Waterline = -18, FloatRestDepth = 6, LabelHeight = 94;
+    /// <summary>Pale foam for the ripple rings, matching the strike water's surface.</summary>
+    public static readonly Color RippleColor = new Color32(214, 244, 236, 235);
     private static readonly string[] Retired = { "landing-zone", "perfect-band", "generic-fish", "Strike Needle" };
 
     /// <summary>Updates the existing Landing prefab in place.</summary>
@@ -45,7 +50,7 @@ public static class LandingTrackSetup
         var track = (RectTransform)data.FindProperty("track").objectReferenceValue;
         if (track == null) throw new InvalidOperationException("Landing presentation has no timing track.");
         CopyFish();
-        var fishSprite = ImportSprite(FishPath); var burstSprite = ImportSprite(BurstPath); var windowSprite = ImportSprite(WindowPath);
+        var fishSprite = ImportSprite(FishPath); var floatSprite = ImportSprite(FloatPath); var windowSprite = ImportSprite(WindowPath);
 
         int slot = -1;
         foreach (string name in Retired)
@@ -87,18 +92,33 @@ public static class LandingTrackSetup
         var markerRect = stage.Find(MarkerName) as RectTransform ?? new GameObject(MarkerName, typeof(RectTransform), typeof(CanvasGroup), typeof(LandingCriticalMarker)).GetComponent<RectTransform>();
         markerRect.SetParent(stage, false);
         markerRect.anchorMin = markerRect.anchorMax = track.anchorMin; markerRect.pivot = new Vector2(.5f, .5f);
-        markerRect.sizeDelta = burstSprite.rect.size * BurstScale;
+        markerRect.sizeDelta = new Vector2(LandingCriticalMarker.RippleRadius * 2 + 8, 2 * LabelHeight);
+        markerRect.localScale = Vector3.one; markerRect.localRotation = Quaternion.identity;
         markerRect.SetSiblingIndex(track.GetSiblingIndex() + 1);
         var group = markerRect.GetComponent<CanvasGroup>(); group.blocksRaycasts = false; group.interactable = false; group.alpha = 0;
 
-        var burstRect = markerRect.Find("Burst") as RectTransform ?? new GameObject("Burst", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
-        burstRect.SetParent(markerRect, false); Center(burstRect, burstSprite.rect.size * BurstScale);
-        var burst = burstRect.GetComponent<Image>(); burst.sprite = burstSprite; burst.raycastTarget = false;
+        var retiredBurst = markerRect.Find("Burst");
+        if (retiredBurst != null) UnityEngine.Object.DestroyImmediate(retiredBurst.gameObject);
+        // Far ripple halves, then the float clipped at the water line (so it disappears as it is pulled under), then the near
+        // ripple halves in front of it, then the label.
+        var far = Ripples(markerRect, "Far Ripples", LandingRippleGraphic.Half.Far, 0);
+        var clip = markerRect.Find("Float Clip") as RectTransform ?? new GameObject("Float Clip", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+        clip.SetParent(markerRect, false); clip.SetSiblingIndex(1);
+        clip.anchorMin = clip.anchorMax = new Vector2(.5f, .5f); clip.pivot = new Vector2(.5f, 0);
+        clip.anchoredPosition = new Vector2(0, Waterline); clip.sizeDelta = new Vector2(markerRect.sizeDelta.x, LabelHeight * 2);
+        clip.localScale = Vector3.one; clip.localRotation = Quaternion.identity;
+        var floatRect = clip.Find("Float") as RectTransform ?? new GameObject("Float", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
+        floatRect.SetParent(clip, false);
+        floatRect.anchorMin = floatRect.anchorMax = new Vector2(.5f, 0); floatRect.pivot = new Vector2(.5f, 0);
+        floatRect.sizeDelta = floatSprite.rect.size * FloatScale; floatRect.anchoredPosition = new Vector2(0, -FloatRestDepth);
+        floatRect.localScale = Vector3.one; floatRect.localRotation = Quaternion.identity;
+        var floatImage = floatRect.GetComponent<Image>(); floatImage.sprite = floatSprite; floatImage.raycastTarget = false; floatImage.preserveAspect = false;
+        var near = Ripples(markerRect, "Near Ripples", LandingRippleGraphic.Half.Near, 2);
 
         var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/PressStart2P.asset");
         var labelRect = markerRect.Find("Label") as RectTransform ?? new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<RectTransform>();
         labelRect.SetParent(markerRect, false); Center(labelRect, new Vector2(320, 40));
-        labelRect.anchoredPosition = new Vector2(0, burstSprite.rect.height * BurstScale * .5f + 14);
+        labelRect.anchoredPosition = new Vector2(0, Waterline + LabelHeight); labelRect.SetSiblingIndex(3);
         var label = labelRect.GetComponent<TextMeshProUGUI>();
         label.font = font; label.text = "CRITICAL"; label.fontSize = 26; label.alignment = TextAlignmentOptions.Center;
         label.color = LandingDamageNumbers.SlamColor; label.raycastTarget = false; label.textWrappingMode = TextWrappingModes.NoWrap;
@@ -106,7 +126,9 @@ public static class LandingTrackSetup
         if (outline != null) label.fontSharedMaterial = outline;
 
         var marker = new SerializedObject(markerRect.GetComponent<LandingCriticalMarker>());
-        Bind(marker, "track", track); Bind(marker, "root", markerRect); Bind(marker, "burst", burst); Bind(marker, "label", label); Bind(marker, "group", group);
+        Bind(marker, "track", track); Bind(marker, "root", markerRect); Bind(marker, "floatImage", floatRect);
+        Bind(marker, "farRipples", far); Bind(marker, "nearRipples", near); Bind(marker, "label", label); Bind(marker, "group", group);
+        marker.FindProperty("floatRest").vector2Value = floatRect.anchoredPosition;
         marker.ApplyModifiedPropertiesWithoutUndo();
         markerRect.gameObject.SetActive(false);
         var rushData = new SerializedObject(rush); Bind(rushData, "criticalMarker", markerRect.GetComponent<LandingCriticalMarker>());
@@ -127,6 +149,21 @@ public static class LandingTrackSetup
         bubbleData.ApplyModifiedPropertiesWithoutUndo();
         Bind(rushData, "bubbles", bubbles);
         rushData.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>One half-ring ripple layer centred on the water line, drawn in pale foam and never intercepting input.</summary>
+    private static LandingRippleGraphic Ripples(RectTransform marker, string name, LandingRippleGraphic.Half half, int sibling)
+    {
+        var rect = marker.Find(name) as RectTransform ?? new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(LandingRippleGraphic)).GetComponent<RectTransform>();
+        rect.SetParent(marker, false); rect.SetSiblingIndex(sibling);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = new Vector2(0, Waterline); rect.sizeDelta = new Vector2(LandingCriticalMarker.RippleRadius * 2 + 8, 48);
+        rect.localScale = Vector3.one; rect.localRotation = Quaternion.identity;
+        var ripples = rect.GetComponent<LandingRippleGraphic>();
+        ripples.Layer = half; ripples.color = RippleColor; ripples.raycastTarget = false;
+        new SerializedObject(ripples).ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(ripples);
+        return ripples;
     }
 
     /// <summary>The first stage layer the bubbles must stay beneath: the rarity banner, else the floating damage numbers.</summary>
