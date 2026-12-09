@@ -55,8 +55,10 @@ public sealed class LandingChallengeView : MonoBehaviour
         bool fresh = shownOccurrence != controller.Landing.Occurrence;
         bool returnReady = failure && !controller.LandingFeedbackPending && !outcome;
         strike.gameObject.SetActive(controller.LandingFeedbackPending || outcome || !failure && !controller.AwaitingRigPlacement);
-        strike.interactable = controller.LandingFeedbackPending || outcome || controller.LandingRevealPending || controller.RunActive && controller.Landing.CanStrike;
-        if (strikeCaption != null) strikeCaption.text = controller.LandingFeedbackPending ? "FINISH" : controller.LandingRevealPending || outcome ? "SKIP" : "STRIKE";
+        // Nothing in the game can be skipped: through the entrance, the attack sequence and the Landed/Escaped beat the button
+        // rests, still reading STRIKE, until the player can strike again.
+        strike.interactable = !Presenting && controller.RunActive && controller.Landing.CanStrike;
+        if (strikeCaption != null) strikeCaption.text = "STRIKE";
         returnToHarbor.gameObject.SetActive(returnReady);
         returnToHarbor.interactable = returnReady;
         artwork.Present(controller);
@@ -70,14 +72,17 @@ public sealed class LandingChallengeView : MonoBehaviour
         if (focused != null && !focused.transform.IsChildOf(transform)) return;
         Strike();
     }
-    /// <summary>Forwards keyboard/button input with occurrence and revision checks shared by both paths.</summary>
+    /// <summary>Whether a cosmetic beat (entrance, attack sequence, Landed/Escaped) is playing; none of them can be skipped.</summary>
+    private bool Presenting => controller.LandingRevealPending || controller.LandingFeedbackPending || controller.LandingOutcomePending;
+
+    /// <summary>
+    /// Forwards keyboard/button input with occurrence and revision checks shared by both paths. Input while a beat plays is
+    /// ignored: it cannot skip the beat and cannot queue the next strike.
+    /// </summary>
     private void Strike()
     {
-        if (controller == null) return;
-        if (controller.LandingRevealPending) controller.CompleteLandingReveal();
-        else if (controller.LandingFeedbackPending) controller.CompleteLandingFeedback();
-        else if (controller.LandingOutcomePending) controller.CompleteLandingOutcome();
-        else controller.TryStrikeLanding(controller.Landing.Occurrence, controller.Landing.Revision);
+        if (controller == null || Presenting) return;
+        controller.TryStrikeLanding(controller.Landing.Occurrence, controller.Landing.Revision);
     }
     /// <summary>Dismisses only an ended expedition before using the authored Harbor route.</summary>
     private void Return()

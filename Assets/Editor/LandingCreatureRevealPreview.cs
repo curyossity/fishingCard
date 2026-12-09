@@ -77,7 +77,7 @@ public static class LandingCreatureRevealPreview
         var stage = Stage.Find(); var creature = Representative(rarity); var timing = LandingRevealTiming.For(rarity);
         string folder = Frames + rarity + "/"; if (Directory.Exists(folder)) Directory.Delete(folder, true); Directory.CreateDirectory(folder);
         var identity = stage.Dress(creature); string message = stage.Message.text, caption = stage.StrikeCaption != null ? stage.StrikeCaption.text : null;
-        const string instruction = "Strike when the fish marker and zone align.  SPACE / STRIKE";
+        const string instruction = "Strike while the fish is in the zone: the closer to its center, the more it scores.  SPACE / STRIKE";
         // Long enough to show a Rare/Legendary banner folding away, otherwise the standard tail.
         float tail = LandingRarityBanner.Announces(rarity) ? Mathf.Max(Tail, timing.SettleAt + LandingRarityBanner.Lifetime(rarity) - timing.Duration + .25f) : Tail;
         int count = Mathf.CeilToInt((Lead + timing.Duration + tail) * Fps);
@@ -89,7 +89,7 @@ public static class LandingCreatureRevealPreview
                 if (t < timing.Duration)
                 {
                     stage.Reveal.Begin(rarity, Time.realtimeSinceStartupAsDouble - Mathf.Max(0, t), true); stage.Reveal.Tick();
-                    stage.Message.text = LandingRevealTiming.Caption; if (stage.StrikeCaption != null) stage.StrikeCaption.text = "SKIP";
+                    stage.Message.text = LandingRevealTiming.Caption; if (stage.StrikeCaption != null) stage.StrikeCaption.text = "STRIKE";
                 }
                 else
                 {

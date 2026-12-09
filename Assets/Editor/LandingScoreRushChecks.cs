@@ -387,6 +387,12 @@ public static class LandingScoreRushChecks
         yield return Strike(owner,LandingAccuracy.Critical);
         var receipt=owner.LastLandingStrike;Check(owner.LandingFeedbackPending&&rush.IsPlaying,"Accepted strike did not start a sequence.");
         Check(rush.Sequence.Steps.Count>=3,"Fixture lacks an addition and multiplier.");
+        // The player cannot skip the attack sequence: Space or the Strike button during it does nothing, and the button rests.
+        var challengeView=UnityEngine.Object.FindAnyObjectByType<LandingChallengeView>();
+        long struck=owner.Landing.Revision;
+        typeof(LandingChallengeView).GetMethod("Strike",Hidden).Invoke(challengeView,null);yield return null;
+        var strikeButton=(UnityEngine.UI.Button)new SerializedObject(challengeView).FindProperty("strike").objectReferenceValue;
+        Check(owner.LandingFeedbackPending&&rush.IsPlaying&&owner.Landing.Revision==struck&&!strikeButton.interactable,"The player skipped the attack sequence or the Strike button stayed live during it.");
         // The Strike card's face names what it rams with: HIT for the base strike even when critical, CRITICAL for the x1.5.
         var strikePanel=landing.GetComponentInChildren<LandingStrikePanel>(true);
         var strikeGrade=(TMP_Text)new SerializedObject(strikePanel).FindProperty("grade").objectReferenceValue;
@@ -426,8 +432,8 @@ public static class LandingScoreRushChecks
         reduced.SetIsOnWithoutNotify(true);rush.Tick();
         Check(rush.ReducedMotion,"Reduced-motion choice was ignored.");
         Check(owner.Landing.Points==points&&owner.Landing.Revision==revision&&owner.Landing.AttemptsRemaining==attempts,"Presentation reran scoring or attempts.");
-        owner.CompleteLandingFeedback();yield return null;
-        Check(!rush.IsPlaying,"Skip left animation running.");
+        owner.CompleteLandingFeedback();yield return null; // Validation fast-forward (editor only).
+        Check(!rush.IsPlaying,"Fast-forward left animation running.");
         // The Strike panel's label returns to its idle prompt (or the line's verdict, if the strike ended the encounter) once the
         // strike ends; contributors never stay in the slot.
         var restLabels=new[]{targetName,LandingStrikePanel.IdleLabel,"CREATURE LANDED","NO ATTEMPTS LEFT"};

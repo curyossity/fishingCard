@@ -131,7 +131,7 @@ public static class LandingCreatureRevealChecks
         }
     }
 
-    /// <summary>Exercises the real gate: held motion, rejected strikes, skip without striking, restored visuals and captured frames.</summary>
+    /// <summary>Exercises the real gate: held motion, rejected strikes and skips, restored visuals and captured frames.</summary>
     private static IEnumerator Run()
     {
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller;
@@ -155,7 +155,8 @@ public static class LandingCreatureRevealChecks
         Check(owner.LandingRevealPending && reveal.IsPlaying, "Accepting a creature did not start its entrance.");
         Check(reveal.Timing.Rarity == CardRarity.Rare, "Entrance ignored the creature's rarity.");
         Check(fade.alpha < .01f, "Creature face is visible before the entrance turns it over.");
-        Check(message.text == LandingRevealTiming.Caption && !message.text.Contains("RARE"), "Message band does not show only the skip hint.");
+        Check(message.text == LandingRevealTiming.Caption && !message.text.Contains("RARE"), "Message band shows a skip hint or the rarity during the entrance.");
+        Check(!strike.interactable, "The Strike button is live during the entrance.");
         int attempts = model.AttemptsRemaining; long revision = model.Revision;
         Check(!owner.TryStrikeLanding(model.Occurrence, model.Revision) && model.AttemptsRemaining == attempts && model.Revision == revision, "A strike was accepted during the entrance.");
         double fish = model.FishPosition, zone = model.ZonePosition;
@@ -173,19 +174,19 @@ public static class LandingCreatureRevealChecks
             reveal.Begin(CardRarity.Legendary, Time.realtimeSinceStartupAsDouble - frame.Item2); reveal.Tick();
             SlotMachineSceneChecks.Capture(landing.GetComponent<Canvas>(), "Legendary-" + frame.Item1 + ".png", 1920, 1080, Output);
         }
-        // Captures take real seconds; re-arm a fresh Rare entrance so the skip below happens before its face lands.
+        // Captures take real seconds; re-arm a fresh Rare entrance so the press below happens before its face lands.
         Check(owner.PreviewLandingReveal(CardRarity.Rare), "Could not re-arm the entrance after captures.");
         reveal.Begin(CardRarity.Rare, owner.LandingRevealStartedAt); reveal.Tick();
         Check(!reveal.Banner.IsShowing, "Banner appeared before the face landed.");
 
         strike.onClick.Invoke();
-        Check(!owner.LandingRevealPending, "Strike button did not skip the entrance.");
-        Check(model.AttemptsRemaining == attempts && model.Revision == revision, "Skipping the entrance also struck.");
+        Check(owner.LandingRevealPending && model.AttemptsRemaining == attempts && model.Revision == revision, "The player skipped the entrance or struck during it.");
+        owner.CompleteLandingReveal(); // Validation fast-forward (editor only).
         yield return null;
-        Check(!reveal.IsPlaying && fade.alpha == 1 && card.localScale == cardRest && stage.anchoredPosition == stageRest, "Skip left the panel or stage displaced.");
-        Check(!message.text.Contains("RARE") && message.text.StartsWith("Strike when"), "Rarity text leaked into the instruction.");
+        Check(!reveal.IsPlaying && fade.alpha == 1 && card.localScale == cardRest && stage.anchoredPosition == stageRest, "Ending the entrance left the panel or stage displaced.");
+        Check(!message.text.Contains("RARE") && message.text.StartsWith("Strike while"), "Rarity text leaked into the instruction.");
         var banner = reveal.Banner;
-        Check(banner.IsShowing && banner.Rarity == CardRarity.Rare, "Skipping a Rare entrance hid its banner.");
+        Check(banner.IsShowing && banner.Rarity == CardRarity.Rare, "Ending a Rare entrance early hid its banner.");
         for (int i = 0; i < 4; i++) yield return null;
         Check(model.FishPosition != fish || model.ZonePosition != zone, "Motion did not resume after the entrance.");
         Check(owner.TryStrikeLanding(model.Occurrence, model.Revision) && model.Revision != revision, "Strike rejected after the entrance.");

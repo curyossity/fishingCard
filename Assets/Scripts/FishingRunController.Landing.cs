@@ -125,8 +125,13 @@ public sealed partial class FishingRunController
     }
 #endif
 
-    /// <summary>Ends the cosmetic entrance early (Space/Strike) or at its deadline; the same input frame cannot also strike.</summary>
-    public void CompleteLandingReveal()
+#if UNITY_EDITOR
+    /// <summary>Validation only: fast-forwards the entrance. Players cannot skip it; it always plays to its deadline.</summary>
+    public void CompleteLandingReveal() => FinishLandingReveal();
+#endif
+
+    /// <summary>Ends the cosmetic entrance at its deadline; there is no player skip. The same frame cannot also strike.</summary>
+    private void FinishLandingReveal()
     {
         if (!LandingRevealPending) return;
         LandingRevealPending = false;
@@ -142,19 +147,19 @@ public sealed partial class FishingRunController
             double now = Time.realtimeSinceStartupAsDouble;
             landing.HoldPresentationClock(now);
             if (now < landingRevealUntil && fishingRunView != null && fishingRunView.HasLandingRevealPresentation) return;
-            CompleteLandingReveal();
+            FinishLandingReveal();
         }
         if (LandingFeedbackPending)
         {
             double now = Time.realtimeSinceStartupAsDouble;
             landing.HoldPresentationClock(now);
             if (now < landingFeedbackUntil && fishingRunView != null && fishingRunView.HasLandingRushPresentation) return;
-            CompleteLandingFeedback();
+            FinishLandingFeedback();
         }
         if (LandingOutcomePending)
         {
             if (Time.realtimeSinceStartupAsDouble < landingOutcomeUntil && fishingRunView != null && fishingRunView.HasLandingOutcomePresentation) return;
-            CompleteLandingOutcome();
+            FinishLandingOutcome();
         }
         if (runActive && UsesLandingChallenge && !awaitingRigPlacement && landing.State == LandingChallengeState.Active)
             landing.AdvanceTo(Time.realtimeSinceStartupAsDouble);
@@ -189,8 +194,19 @@ public sealed partial class FishingRunController
         return true;
     }
 
-    /// <summary>Finishes only the cosmetic hold; terminal score and failure settlement have already resolved.</summary>
-    public void CompleteLandingFeedback()
+#if UNITY_EDITOR
+    /// <summary>
+    /// Validation only: fast-forwards the attack sequence so checks need not wait for it. Players cannot skip it; the sequence
+    /// always plays to its own deadline (AdvanceLanding).
+    /// </summary>
+    public void CompleteLandingFeedback() => FinishLandingFeedback();
+#endif
+
+    /// <summary>
+    /// Ends the attack sequence's hold at its deadline; terminal score and failure settlement have already resolved. There is no
+    /// player skip (the game has none): the next strike, the outcome beat and Build all wait for the whole sequence.
+    /// </summary>
+    private void FinishLandingFeedback()
     {
         if (!LandingFeedbackPending) return;
         LandingFeedbackPending = false;
@@ -215,10 +231,13 @@ public sealed partial class FishingRunController
 #if UNITY_EDITOR
     /// <summary>Editor review only: keeps the outcome gate open while a capture seeks through the beat; CompleteLandingOutcome ends it.</summary>
     public void HoldLandingOutcomeForReview() { if (LandingOutcomePending) landingOutcomeUntil = double.MaxValue; }
+
+    /// <summary>Validation only: fast-forwards the Landed/Escaped beat. Players cannot skip it; it always plays to its deadline.</summary>
+    public void CompleteLandingOutcome() => FinishLandingOutcome();
 #endif
 
-    /// <summary>Ends the outcome beat early (Space/Skip) or at its deadline; the same input frame cannot also act on the next screen.</summary>
-    public void CompleteLandingOutcome()
+    /// <summary>Ends the outcome beat at its deadline; there is no player skip. The same frame cannot also act on the next screen.</summary>
+    private void FinishLandingOutcome()
     {
         if (!LandingOutcomePending) return;
         LandingOutcomePending = false;

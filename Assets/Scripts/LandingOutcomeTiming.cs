@@ -33,7 +33,8 @@ public readonly struct LandingOutcomeTiming
     public const float TypicalMaximum = PayoutAt + TallyBudget + PunchSeconds + ContractSeconds + CardFadeSeconds + EndHold;
     /// <summary>Upper bound for an ordinary completed expedition (its stamp holds a little longer before the payout).</summary>
     public const float TypicalCompletedMaximum = CompletedPayoutAt + TallyBudget + PunchSeconds + ContractSeconds + CardFadeSeconds + EndHold;
-    public const string Caption = "SPACE TO SKIP";
+    /// <summary>Message-band text while the beat plays: empty, since it cannot be skipped.</summary>
+    public const string Caption = "";
 
     public readonly LandingOutcomeKind Kind;
     /// <summary>Creatures cashed out in the payout tally (Escaped and Completed).</summary>

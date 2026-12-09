@@ -97,6 +97,7 @@ public readonly struct LandingRevealTiming
         return new Vector2(Mathf.Sin(age * 100), Mathf.Sin(age * 137) * .43f) * envelope;
     }
 
-    /// <summary>Message-band text while the entrance plays; rarity itself is announced only by the Rare/Legendary banner.</summary>
-    public const string Caption = "SPACE TO SKIP";
+    /// <summary>Message-band text while the entrance plays: empty, since it cannot be skipped; rarity itself is announced only by
+    /// the Rare/Legendary banner.</summary>
+    public const string Caption = "";
 }

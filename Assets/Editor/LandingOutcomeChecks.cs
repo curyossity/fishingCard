@@ -87,18 +87,20 @@ public static class LandingOutcomeChecks
         var header = (TMPro.TMP_Text)new SerializedObject(presentation).FindProperty("creature").objectReferenceValue;
         var transition = UnityEngine.Object.FindAnyObjectByType<TacklePhaseTransition>(FindObjectsInactive.Include);
 
-        // 1. New species landed: the beat holds Build, cannot be bypassed, then skips into Build.
+        // 1. New species landed: the beat holds Build and cannot be bypassed or skipped; it then opens Build.
         yield return Encounter(owner, "Sardine", true);
         Check(owner.LandingOutcomePending && outcome.IsPlaying && outcome.Timing.Kind == LandingOutcomeKind.Landed, "A successful landing did not start the Landed beat.");
         Check(landingView.gameObject.activeInHierarchy && UnityEngine.Object.FindAnyObjectByType<RigBuildingView>() == null, "Build opened before the Landed beat.");
-        Check(strike.gameObject.activeSelf && strike.interactable && !returnButton.gameObject.activeSelf, "Landed beat does not offer only Skip.");
+        Check(strike.gameObject.activeSelf && !strike.interactable && !returnButton.gameObject.activeSelf, "The Landed beat offers a skip or the Harbor return.");
         Check(!owner.TryCommitRigPlacement(owner.BuildOccurrence, owner.Rig.Revision, 0), "Placement was accepted during the Landed beat.");
         owner.HoldLandingOutcomeForReview(); outcome.Seek(0); // Age 0 is the resting pose.
         Vector2 cardRest = card.anchoredPosition;
         yield return Film(outcome, "Landed", new[] { .05f, .16f, .3f, .4f, .9f });
-        Check(banner.IsShowing && banner.IsOutcome && banner.Outcome == LandingOutcomeKind.Landed && header.text == "SARDINE LANDED", "LANDED stamp or header missing.");
+        Check(banner.IsShowing && banner.IsOutcome && banner.Outcome == LandingOutcomeKind.Landed && header.text.StartsWith("SARDINE LANDED"), "LANDED stamp or header missing."); // The header also names the catch's size.
         strike.onClick.Invoke(); yield return null;
-        Check(!owner.LandingOutcomePending && owner.AwaitingRigPlacement && UnityEngine.Object.FindAnyObjectByType<RigBuildingView>() != null, "Skip did not open Build.");
+        Check(owner.LandingOutcomePending && outcome.IsPlaying, "The player skipped the Landed beat.");
+        owner.CompleteLandingOutcome(); yield return null; // Validation fast-forward (editor only).
+        Check(!owner.LandingOutcomePending && owner.AwaitingRigPlacement && UnityEngine.Object.FindAnyObjectByType<RigBuildingView>() != null, "The Landed beat did not open Build.");
         Check(transition == null || transition.IsPlaying, "Landed-to-Build did not use the phase transition.");
         Check(card.anchoredPosition == cardRest && fade.alpha == 1 && !banner.IsShowing, "Landing left the creature panel or stamp displaced on exit.");
         TacklePhaseTransitionChecks.Settle();
@@ -124,7 +126,7 @@ public static class LandingOutcomeChecks
         var sardine = Card("Sardine"); int level = owner.Rig.FindSpecies(sardine.UniqueId).Level;
         yield return Encounter(owner, "Sardine", true);
         Check(owner.LandingOutcomePending && owner.Rig.FindSpecies(sardine.UniqueId).Level == level, "Duplicate upgraded before its Landed beat.");
-        strike.onClick.Invoke(); yield return null;
+        owner.CompleteLandingOutcome(); yield return null; // Validation fast-forward (editor only).
         Check(owner.Rig.FindSpecies(sardine.UniqueId).Level == level + 1 && owner.RigUpgradeFeedbackVisible, "Duplicate did not upgrade automatically after the Landed beat.");
         TacklePhaseTransitionChecks.Settle();
         build = UnityEngine.Object.FindAnyObjectByType<RigBuildingView>();
@@ -136,7 +138,7 @@ public static class LandingOutcomeChecks
         yield return Encounter(owner, "Cod", false);
         Check(!owner.RunActive && owner.LandingFailureVisible && owner.LandingOutcomePending && outcome.Timing.Kind == LandingOutcomeKind.Escaped, "Failure did not start the Escaped beat.");
         Check(owner.TotalGold == gold + haul + owner.LastBlackMarketSettlement.Bonus && owner.LastHaulValue == haul && owner.Rig.Members.Length == 0, "Failure settlement changed or waited for the beat.");
-        Check(!returnButton.gameObject.activeSelf && strike.gameObject.activeSelf, "Return to Harbor is offered before the payout.");
+        Check(!returnButton.gameObject.activeSelf && strike.gameObject.activeSelf && !strike.interactable, "Return to Harbor or a skip is offered before the payout.");
         returnButton.onClick.Invoke();
         Check(owner.LandingFailureVisible && landingView.gameObject.activeInHierarchy, "Return to Harbor bypassed the payout.");
         var shown = presentation.GetComponentsInChildren<TackleRigCardView>().Where(c => c.gameObject.activeSelf && c.BoundInstance != null).ToArray();
@@ -159,8 +161,10 @@ public static class LandingOutcomeChecks
         yield return null; yield return null;
         Check(header.text == "EXPEDITION OVER" && outcome.DisplayedPayout == haul && payout.alpha == 1, "Payout readout or header is wrong at the end of the tally.");
         strike.onClick.Invoke(); yield return null;
+        Check(owner.LandingOutcomePending, "The player skipped the Escaped payout.");
+        owner.CompleteLandingOutcome(); yield return null; // Validation fast-forward (editor only).
         Check(!owner.LandingOutcomePending && returnButton.gameObject.activeSelf && returnButton.interactable, "Return to Harbor did not appear after the payout.");
-        Check(outcome.DisplayedPayout == haul + owner.LastBlackMarketSettlement.Bonus && payout.alpha == 1 && fade.alpha == 0 && owner.TotalGold == gold + haul + owner.LastBlackMarketSettlement.Bonus, "Skipped payout did not land on the paid total exactly once.");
+        Check(outcome.DisplayedPayout == haul + owner.LastBlackMarketSettlement.Bonus && payout.alpha == 1 && fade.alpha == 0 && owner.TotalGold == gold + haul + owner.LastBlackMarketSettlement.Bonus, "The ended payout did not land on the paid total exactly once.");
         Check(presentation.GetComponentsInChildren<TackleRigCardView>().All(c => !c.gameObject.activeSelf), "Rig column was not cleared after the cash-out.");
         SlotMachineSceneChecks.Capture(presentation.GetComponent<Canvas>(), "Escaped-Final.png", 1920, 1080, Output);
         returnButton.onClick.Invoke(); yield return null;

@@ -8,8 +8,8 @@ using UnityEngine.UI;
 /// The Black Market screen between Prepare the Reels and Set Sail: three contract offers drawn by the controller, one of which
 /// the player signs before setting sail. The chosen contract lifts and is outlined in the shop's selection yellow (the same
 /// thin outline as a selected item in the tackle shop); the others dim. Set Sail stamps it SIGNED: the stamp slams down
-/// with a thud and a jolt of the card, the result holds for a moment, and only then does the expedition start (pressing Set
-/// Sail again skips the wait; under reduced motion the stamp simply appears). Commands go through the controller with the
+/// with a thud and a jolt of the card, the result holds for a moment, and only then does the expedition start (it cannot be
+/// skipped; under reduced motion the stamp simply appears). Commands go through the controller with the
 /// offer revision; this view never decides eligibility or rewards.
 /// </summary>
 public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSystems.ICancelHandler
@@ -108,17 +108,18 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
         Refresh();
     }
 
-    /// <summary>Stamps the chosen contract, then sets sail once the stamp has landed and held; pressed again while stamping, it
-    /// skips the wait.</summary>
+    /// <summary>Stamps the chosen contract, then sets sail once the stamp has landed and held. Pressed again while stamping, it
+    /// does nothing: the stamp cannot be skipped.</summary>
     private void SetSail()
     {
-        if (Stamping) { CompleteSigning(); return; }
+        if (Stamping) return;
         if (controller == null || controller.SignedContract == null || SignedIndex < 0) return;
         Stamping = true;
         stamping = StartCoroutine(StampThenSail());
     }
 
-    /// <summary>Finishes the signing at once (the stamp lands, the jolt ends) and sets sail.</summary>
+#if UNITY_EDITOR
+    /// <summary>Validation only: finishes the signing at once (the stamp lands, the jolt ends) and sets sail. Players cannot.</summary>
     public void CompleteSigning()
     {
         if (!Stamping) return;
@@ -127,6 +128,7 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
         RestoreStamps(); cards[StampedIndex].lift.anchoredPosition = restPositions[StampedIndex] + Vector2.up * signedLift;
         Embark();
     }
+#endif
 
     /// <summary>The stamp falls onto the chosen contract (large, faint and twisted to its resting pose), thuds and jolts the
     /// card, then the stamped result holds before setting sail. Runs on the unscaled clock.</summary>

@@ -22,7 +22,7 @@ public static class BlackMarketChecks
 
     /// <summary>
     /// For live checks that start an expedition by confirming Prepare the Reels: when the Black Market opened, chooses its first
-    /// offer and sets sail as a player would, skipping the signing stamp's wait (as pressing Set Sail again does). Does nothing
+    /// offer and sets sail as a player would, fast-forwarding the signing stamp's wait (players cannot; validation only). Does nothing
     /// when no Black Market is shown.
     /// </summary>
     public static void SetSailThroughMarket()
@@ -245,6 +245,8 @@ public static class BlackMarketChecks
             "Set Sail did not start stamping the chosen contract before setting sail.");
         market.Sign(0);
         Check(owner.SignedContract == signed, "The choice could change while the contract was being stamped.");
+        market.Confirm.onClick.Invoke(); yield return null;
+        Check(market.Stamping && !owner.RunActive && market.IsOpen, "Pressing Set Sail again skipped the signing stamp.");
         yield return new WaitForSecondsRealtime(.35f); yield return new WaitForEndOfFrame(); Capture("Signed");
         while (!owner.RunActive && Time.unscaledTime - sailPressed < 5) yield return null;
         var fields = new SerializedObject(market);
