@@ -40,7 +40,7 @@ Times below are file durations, not gameplay delays. Immediate cues are requeste
 | Placement / attachment | 220 ms paper/air at receipt start, then 210 ms contact at the receiving-card impact, currently 320 ms into travel. Reduced motion uses one immediate attachment contact without flight. |
 | Duplicate upgrade | 450 ms contact and charged accent at the automatic upgrade's first pulse, distinct from scoring payout and attachment. |
 
-Tooltips, hover, steady Landing movement, invalid commands, focus synchronization and refreshes stay silent. This effects delivery adds no music, ambience or voice system.
+Tooltips, hover, steady Landing movement, invalid commands, focus synchronization and refreshes stay silent. One background music loop ("Troubadeck 28 Quaint Questions", Abstraction, CC0) plays continuously under every screen on its own Music bus at -14 dB, below all cues; it never restarts at phase changes and follows the sound toggle. There is no ambience or voice system.
 
 ## Mix and pitch
 

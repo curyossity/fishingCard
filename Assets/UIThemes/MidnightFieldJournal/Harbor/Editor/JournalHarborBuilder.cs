@@ -119,6 +119,7 @@ public static class JournalHarborBuilder
             SetArray(data.FindProperty("goldLabels"), gold.Cast<UnityEngine.Object>().ToArray());
             data.ApplyModifiedPropertiesWithoutUndo();
             JournalTackleShopSetup.Bind(root);
+            DeepwaterMusicSetup.Configure(root);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }

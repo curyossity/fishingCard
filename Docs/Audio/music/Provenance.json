@@ -1,0 +1,13 @@
+{
+  "asset": "Assets/Audio/Music/TroubadeckQuaintQuestions.ogg",
+  "source": "Docs/Audio/music/source/Troubadeck 28 Quaint Questions.ogg",
+  "title": "Troubadeck 28 Quaint Questions",
+  "artist": "Abstraction (Tallbeard Studios)",
+  "obtainedFrom": "https://tallbeard.itch.io/music-loop-bundle (music-loop-bundle-troubadeck.zip), downloaded by the user on 2026-12-09",
+  "licence": "CC0 1.0 (Public Domain), as stated on the bundle page: 'All assets are available to use in any commercial or non-commercial project, and may be modified in any way the user chooses.'",
+  "credit": "Not required by the bundle's CC0 licence. Recommended credit line: \"Troubadeck 28 Quaint Questions\" by Abstraction (https://abstractionmusic.com). Note: abstractionmusic.com states its own attribution requirement for its albums; crediting removes any doubt.",
+  "edits": "None. Copied byte for byte; Unity re-encodes it on import.",
+  "measured": "40.42 s stereo 44.1 kHz, -18.3 LUFS integrated, true peak -1.9 dBTP, about 143 BPM, G major; loop wrap step 0.017 (below the track's own 99th-percentile sample step 0.021).",
+  "import": "Vorbis quality 0.7, CompressedInMemory, preload, stereo kept, sample rate preserved.",
+  "inGame": "DeepwaterMusicPlayer on the JournalHarbor root, Music mixer group, -14 dB (about -32 LUFS)."
+}

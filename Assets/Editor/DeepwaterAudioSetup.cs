@@ -147,13 +147,23 @@ public static class DeepwaterAudioSetup
     }
 
     /// <summary>Adds category buses to the GUID-stable existing mixer, preserving all earlier source references.</summary>
-    private static void EnsureBuses()
+    private static void EnsureBuses() => EnsureGroups(Enum.GetNames(typeof(DeepwaterSoundBus)));
+
+    /// <summary>Returns one named group under Master of the game's mixer (e.g. "Music"), creating it during authoring only.</summary>
+    public static AudioMixerGroup Group(string name)
+    {
+        EnsureGroups(new[] { name }); var mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(LandingScoreRushSetup.MixerPath);
+        return mixer.FindMatchingGroups(name).Single(g => g.name == name);
+    }
+
+    /// <summary>Adds missing named groups under Master of the GUID-stable existing mixer, preserving all earlier source references.</summary>
+    private static void EnsureGroups(string[] names)
     {
         var mixer = AssetDatabase.LoadAssetAtPath<AudioMixer>(LandingScoreRushSetup.MixerPath);
         if (mixer == null) throw new InvalidOperationException("Install the game's feedback mixer before the sound family.");
         var master = mixer.FindMatchingGroups("Master").First(g => g.name == "Master");
         var masterData = new SerializedObject(master); var children = masterData.FindProperty("m_Children");
-        foreach (string name in Enum.GetNames(typeof(DeepwaterSoundBus)))
+        foreach (string name in names)
         {
             if (mixer.FindMatchingGroups(name).Any(g => g.name == name)) continue;
             // Group creation is Editor-only; player code uses public AudioMixer/AudioSource APIs exclusively.
