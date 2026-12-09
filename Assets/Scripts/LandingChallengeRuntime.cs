@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-public enum LandingMovementPattern { Steady, Burst, Erratic }
+/// <summary>
+/// The fish's movement, set by the encounter creature's tag so a player can learn it: Schooling moves Steady, Predator
+/// Bursts, Elusive is Erratic, Anchored is Tethered and Armored is Plodding. Every rarity of a tag moves the same way.
+/// </summary>
+public enum LandingMovementPattern { Steady, Burst, Erratic, Tethered, Plodding }
 public enum LandingChallengeState { Inactive, Active, Succeeded, Failed }
 
 /// <summary>Owns encounter-local timing, attempts and scoring independently of Unity UI and artwork.</summary>
@@ -86,7 +90,7 @@ public sealed class LandingChallengeRuntime
         // The critical core keeps its authored size when the zone widens; only critical assistance grows it, never beyond the zone.
         criticalWidth = Math.Min(zoneWidth, tuning.CriticalWidth * (1 + Math.Min(tuning.MaximumZoneGrowth, criticalGrowth)));
         EncounterRevision = encounterRevision; AttemptsRemaining = InitialAttempts = attempts; protectedMisses = missProtection;
-        Pattern = (LandingMovementPattern)random.Next(3); fishPhase = random.NextDouble() * 4;
+        Pattern = PatternFor(encounterTag); fishPhase = random.NextDouble() * 4;
         lastClock = clock; State = LandingChallengeState.Active; UpdatePositions();
     }
 
@@ -184,6 +188,22 @@ public sealed class LandingChallengeRuntime
         return Math.Max(0, Math.Min(1, 1 - Reach(fish, fishWidth, zone) / (zoneWidth * .5)));
     }
 
+    /// <summary>
+    /// The movement a creature's tag gives it. The random start phase still varies each landing; only the pattern is fixed.
+    /// An encounter without a single canonical tag (isolated fixtures) moves Steady.
+    /// </summary>
+    public static LandingMovementPattern PatternFor(string tag)
+    {
+        switch (tag)
+        {
+            case CreatureTagVocabulary.Predator: return LandingMovementPattern.Burst;
+            case CreatureTagVocabulary.Elusive: return LandingMovementPattern.Erratic;
+            case CreatureTagVocabulary.Anchored: return LandingMovementPattern.Tethered;
+            case CreatureTagVocabulary.Armored: return LandingMovementPattern.Plodding;
+            default: return LandingMovementPattern.Steady;
+        }
+    }
+
     /// <summary>Invalidates stale commands and clears all encounter-local points, effects and movement state.</summary>
     public void Reset()
     {
@@ -214,7 +234,7 @@ public sealed class LandingChallengeRuntime
         SamplePositions(target, fishMotionTime + (target - integratedTime) * (overlap ? 1 - fishSlow : 1));
     }
 
-    /// <summary>Samples deterministic learnable motion; random selection and phase occur only once at encounter start.</summary>
+    /// <summary>Samples deterministic learnable motion; the tag sets the pattern and only the start phase is drawn, once, at encounter start.</summary>
     private void UpdatePositions()
     {
         SamplePositions(motionTime, motionTime);
@@ -242,6 +262,8 @@ public sealed class LandingChallengeRuntime
             distance += Math.Max(phase - normal - warning, 0) * movement.BurstMultiplier;
             position = Reflect(distance * settings.FishSpeed);
         }
+        else if (Pattern == LandingMovementPattern.Tethered) position = Tethered(t, settings.Motion.Tether);
+        else if (Pattern == LandingMovementPattern.Plodding) position = Plodding(t, settings.Motion.Plod);
         else
         {
             var keys = settings.Motion.ErraticPositions;
@@ -251,6 +273,30 @@ public sealed class LandingChallengeRuntime
             position = keys[segment] + (keys[segment + 1] - keys[segment]) * blend;
         }
         FishPosition = settings.FishWidth * .5 + position * (1 - settings.FishWidth);
+    }
+
+    /// <summary>Sways around the current anchor, then glides (smoothstep) to the next one; the sway never stops, so motion stays continuous.</summary>
+    private static double Tethered(double t, LandingTetherSettings tether)
+    {
+        var anchors = tether.Anchors;
+        double cycle = tether.HoldSeconds + tether.ShiftSeconds;
+        int legs = anchors.Count - 1;
+        int leg = (int)(Math.Floor(t / cycle) % legs);
+        double into = t % cycle;
+        double blend = Math.Max(0, into - tether.HoldSeconds) / tether.ShiftSeconds;
+        blend = blend * blend * (3 - 2 * blend);
+        double anchor = anchors[leg] + (anchors[leg + 1] - anchors[leg]) * blend;
+        return anchor + tether.SwayAmplitude * Math.Sin(t * 2 * Math.PI / tether.SwayPeriod);
+    }
+
+    /// <summary>Equal heavy steps: each eases one step length forward (smoothstep) then rests, reflected at the track ends.</summary>
+    private static double Plodding(double t, LandingPlodSettings plod)
+    {
+        double cycle = plod.StepSeconds + plod.RestSeconds;
+        double steps = Math.Floor(t / cycle);
+        double push = Math.Min(1, (t - steps * cycle) / plod.StepSeconds);
+        push = push * push * (3 - 2 * push);
+        return Reflect((steps + push) * plod.StepLength);
     }
 
     /// <summary>Reflects an analytical travel distance at each track endpoint without frame-step overshoot.</summary>

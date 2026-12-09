@@ -88,7 +88,7 @@ The 13 November 2026 [Landing Challenge specification](../Landing%20Challenge%20
 - Every strike consumes an attempt, including Miss. Initially use **four attempts**, configurable for balancing.
 - Accumulate encounter-local Landing Points. Reach Resistance to succeed immediately, including on the final attempt; exhaust attempts below Resistance to fail immediately and end the expedition.
 - Briefly freeze both indicators for accuracy/scoring feedback. Presentation does not delay authoritative success/failure or allow a duplicate strike.
-- The zone follows a predictable oscillation. For now choose Steady, Burst or Erratic uniformly at random once per encounter. Burst is telegraphed; Erratic follows a learnable closed pattern with pauses. Species-specific behavior assignments are future content work.
+- The zone follows a predictable oscillation. The creature's tag sets the fish's movement, the same for every rarity: Schooling moves Steady, Predator Bursts (telegraphed), Elusive is Erratic (a learnable closed pattern with pauses), Anchored is Tethered (sways around an anchor, holds, then shifts to the next) and Armored is Plodding (slow, heavy, regular steps with rests). Only the starting phase is random. Because a tag choice on the descent map also chooses the landing's movement, the five patterns should stay close in difficulty.
 - The current rig remains visible in committed order and cannot be rearranged. Only previously attached members contribute. The encountered creature cannot help land itself.
 
 Region sizes, motion tuning and the boundary policy remain balancing inputs. The prototype treats touching an interval edge as overlap. No automatic success, traditional combat, health or separate tension resource is introduced.

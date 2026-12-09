@@ -25,17 +25,19 @@ Every accepted strike consumes one attempt, including Miss. Initially use **four
 
 ## Motion
 
-The zone follows a predictable oscillation while remaining entirely on the track. The fish also stays on the track. Select **one of three patterns uniformly at random for each encounter**; individual species assignments are not part of this increment.
+The zone follows a predictable oscillation while remaining entirely on the track. The fish also stays on the track. **The encounter creature's tag sets its pattern** (decided 9 December 2026), so a player can learn each tag's movement from the reveal. Every rarity of a tag moves the same way.
 
-| Pattern | Behavior |
-| --- | --- |
-| Steady | Consistent travel reflected at track endpoints |
-| Burst | Normal travel, visibly telegraphed slowdown, then a short burst |
-| Erratic | A repeatable closed sequence of direction changes and pauses |
+| Tag | Pattern | Behavior |
+| --- | --- | --- |
+| Schooling | Steady | Consistent travel reflected at track endpoints |
+| Predator | Burst | Normal travel, visibly telegraphed slowdown, then a short burst |
+| Elusive | Erratic | A repeatable closed sequence of direction changes and pauses |
+| Anchored | Tethered | Sways around an anchor point, holds there, then glides to the next anchor of a closed loop |
+| Armored | Plodding | Slow, heavy, equal steps: an eased push, then a rest, reflected at track endpoints |
 
-Choose the fish's starting phase once. Do not reroll motion on strikes or use fresh frame-by-frame randomness. Analytical motion should give the same result at the same time across frame rates. Random pattern selection uses a separate expedition stream from slot/creature selection.
+Choose the fish's starting phase once, from a separate expedition stream from slot/creature selection; the pattern itself uses no randomness. Do not reroll motion on strikes or use fresh frame-by-frame randomness. Analytical motion should give the same result at the same time across frame rates.
 
-Prototype motion tuning is authored in `LandingChallengeProfile`: zone period, fish speed, Burst stage lengths/speed factors and an Erratic key sequence. The pattern must remain understandable and learnable. Future species-specific patterns, feints and rare-creature behavior remain possible additions. Simpler zone motion is preferable to extra complexity if the two moving elements prove frustrating.
+Prototype motion tuning is authored in `LandingChallengeProfile`: zone period, fish speed, Burst stage lengths/speed factors, an Erratic key sequence, Tethered anchors/hold/shift/sway and Plodding step length/push/rest. The pattern must remain understandable and learnable, and the five should stay close in difficulty, because choosing a tag on the descent map also chooses the landing's movement. Feints and rare-creature behavior remain possible additions. Simpler zone motion is preferable to extra complexity if the two moving elements prove frustrating.
 
 ## Landing Points and scoring
 

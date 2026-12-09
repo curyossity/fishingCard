@@ -37,6 +37,13 @@ public sealed class LandingChallengeProfile : ScriptableObject
     [SerializeField, Min(0)] private float warningSpeedMultiplier = .25f, burstSpeedMultiplier = 2.6f;
     [SerializeField, Min(.01f)] private float erraticStepSeconds = .65f;
     [SerializeField] private float[] erraticPositions = { .12f, .75f, .75f, .4f, .65f, .18f, .18f, .5f, .12f };
+    [Tooltip("Tethered (Anchored): the fish sways around an anchor point, holds there, then glides to the next anchor in this closed loop.")]
+    [SerializeField] private float[] tetherAnchors = { .3f, .72f, .45f, .2f, .8f, .3f };
+    [SerializeField, Min(.01f)] private float tetherHoldSeconds = 2.2f, tetherShiftSeconds = .55f, tetherSwayPeriod = 1.1f;
+    [Tooltip("Half the sway's width in track units; every anchor must keep the sway inside the track.")]
+    [SerializeField, Min(0)] private float tetherSwayAmplitude = .07f;
+    [Tooltip("Plodding (Armored): heavy, regular steps of this length (track units), each a short eased push followed by a rest.")]
+    [SerializeField, Min(.01f)] private float plodStepLength = .16f, plodStepSeconds = .4f, plodRestSeconds = .6f;
 
     /// <summary>Rejects invalid authoring before a run can change its current state.</summary>
     public LandingSettings CreateSettings()
@@ -44,7 +51,9 @@ public sealed class LandingChallengeProfile : ScriptableObject
         return new LandingSettings(attempts, defaultResistance, resistancePerDepth, minimumPoints, maximumPoints, criticalMultiplier,
             zoneWidth, criticalShare, fishWidth, zonePeriod, fishSpeed, feedbackSeconds,
             new LandingMotionSettings(burstNormalSeconds, burstWarningSeconds, burstSeconds, warningSpeedMultiplier,
-                burstSpeedMultiplier, erraticStepSeconds, Array.ConvertAll(erraticPositions, value => (double)value)),
+                burstSpeedMultiplier, erraticStepSeconds, Array.ConvertAll(erraticPositions, value => (double)value),
+                new LandingTetherSettings(Array.ConvertAll(tetherAnchors, value => (double)value), tetherHoldSeconds, tetherShiftSeconds, tetherSwayPeriod, tetherSwayAmplitude),
+                new LandingPlodSettings(plodStepLength, plodStepSeconds, plodRestSeconds)),
             maximumZoneGrowth, maximumAssistedZoneWidth, maximumFishSlow, resistanceGrowth, streakBonus);
     }
 }
@@ -136,8 +145,13 @@ public sealed class LandingMotionSettings
     public double BurstMultiplier { get; }
     public double ErraticStepSeconds { get; }
     public System.Collections.Generic.IReadOnlyList<double> ErraticPositions { get; }
+    /// <summary>Anchored creatures' sway-and-shift motion.</summary>
+    public LandingTetherSettings Tether { get; }
+    /// <summary>Armored creatures' heavy step-and-rest motion.</summary>
+    public LandingPlodSettings Plod { get; }
     /// <summary>Validates finite motion and a continuous normalized loop before any challenge is entered.</summary>
-    public LandingMotionSettings(double normal, double warning, double burst, double warningMultiplier, double burstMultiplier, double step, double[] positions)
+    public LandingMotionSettings(double normal, double warning, double burst, double warningMultiplier, double burstMultiplier, double step, double[] positions,
+        LandingTetherSettings tether = null, LandingPlodSettings plod = null)
     {
         foreach (double value in new[] { normal, warning, burst, warningMultiplier, burstMultiplier, step })
             if (double.IsNaN(value) || double.IsInfinity(value) || value < 0) throw new ArgumentException("Movement values must be finite and nonnegative.");
@@ -148,8 +162,56 @@ public sealed class LandingMotionSettings
         NormalSeconds = normal; WarningSeconds = warning; BurstSeconds = burst;
         WarningMultiplier = warningMultiplier; BurstMultiplier = burstMultiplier; ErraticStepSeconds = step;
         ErraticPositions = Array.AsReadOnly((double[])positions.Clone());
+        Tether = tether ?? LandingTetherSettings.Prototype();
+        Plod = plod ?? LandingPlodSettings.Prototype();
     }
     /// <summary>Supplies explicit prototype defaults for isolated model fixtures and callers without an authored asset.</summary>
     public static LandingMotionSettings Prototype()
     { return new LandingMotionSettings(1.8, .35, .45, .25, 2.6, .65, new[] { .12, .75, .75, .4, .65, .18, .18, .5, .12 }); }
+}
+
+/// <summary>
+/// Tethered motion (Anchored creatures): the fish sways around an anchor, holds there, then glides to the next anchor of a
+/// closed loop. Every anchor keeps the whole sway inside the track.
+/// </summary>
+public sealed class LandingTetherSettings
+{
+    public System.Collections.Generic.IReadOnlyList<double> Anchors { get; }
+    public double HoldSeconds { get; }
+    public double ShiftSeconds { get; }
+    public double SwayPeriod { get; }
+    public double SwayAmplitude { get; }
+    /// <summary>Validates positive timing and a closed anchor loop whose sway stays on the track.</summary>
+    public LandingTetherSettings(double[] anchors, double hold, double shift, double swayPeriod, double swayAmplitude)
+    {
+        foreach (double value in new[] { hold, shift, swayPeriod, swayAmplitude })
+            if (double.IsNaN(value) || double.IsInfinity(value) || value < 0) throw new ArgumentException("Tether values must be finite and nonnegative.");
+        if (hold <= 0 || shift <= 0 || swayPeriod <= 0 || swayAmplitude >= .5 || anchors == null || anchors.Length < 2 || anchors[0] != anchors[anchors.Length - 1])
+            throw new ArgumentException("Tethered motion needs positive periods, a sway narrower than the track and a closed anchor loop.");
+        foreach (double value in anchors)
+            if (double.IsNaN(value) || double.IsInfinity(value) || value < swayAmplitude || value > 1 - swayAmplitude)
+                throw new ArgumentException("Every tether anchor must keep its sway inside the track.");
+        Anchors = Array.AsReadOnly((double[])anchors.Clone());
+        HoldSeconds = hold; ShiftSeconds = shift; SwayPeriod = swayPeriod; SwayAmplitude = swayAmplitude;
+    }
+    /// <summary>Explicit prototype defaults for fixtures and callers without an authored asset.</summary>
+    public static LandingTetherSettings Prototype() { return new LandingTetherSettings(new[] { .3, .72, .45, .2, .8, .3 }, 2.2, .55, 1.1, .07); }
+}
+
+/// <summary>Plodding motion (Armored creatures): equal heavy steps, each an eased push followed by a rest, reflected at the track ends.</summary>
+public sealed class LandingPlodSettings
+{
+    public double StepLength { get; }
+    public double StepSeconds { get; }
+    public double RestSeconds { get; }
+    /// <summary>Validates a positive step that stays shorter than the track.</summary>
+    public LandingPlodSettings(double stepLength, double stepSeconds, double restSeconds)
+    {
+        foreach (double value in new[] { stepLength, stepSeconds, restSeconds })
+            if (double.IsNaN(value) || double.IsInfinity(value) || value <= 0) throw new ArgumentException("Plodding values must be finite and positive.");
+        if (stepLength >= 1) throw new ArgumentException("A plodding step must be shorter than the track.");
+        StepLength = stepLength; StepSeconds = stepSeconds; RestSeconds = restSeconds;
+    }
+    /// <summary>Explicit prototype defaults for fixtures and callers without an authored asset.</summary>
+    public static LandingPlodSettings Prototype() { return new LandingPlodSettings(.16, .4, .6); }
 }

@@ -7,6 +7,101 @@ using UnityEngine;
 public static class LandingChallengeChecks
 {
     private static int checks;
+    /// <summary>
+    /// The creature's tag sets its movement (Schooling Steady, Predator Burst, Elusive Erratic, Anchored Tethered, Armored
+    /// Plodding) for every rarity of that tag, independently of the landing random stream; every pattern stays on the track
+    /// and does not depend on frame subdivision.
+    /// </summary>
+    private static void ValidateMovementPatterns(LandingSettings tuning)
+    {
+        var expected = new Dictionary<string, LandingMovementPattern>
+        {
+            { CreatureTagVocabulary.Schooling, LandingMovementPattern.Steady }, { CreatureTagVocabulary.Predator, LandingMovementPattern.Burst },
+            { CreatureTagVocabulary.Elusive, LandingMovementPattern.Erratic }, { CreatureTagVocabulary.Anchored, LandingMovementPattern.Tethered },
+            { CreatureTagVocabulary.Armored, LandingMovementPattern.Plodding }
+        };
+        foreach (var tag in CreatureTagVocabulary.All)
+            Check(expected.ContainsKey(tag) && LandingChallengeRuntime.PatternFor(tag) == expected[tag], "Tag has no movement of its own: " + tag);
+        Check(LandingChallengeRuntime.PatternFor(null) == LandingMovementPattern.Steady, "An untagged fixture did not move Steady.");
+        Check(new HashSet<LandingMovementPattern>(expected.Values).Count == 5, "Two tags share a movement pattern.");
+
+        var seen = new HashSet<LandingMovementPattern>(); var rarities = new Dictionary<LandingMovementPattern, HashSet<CardRarity>>();
+        bool sawWarning = false;
+        foreach (var guid in AssetDatabase.FindAssets("t:CardDefinition", new[] { "Assets/Cards" }))
+        {
+            var card = AssetDatabase.LoadAssetAtPath<CardDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            if (card == null || !CreatureTagVocabulary.AppliesTo(card.CardType) || !CreatureTagVocabulary.IsSingleTag(card.Tags)) continue;
+            for (int seed = 0; seed < 3; seed++)
+            {
+                var runtime = new LandingChallengeRuntime();
+                runtime.Begin(seed, 40, tuning, Array.Empty<LandingRigMember>(), new System.Random(seed), 0, encounter: card);
+                Check(runtime.Pattern == expected[card.Tags[0]], card.name + " does not move as its tag " + card.Tags[0] + ".");
+                seen.Add(runtime.Pattern);
+                if (!rarities.ContainsKey(runtime.Pattern)) rarities[runtime.Pattern] = new HashSet<CardRarity>();
+                rarities[runtime.Pattern].Add(card.Rarity);
+                if (seed > 0) continue;
+                bool bounded = true;
+                for (int tick = 0; tick < 400; tick++)
+                {
+                    runtime.AdvanceTo(tick * .05);
+                    bounded &= runtime.FishPosition >= runtime.FishWidth * .5 - 1e-9 && runtime.FishPosition <= 1 - runtime.FishWidth * .5 + 1e-9
+                        && runtime.ZonePosition >= runtime.ZoneWidth * .5 - 1e-9 && runtime.ZonePosition <= 1 - runtime.ZoneWidth * .5 + 1e-9;
+                    sawWarning |= runtime.IsTelegraphingBurst;
+                }
+                Check(bounded, card.name + "'s movement escaped the track.");
+                var whole = new LandingChallengeRuntime(); whole.Begin(seed, 40, tuning, Array.Empty<LandingRigMember>(), new System.Random(seed), 0, encounter: card);
+                whole.AdvanceTo(19.95);
+                Check(Math.Abs(runtime.FishPosition - whole.FishPosition) < 1e-8 && Math.Abs(runtime.ZonePosition - whole.ZonePosition) < 1e-8, card.name + "'s motion depends on frame subdivision.");
+            }
+        }
+        Check(seen.Count == 5 && sawWarning, "The creature roster does not exercise all five movements, or Burst lost its telegraph.");
+        Check(rarities[LandingMovementPattern.Steady].Count > 1, "The roster no longer shows one tag moving the same way across rarities.");
+
+        // Plodding rests between equal steps; Tethered stays within its sway of the anchor while holding.
+        var plod = tuning.Motion.Plod; var tether = tuning.Motion.Tether;
+        var armored = Pattern(tuning, CreatureTagVocabulary.Armored);
+        double cycle = plod.StepSeconds + plod.RestSeconds, phase = Phase(armored);
+        double restStart = Math.Ceiling(phase / cycle) * cycle + plod.StepSeconds - phase + .01;
+        armored.AdvanceTo(restStart); double rested = armored.FishPosition;
+        armored.AdvanceTo(restStart + plod.RestSeconds - .02);
+        Check(Math.Abs(armored.FishPosition - rested) < 1e-9, "Plodding did not rest between steps.");
+        armored.AdvanceTo(restStart + plod.RestSeconds + plod.StepSeconds * .5);
+        Check(Math.Abs(armored.FishPosition - rested) > 1e-3, "Plodding never took its next step.");
+        var anchored = Pattern(tuning, CreatureTagVocabulary.Anchored);
+        double tetherCycle = tether.HoldSeconds + tether.ShiftSeconds, tetherPhase = Phase(anchored);
+        double holdStart = Math.Ceiling(tetherPhase / tetherCycle) * tetherCycle - tetherPhase;
+        int leg = (int)(Math.Round((holdStart + tetherPhase) / tetherCycle) % (tether.Anchors.Count - 1));
+        double minimum = 1, maximum = 0;
+        for (double t = holdStart; t < holdStart + tether.HoldSeconds; t += .02)
+        {
+            anchored.AdvanceTo(t);
+            double track = (anchored.FishPosition - tuning.FishWidth * .5) / (1 - tuning.FishWidth);
+            minimum = Math.Min(minimum, track); maximum = Math.Max(maximum, track);
+        }
+        Check(minimum >= tether.Anchors[leg] - tether.SwayAmplitude - 1e-6 && maximum <= tether.Anchors[leg] + tether.SwayAmplitude + 1e-6
+            && maximum - minimum > tether.SwayAmplitude, "Tethered did not sway around its anchor while holding.");
+    }
+
+    /// <summary>Starts an untuned-rig landing whose encounter has only the given tag.</summary>
+    private static LandingChallengeRuntime Pattern(LandingSettings tuning, string tag)
+    {
+        var card = ScriptableObject.CreateInstance<CardDefinition>();
+        var data = new SerializedObject(card);
+        data.FindProperty("cardType").intValue = (int)CardType.Creature;
+        var tags = data.FindProperty("tags"); tags.arraySize = 1; tags.GetArrayElementAtIndex(0).stringValue = tag;
+        data.ApplyModifiedPropertiesWithoutUndo();
+        var runtime = new LandingChallengeRuntime();
+        runtime.Begin(1, 40, tuning, Array.Empty<LandingRigMember>(), new System.Random(5), 0, encounter: card);
+        UnityEngine.Object.DestroyImmediate(card);
+        return runtime;
+    }
+
+    /// <summary>Reads the random start phase a landing drew, so a check can align with the pattern's own clock.</summary>
+    private static double Phase(LandingChallengeRuntime runtime)
+    {
+        return (double)typeof(LandingChallengeRuntime).GetField("fishPhase", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(runtime);
+    }
+
     /// <summary>Exercises overlap, attempts, scoring attribution, positional snapshots, motion and full-value failure rewards.</summary>
     public static int ValidateRules()
     {
@@ -72,7 +167,8 @@ public static class LandingChallengeChecks
         clock += .23; runtime.AdvanceTo(clock);
         Strike(runtime, LandingAccuracy.Critical, ref clock);
         var critical = runtime.LastScore;
-        Check(critical.Precision >= .9 && critical.Critical == 1.5m && critical.Points == critical.Base * 1.5m && critical.Base >= 19, "A real Critical did not land in the core or apply x1.5.");
+        Check(critical.Precision >= .9 && critical.Critical == 1.5m && critical.Points == critical.Base * 1.5m
+            && critical.Base >= LandingScoring.AccuracyBase(LandingAccuracy.Critical, 1 - tuning.CriticalShare, tuning), "A real Critical did not land in the core or apply x1.5.");
         Strike(runtime, LandingAccuracy.Miss, ref clock); Strike(runtime, LandingAccuracy.Miss, ref clock);
         Check(runtime.State == LandingChallengeState.Failed && runtime.Points == hit.Points + critical.Points && runtime.AttemptsRemaining == 0, "Points or attempts were lost across strikes.");
         Check(!runtime.TryStrike(runtime.Occurrence, runtime.Revision, clock + 10), "Terminal failure accepted a strike.");
@@ -88,24 +184,7 @@ public static class LandingChallengeChecks
         Check(runtime.State == LandingChallengeState.Failed && runtime.Points == 0 && runtime.AttemptsRemaining == 0, "Misses did not exhaust attempts.");
         runtime.Reset(); Check(runtime.Points == 0 && runtime.LastScore == null && runtime.Rig.Count == 0 && runtime.Occurrence != oldOccurrence, "Reset retained encounter state.");
 
-        var patterns = new HashSet<LandingMovementPattern>(); bool sawWarning = false;
-        for (int seed = 0; seed < 12; seed++)
-        {
-            runtime.Begin(seed, 40, tuning, Array.Empty<LandingRigMember>(), new System.Random(seed), 0); patterns.Add(runtime.Pattern);
-            bool bounded = true;
-            for (int tick = 0; tick < 200; tick++)
-            {
-                runtime.AdvanceTo(tick * .05);
-                bounded &= runtime.FishPosition >= runtime.FishWidth * .5 - 1e-9 && runtime.FishPosition <= 1 - runtime.FishWidth * .5 + 1e-9
-                    && runtime.ZonePosition >= runtime.ZoneWidth * .5 - 1e-9 && runtime.ZonePosition <= 1 - runtime.ZoneWidth * .5 + 1e-9;
-                sawWarning |= runtime.IsTelegraphingBurst;
-            }
-            Check(bounded, "Movement escaped the track.");
-            var otherRuntime = new LandingChallengeRuntime(); otherRuntime.Begin(seed, 40, tuning, Array.Empty<LandingRigMember>(), new System.Random(seed), 0);
-            otherRuntime.AdvanceTo(9.95);
-            Check(Math.Abs(runtime.FishPosition - otherRuntime.FishPosition) < 1e-8 && Math.Abs(runtime.ZonePosition - otherRuntime.ZonePosition) < 1e-8, "Motion depends on frame subdivision.");
-        }
-        Check(patterns.Count == 3 && sawWarning, "Pattern selection/telegraph did not cover all three behaviors.");
+        ValidateMovementPatterns(tuning);
         Check(tuning.Resistance(0, 0) == 40 && tuning.Resistance(120, 3) == 150, "Resistance ignored profile growth or creature override.");
         var compounding = new LandingSettings(4, 40, 10, 1, 20, 1.5f, .24, .1, .012, 3.4, .26, .22, resistanceGrowth: 1.12);
         Check(compounding.Resistance(0, 0) == 40 && compounding.Resistance(0, 3) == 99 && compounding.Resistance(0, 10) == 435,
