@@ -310,8 +310,8 @@ public static class LandingScoreRushChecks
 
     /// <summary>Checks clean movable silhouettes, exact source-pixel registration and unchanged authored collision bounds.</summary>
     /// <summary>
-    /// Validates the combat-card faces: the left mover is the player's Strike gauge and the right receiver the creature's specimen
-    /// plate, each drawn whole from its own transparent pixel-art frame at true 2x scale, clipped to a convex silhouette that the
+    /// Validates the combat-card faces: the left mover is the player's Strike panel and the right receiver the creature's card,
+    /// each drawn whole from its own transparent painted frame at its authored size, clipped to a convex silhouette that the
     /// panel flash shares. The machine itself is drawn from the empty-interior variant, so no old panel or flat block shows behind.
     /// </summary>
     private static void ValidatePanelArtwork(GameObject root)
@@ -328,7 +328,7 @@ public static class LandingScoreRushChecks
             var art = (LandingPanelArtwork)data.FindProperty("panel").objectReferenceValue;
             Check(art != null && AssetDatabase.GetAssetPath(art) == paths[i] && art.Face != null && graphic.mainTexture == art.Face.texture, "A combat card lacks its own frame artwork.");
             var rect = graphic.rectTransform;
-            Check(rect.sizeDelta == sizes[i] && rect.localScale == Vector3.one && rect.anchoredPosition == new Vector2(centers[i].x, -centers[i].y), "A combat card moved, resized or lost its 2x pixel scale.");
+            Check(rect.sizeDelta == sizes[i] && rect.localScale == Vector3.one && rect.anchoredPosition == new Vector2(centers[i].x, -centers[i].y), "A combat card moved, resized or was scaled.");
             var flash = rect.Find("Impact white flash").GetComponent<LandingPanelFlash>();
             Check(flash != null && !flash.raycastTarget && flash.Opacity == 0 && flash.mainTexture == Texture2D.whiteTexture,
                 "Panel flash starts visible, intercepts input or samples source art.");

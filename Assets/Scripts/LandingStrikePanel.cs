@@ -2,9 +2,9 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// The player's side of the Landing machine, showing only who is attacking. At rest the Strike gauge shows a hook, READY and the
-/// accuracy range. During a strike it shows the hook and what it is ramming with (HIT for the strike itself, CRITICAL and STREAK for its multipliers), and each contributing rig creature alone
-/// (portrait, with its name and level in the label slot). The numbers themselves float off the creature card at each ram
+/// The player's side of the Landing machine, showing only who is attacking. At rest the Strike panel shows its YOUR STRIKE label,
+/// a hook, READY and how strikes score (the center scores most). During a strike it shows the hook and what it is ramming with (HIT for the strike itself, CRITICAL and STREAK for its multipliers), and each contributing rig creature alone
+/// (portrait, with its name and level in the label). The numbers themselves float off the creature card at each ram
 /// (LandingDamageNumbers), and the encounter creature lives on the opposite card, so the two sides never swap identities.
 /// </summary>
 public sealed class LandingStrikePanel : MonoBehaviour
@@ -14,7 +14,7 @@ public sealed class LandingStrikePanel : MonoBehaviour
     [SerializeField] private UnityEngine.UI.Image hook;
     [SerializeField] private CanvasGroup readout;
     [SerializeField] private LandingScoringPortrait contributors;
-    public const string IdleLabel = "SPACE TO STRIKE", StrikeLabel = "YOUR STRIKE";
+    public const string IdleLabel = "YOUR STRIKE", StrikeLabel = "YOUR STRIKE", Legend = "CENTER SCORES MOST";
 
     private void OnEnable() { if (contributors != null) contributors.Changed += Layout; }
     private void OnDisable() { if (contributors != null) contributors.Changed -= Layout; }
@@ -54,10 +54,10 @@ public sealed class LandingStrikePanel : MonoBehaviour
             ready.color = open ? new Color32(242, 230, 200, 255) : state == LandingChallengeState.Succeeded ? new Color32(150, 220, 170, 255) : new Color32(143, 131, 110, 255);
         }
         if (hook != null) hook.color = open ? Color.white : new Color(.55f, .5f, .45f, 1);
-        // The contributor's own name owns the label while it is shown; otherwise the slot names the phase of the strike.
+        // The contributor's own name owns the label while it is shown; otherwise it names the panel, or the line's verdict.
         if (!beside && label != null)
             label.text = striking ? StrikeLabel : open ? IdleLabel : state == LandingChallengeState.Succeeded ? "CREATURE LANDED" : "NO ATTEMPTS LEFT";
         if (!striking && legend != null && model != null)
-            legend.text = open ? "HIT " + LandingScoreRush.Format(model.MinimumPoints) + "-" + LandingScoreRush.Format(model.MaximumPoints) + "   ·   CENTER SCORES MOST" : "";
+            legend.text = open ? Legend : "";
     }
 }

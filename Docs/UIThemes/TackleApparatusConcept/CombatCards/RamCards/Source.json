@@ -1,0 +1,18 @@
+{
+  "assets": [
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Combat/strike-panel.png",
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Combat/creature-card.png"
+  ],
+  "sources": {
+    "strike-panel-source.png": "The player's Strike panel, the card that rams: teal machine-steel frame, a dark display, two brass screws and a brass beveled ram edge on the right.",
+    "creature-card-source.png": "The encounter creature's card: rust-iron frame, a parchment specimen window, a dark tag tab top right and a brass-rimmed Resistance slot along the bottom.",
+    "landing-cards-mockup.png": "Mockup of the Landing machine showing both cards in place (YOUR STRIKE label, hook, READY, CENTER SCORES MOST; tag tab, portrait, Resistance bar)."
+  },
+  "authorship": "Supplied by the project owner, generated in ChatGPT (December 2026). Original illustrations; no game artwork copied. Text in the mockup is illustrative only: all text in the game is native.",
+  "processing": "Tools/Art/make_ram_cards.py crops each frame to its visible bounds, makes its body (stored at alpha 250-254) fully opaque and resamples it premultiplied to twice its display size (Strike 448 x 201, creature 436 x 219). It writes Tools/Art/ram-cards-layout.json with each card's convex silhouette and live regions, which LandingCombatCardsSetup uses.",
+  "sha256": {
+    "strike-panel-source.png": "d277882cf4e226dad42a9c6cb91c32c6c944d3ce76ea14d4e872dde710e46ebe",
+    "creature-card-source.png": "47278d361a6c6fdb778e5bee1e785dc2bd9cf26749879bae763f928406a1e00f",
+    "landing-cards-mockup.png": "b7ddff99bd02fc25ee35bca55d5a1426aca6fa50a0dcc97a1eb3c698b2d35a81"
+  }
+}
