@@ -1,0 +1,8 @@
+{
+  "made": "2026-12-09, locally with the guarded Earshot MCP server (make with a recipe); no hosted service, upload or API key.",
+  "placement": "Starts with the Strike contact at time zero of a critical strike, under the float's plunk and the CRITICAL plate's flip.",
+  "A": {"name": "bobber_plunk", "layers": [{"sound": "splash/plunge", "pitch": -2, "cut": [0, 0.45], "fade_out": 0.12, "gain": 0}, {"sound": "boom/short", "pitch": -3, "lowpass": 220, "gain": -8, "fade_out": 0.1}, {"sound": "drip/plink", "pitch": 3, "at": 0.06, "highpass": 900, "gain": -10}], "dur": 0.45, "space": "room"},
+  "B": {"name": "brass_flip", "layers": [{"sound": "toggle/latch", "pitch": -4, "gain": 0}, {"sound": "hit/metal", "pitch": 5, "cut": [0, 0.3], "highpass": 1200, "fade_out": 0.15, "gain": -12, "at": 0.01}, {"sound": "shine/match", "highpass": 2500, "gain": -16, "at": 0.03, "fade_out": 0.1}, {"sound": "hit/drop", "pitch": -2, "lowpass": 300, "gain": -9}], "dur": 0.35, "space": "room"},
+  "C": {"name": "charged_plunk", "layers": [{"sound": "toggle/latch", "pitch": -5, "gain": -2}, {"sound": "drip/bloop", "pitch": -5, "gain": -4, "at": 0.02}, {"sound": "pro_logo_sting/zap_bloom", "pitch": 3, "cut": [0.05, 0.4], "highpass": 150, "lowpass": 4000, "fade_in": 0.01, "fade_out": 0.12, "gain": -9, "at": 0.03}, {"sound": "hit/drop", "pitch": -3, "lowpass": 260, "gain": -8}], "dur": 0.4, "space": "room"},
+  "D": {"name": "arcade_crack", "layers": [{"sound": "hit/crit", "pitch": 2, "cut": [0, 0.3], "fade_out": 0.12, "gain": -2}, {"sound": "splash/small", "pitch": 2, "highpass": 600, "at": 0.04, "cut": [0, 0.35], "fade_out": 0.15, "gain": -10}], "dur": 0.4, "space": "dry"}
+}

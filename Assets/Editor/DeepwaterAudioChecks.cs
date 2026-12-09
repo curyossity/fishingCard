@@ -55,6 +55,9 @@ public static class DeepwaterAudioChecks
             Check(library.Find(cue).Bus == DeepwaterSoundBus.Motion && library.Find(cue).Priority > library.Find(DeepwaterSoundCue.SlamImpact).Priority, "Motion cue could steal a score impact: " + cue);
         Check(library.Find(DeepwaterSoundCue.SlamImpact).GainDb <= library.Find(DeepwaterSoundCue.PayoutBig).GainDb + 6, "Slam impact overpowers the large release.");
         // Ram contacts carry a measured, short contact time so the schedule can land them on the visible impact.
+        // The critical's plunk is a foreground score accent (its level is audited under the Perfect accent) that never steals the slam.
+        Check(library.Find(DeepwaterSoundCue.Critical).Bus == DeepwaterSoundBus.Score
+            && library.Find(DeepwaterSoundCue.Critical).Priority > library.Find(DeepwaterSoundCue.SlamImpact).Priority, "The critical sound is off the score bus or could steal the slam.");
         foreach (var cue in new[] { DeepwaterSoundCue.Good, DeepwaterSoundCue.Perfect, DeepwaterSoundCue.Addition, DeepwaterSoundCue.Multiplier })
             Check(library.Find(cue).ImpactAt > 0 && library.Find(cue).ImpactAt < .1f, "Ram contact has no measured contact time: " + cue);
         Directory.CreateDirectory(Output); File.WriteAllText(Output + "AssetVerification.json", "{\"passed\":true,\"assertions\":" + checks + "}");
@@ -85,7 +88,10 @@ public static class DeepwaterAudioChecks
                 Check(player.PlayedCount > played, "Accepted receipt did not request its initial sound.");
                 var events = rush.SoundEvents.ToArray(); var sequence = rush.Sequence;
                 Check(events.All(e => e.Clip != null && e.Time >= 0 && e.Time < rush.Timing.Duration), "Cue lies outside its bounded receipt.");
-                Check(events.First().Time == 0 && events.First().Cue == (item.Item1 == LandingAccuracy.Miss ? DeepwaterSoundCue.Miss : DeepwaterSoundCue.Strike), "Accepted action lacks immediate contact.");
+                Check(events.First().Time == 0 && events.Count(e => e.Time == 0 && e.Cue == (item.Item1 == LandingAccuracy.Miss ? DeepwaterSoundCue.Miss : DeepwaterSoundCue.Strike)) == 1, "Accepted action lacks immediate contact.");
+                // A critical's own sound (the float's plunk) plays once with the strike; no other strike has it.
+                Check(events.Count(e => e.Cue == DeepwaterSoundCue.Critical) == (item.Item1 == LandingAccuracy.Critical ? 1 : 0)
+                    && events.Where(e => e.Cue == DeepwaterSoundCue.Critical).All(e => e.Time == 0), "The critical sound is missing at a critical strike, repeated, late, or played on another strike.");
                 if (item.Item1 == LandingAccuracy.Miss)
                     Check(events.Length == 1 && events[0].Cue == DeepwaterSoundCue.Miss, "Zero-point Miss repeated or celebrated.");
                 else

@@ -98,6 +98,8 @@ public sealed class LandingScoreRush : MonoBehaviour
         soundEvents.Clear(); soundCursor = 0;
         bool missed = strike.Score.Accuracy == LandingAccuracy.Miss;
         AddSound(0, missed ? DeepwaterSoundCue.Miss : DeepwaterSoundCue.Strike);
+        // A critical is heard the moment it happens: the float plunking into the water as the CRITICAL plate flips up.
+        if (strike.Score.Accuracy == LandingAccuracy.Critical) AddSound(0, DeepwaterSoundCue.Critical);
         for (int i = 0; i < sequence.Steps.Count; i++)
         {
             var item = sequence.Steps[i];

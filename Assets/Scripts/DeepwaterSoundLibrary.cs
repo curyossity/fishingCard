@@ -9,7 +9,9 @@ public enum DeepwaterSoundCue
     SlotLock, SlotUnlock, Pair, Triple, Reveal, Strike, Good, Perfect, Miss, Addition, Multiplier,
     Travel, PayoutSmall, PayoutMedium, PayoutBig, Failure, BuildTravel, Attach, Upgrade,
     // Landing revision (28 November 2026). Appended so existing serialized cue indices stay valid.
-    ShutterClose, ShutterOpen, Stamp, Landed, SlamImpact, HealthDrain
+    ShutterClose, ShutterOpen, Stamp, Landed, SlamImpact, HealthDrain,
+    // Critical hit (9 December 2026): the float plunking in as the CRITICAL plate flips up.
+    Critical
 }
 
 /// <summary>Separates quiet decisions, moving apparatus and foreground score resolution in the mix.</summary>

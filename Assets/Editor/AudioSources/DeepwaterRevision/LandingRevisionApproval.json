@@ -1,6 +1,6 @@
 {
   "selectedOn": "2026-11-28",
-  "selection": "User picks from Docs/Audio/landing-revision audition (round 1) and round2 (ram option 1).",
+  "selection": "User picks from Docs/Audio/landing-revision audition (round 1) and round2 (ram option 1), and the critical-hit audition (option A, 9 December 2026).",
   "tool": "Earshot 1.0.0 local recipes (public-domain recording models); no hosted service or key.",
   "cues": [
     {
@@ -62,6 +62,12 @@
       "source": "Docs/Audio/landing-revision/round2/Perfect_1.wav",
       "sourceSha256": "12e0124574ded9fece9aad20488cdea09150115964d592006e9b144880298283",
       "auditedGainDb": -10.46
+    },
+    {
+      "cue": "Critical",
+      "source": "Docs/Audio/critical-hit/audition/Critical_A.wav",
+      "sourceSha256": "00ecd703bdf01da7e9207cc14f0a4e657449b8b5f890f0fd862ae0efa9a110aa",
+      "auditedGainDb": -9.81
     }
   ]
 }

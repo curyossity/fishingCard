@@ -2,7 +2,9 @@
 
 Selection (Docs/Audio/landing-revision): ShutterClose B, ShutterOpen B, Stamp B, Landed A, SlamImpact A, HealthDrain A (round 1);
 round 2 replaces the score contacts with the "card body-check" ram: Addition and Multiplier (ram option 1), and the first
-strike hit in the same family (Good = the + slap, Perfect = the slap with a small electrical accent). Each chosen audition take
+strike hit in the same family (Good = the + slap, Perfect = the slap with a small electrical accent). The critical-hit cue
+(9 December 2026, Docs/Audio/critical-hit option A, "bobber plunk") plays at a critical strike as the float plunks in and the
+CRITICAL plate flips up. Each chosen audition take
 (made locally with Earshot recipes) is converted to mono 48 kHz PCM 16 with a 0.639 sample peak, as every bank take is, and the
 cue gain absorbs the change so the in-game level equals the audited phrase. Rows are merged into
 Assets/Audio/Deepwater/manifest.json (replacing every earlier row for these cues), with each take's measured contact time
@@ -20,31 +22,33 @@ import numpy as np
 import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[2]
-REVISION = ROOT / "Docs/Audio/landing-revision"
+AUDIO = ROOT / "Docs/Audio"
 OUTPUT = ROOT / "Assets/Audio/Deepwater"
 APPROVAL = ROOT / "Assets/Editor/AudioSources/DeepwaterRevision/LandingRevisionApproval.json"
 RATE, PEAK = 48000, .639
-# cue: (chosen take under REVISION, bank file, bus, audited in-game gain dB, priority, cooldown s, pitch growth)
+# cue: (chosen take under Docs/Audio, bank file, bus, audited in-game gain dB, priority, cooldown s, pitch growth)
 # Round-2 gains match each new contact's level to the approved take it replaces (render_landing_round2.hit_level).
 SELECTION = {
-    "ShutterClose": ("audition/ShutterClose_B.wav", "ShutterClose_1.wav", "Motion", -13, 210, .1, 1.0),
-    "ShutterOpen": ("audition/ShutterOpen_B.wav", "ShutterOpen_1.wav", "Motion", -17, 210, .1, 1.0),
-    "Stamp": ("audition/Stamp_B.wav", "Stamp_1.wav", "Score", -11, 120, .08, 1.0),
-    "Landed": ("audition/Landed_A.wav", "Landed_1.wav", "Score", -8, 70, 0, 1.0),
-    "SlamImpact": ("audition/SlamImpact_A.wav", "SlamImpact_1.wav", "Score", -9, 60, 0, 1.0),
+    "ShutterClose": ("landing-revision/audition/ShutterClose_B.wav", "ShutterClose_1.wav", "Motion", -13, 210, .1, 1.0),
+    "ShutterOpen": ("landing-revision/audition/ShutterOpen_B.wav", "ShutterOpen_1.wav", "Motion", -17, 210, .1, 1.0),
+    "Stamp": ("landing-revision/audition/Stamp_B.wav", "Stamp_1.wav", "Score", -11, 120, .08, 1.0),
+    "Landed": ("landing-revision/audition/Landed_A.wav", "Landed_1.wav", "Score", -8, 70, 0, 1.0),
+    "SlamImpact": ("landing-revision/audition/SlamImpact_A.wav", "SlamImpact_1.wav", "Score", -9, 60, 0, 1.0),
     # Installed but not scheduled: the drain sound is switched off until it is revised.
-    "HealthDrain": ("audition/HealthDrain_A.wav", "HealthDrain_1.wav", "Motion", -21, 200, .1, 1.0),
-    "Addition": ("round2/Addition_1.wav", "RamAddition_1.wav", "Score", -12.63, 90, 0, .28),
-    "Multiplier": ("round2/Multiplier_1.wav", "RamMultiplier_1.wav", "Score", -11.2, 65, 0, .28),
-    "Good": ("round2/Addition_1.wav", "RamGood_1.wav", "Score", -14.54, 80, 0, 1.0),
-    "Perfect": ("round2/Perfect_1.wav", "RamPerfect_1.wav", "Score", -10.46, 65, 0, 1.0),
+    "HealthDrain": ("landing-revision/audition/HealthDrain_A.wav", "HealthDrain_1.wav", "Motion", -21, 200, .1, 1.0),
+    "Addition": ("landing-revision/round2/Addition_1.wav", "RamAddition_1.wav", "Score", -12.63, 90, 0, .28),
+    "Multiplier": ("landing-revision/round2/Multiplier_1.wav", "RamMultiplier_1.wav", "Score", -11.2, 65, 0, .28),
+    "Good": ("landing-revision/round2/Addition_1.wav", "RamGood_1.wav", "Score", -14.54, 80, 0, 1.0),
+    "Perfect": ("landing-revision/round2/Perfect_1.wav", "RamPerfect_1.wav", "Score", -10.46, 65, 0, 1.0),
+    # Audited 1.5 dB under the Perfect accent's contact (Tools/Audio/render_critical_hit.py), so the slam stays the strongest.
+    "Critical": ("critical-hit/audition/Critical_A.wav", "Critical_1.wav", "Score", -9.81, 70, 0, 1.0),
 }
 
 
 def build():
     rows, approval = [], []
     for cue, (take, file, bus, level, priority, cooldown, growth) in SELECTION.items():
-        source = REVISION / take
+        source = AUDIO / take
         audio, rate = sf.read(source)
         if audio.ndim > 1:
             audio = audio.mean(axis=1)
@@ -80,7 +84,7 @@ def merge(rows):
 def main():
     rows, approval = build()
     merge(rows)
-    APPROVAL.write_text(json.dumps(dict(selectedOn="2026-11-28", selection="User picks from Docs/Audio/landing-revision audition (round 1) and round2 (ram option 1).",
+    APPROVAL.write_text(json.dumps(dict(selectedOn="2026-11-28", selection="User picks from Docs/Audio/landing-revision audition (round 1) and round2 (ram option 1), and the critical-hit audition (option A, 9 December 2026).",
                                         tool="Earshot 1.0.0 local recipes (public-domain recording models); no hosted service or key.",
                                         cues=approval), indent=2) + "\n", encoding="utf-8")
     print(json.dumps([dict(cue=r["cue"], gainDb=round(r["gainDb"], 2), impactAt=r["impactAt"]) for r in rows]))

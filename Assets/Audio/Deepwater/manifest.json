@@ -586,6 +586,20 @@
       "pitchGrowth": 1.0,
       "intensityGainDb": 0.0,
       "impactAt": 0.0311
+    },
+    {
+      "cue": "Critical",
+      "file": "Assets/Audio/Deepwater/Critical_1.wav",
+      "category": "Score",
+      "gainDb": -6.94441190975741,
+      "priority": 70,
+      "cooldown": 0,
+      "duration": 0.399,
+      "loop": false,
+      "sha256": "68908a1996781fc33eb0dd90ce3b7af334c809c0cc54b4071cea1af1f280002e",
+      "pitchGrowth": 1.0,
+      "intensityGainDb": 0.0,
+      "impactAt": 0.1324
     }
   ],
   "landingRevision": "2026-11-28"
