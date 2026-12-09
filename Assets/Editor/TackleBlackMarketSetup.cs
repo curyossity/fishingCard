@@ -174,7 +174,7 @@ public static class TackleBlackMarketSetup
             sailCaption.textWrappingMode = TextWrappingModes.NoWrap;
             Bind(view, "confirm", confirm); Bind(view, "back", back); Bind(view, "status", status); Bind(view, "statusDetail", detail);
             view.ApplyModifiedPropertiesWithoutUndo();
-            DeepwaterAudioSetup.ConfigureBlackMarket(root);
+            DeepwaterAudioSetup.ConfigureBlackMarket(root); TackleTopBarSetup.ConfigureMarket(root);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }

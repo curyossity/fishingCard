@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Edit-mode checks for the in-run top bar (TackleTopBarSetup): both plates imported as 1:1 pixel art, and every phase prefab
-/// showing them at the shared geometry with its live labels inside the plates' recesses.
+/// showing them at the shared geometry with its live labels inside the plates' recesses, and the Black Market's title plate.
 /// </summary>
 public static class TackleTopBarChecks
 {
@@ -35,6 +35,11 @@ public static class TackleTopBarChecks
             check(texts.Any(t => Inside(t, TackleTopBarSetup.TitleText)), path + " has no phase label in the title recess.");
             check(texts.Any(t => Inside(t, TackleTopBarSetup.HaulText)), path + " has no haul label in the tally recess.");
         }
+        var market = AssetDatabase.LoadAssetAtPath<GameObject>(TackleBlackMarketSetup.PrefabPath)?.transform.Find("1920x1080 Stage");
+        check(market != null, "The Black Market prefab has no stage.");
+        Plate(market, TackleTopBarSetup.TitleName, TackleTopBarSetup.TitlePath, TackleTopBarSetup.MarketTitleBounds, TackleBlackMarketSetup.PrefabPath, check);
+        check(market.GetComponentsInChildren<TMP_Text>(true).Any(t => t.name == TackleTopBarSetup.MarketHeading && Inside(t, TackleTopBarSetup.MarketTitleText)),
+            "The Black Market heading is not in the title recess.");
         Debug.Log("Top bar checks passed: " + checks);
         return checks;
     }

@@ -21,6 +21,9 @@ public static class TackleTopBarSetup
     public static readonly Rect TitleBounds = new Rect(570, 28, 780, 116), HaulBounds = new Rect(1430, 29, 345, 116);
     /// <summary>Label areas inside each plate's dark recess (title recess x 42-737, y 16-99; haul recess x 99-308, y 27-91).</summary>
     public static readonly Rect TitleText = new Rect(626, 60, 668, 51), HaulText = new Rect(1539, 68, 190, 40);
+    /// <summary>The Black Market's title plate: the same plate at 1:1, centred on its heading line (it has no haul).</summary>
+    public static readonly Rect MarketTitleBounds = new Rect(570, 54, 780, 116), MarketTitleText = new Rect(626, 86, 668, 51);
+    public const string MarketHeading = "Heading";
     private const float HaulMinimumSize = 14, TitleMinimumSize = 16;
 
     /// <summary>Every prefab whose stage carries the in-run top bar.</summary>
@@ -48,7 +51,24 @@ public static class TackleTopBarSetup
             try { Configure(root); PrefabUtility.SaveAsPrefabAsset(root, path); }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(TackleBlackMarketSetup.PrefabPath) != null)
+        {
+            var market = PrefabUtility.LoadPrefabContents(TackleBlackMarketSetup.PrefabPath);
+            try { ConfigureMarket(market); PrefabUtility.SaveAsPrefabAsset(market, TackleBlackMarketSetup.PrefabPath); }
+            finally { PrefabUtility.UnloadPrefabContents(market); }
+        }
         AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>Gives the Black Market's title the phase title plate at 1:1, with its heading centred in the recess.</summary>
+    public static void ConfigureMarket(GameObject root)
+    {
+        Import();
+        var stage = root.transform.Find("1920x1080 Stage") ?? throw new InvalidOperationException(root.name + " has no 1920x1080 Stage.");
+        var plate = Child<Image>(stage, TitlePlates) ?? throw new InvalidOperationException("The Black Market has no title plate.");
+        var heading = Child<RectTransform>(stage, new[] { MarketHeading }) ?? throw new InvalidOperationException("The Black Market has no heading.");
+        Plate(plate, TitleName, TitlePath, MarketTitleBounds);
+        Label(heading, MarketTitleText, TitleMinimumSize);
     }
 
     /// <summary>Pixel art at 1:1: point-filtered, uncompressed, no mipmaps, not sliced.</summary>
