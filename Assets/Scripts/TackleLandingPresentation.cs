@@ -59,7 +59,6 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             occurrence = model.Occurrence; revision = -1; failed = false; failureSounded = false;
             PrepareLamps(model.AttemptsRemaining);
             BindCreature();
-            if (strikeFeedback != null) strikeFeedback.BindAssistance(model, controller.CatchChain);
             rigScroll.verticalNormalizedPosition = 1;
             if (outcome != null) outcome.Clear();
             if (reveal != null && reveal.Banner != null) reveal.Banner.Clear();

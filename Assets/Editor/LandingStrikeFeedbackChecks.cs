@@ -67,8 +67,8 @@ public static class LandingStrikeFeedbackChecks
         Force(owner,Card("Cod"));yield return Accept(owner);
         var landing=UnityEngine.Object.FindAnyObjectByType<TackleLandingPresentation>();var feedback=landing.GetComponent<LandingStrikeFeedback>();
         var data=new SerializedObject(feedback);
-        string assistanceText=((TMP_Text)data.FindProperty("assistanceTotals").objectReferenceValue).text;
-        Check(assistanceText.Contains("GOOD +")&&assistanceText.Contains("PERFECT +")&&assistanceText.Contains("SLOWER"),"Active assistance is not visible.");
+        var landingStage=landing.transform.Find("1920x1080 Stage");
+        Check(landingStage.Find("Ongoing Assistance")==null&&landingStage.Find("Assistance Totals")==null,"The hidden ongoing-assistance list is back behind the creature card.");
         yield return Strike(owner,LandingAccuracy.Critical);
         var receipt=owner.LastLandingStrike;Check(receipt!=null&&receipt.Score==owner.Landing.LastScore,"Strike receipt missing.");
         Check(receipt.Score.Contributions.Any(c=>c.Bonus>0)&&receipt.Score.Contributions.Any(c=>c.Multiplier>1),"Fixture lacks additions and multipliers.");

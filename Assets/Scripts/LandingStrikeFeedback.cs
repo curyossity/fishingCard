@@ -8,17 +8,17 @@ using UnityEngine;
 /// <summary>Projects resolved strike receipts into persistent portrait attribution and bounded source pulses.</summary>
 public sealed class LandingStrikeFeedback : MonoBehaviour
 {
-    [SerializeField] private RectTransform rows, assistance, pulseLayer;
+    [SerializeField] private RectTransform rows, pulseLayer;
     /// <summary>Optional strip of source portraits for the last hit (Build only; Landing shows its sources through the score rush).</summary>
     [SerializeField] private RectTransform chips;
     [SerializeField] private LandingContributionView rowPrefab, chipPrefab;
     [SerializeField] private LandingActivationView activationPrefab;
-    [SerializeField] private TMP_Text equation, assistanceTotals, attemptFeedback;
+    [SerializeField] private TMP_Text equation, attemptFeedback;
     [SerializeField] private TMP_Text attemptCount;
     [SerializeField] private UnityEngine.UI.ScrollRect rowScroll, chipScroll;
     [SerializeField] private bool compactSummary;
     [SerializeField, Min(.01f)] private float pulseSeconds = .3f, maximumStagger = .12f;
-    private readonly List<LandingContributionView> rowViews = new List<LandingContributionView>(), chipViews = new List<LandingContributionView>(), assistViews = new List<LandingContributionView>();
+    private readonly List<LandingContributionView> rowViews = new List<LandingContributionView>(), chipViews = new List<LandingContributionView>();
     private readonly List<LandingActivationView> activations = new List<LandingActivationView>();
     private readonly List<HitItem> items = new List<HitItem>();
     private readonly Dictionary<int, string> badges = new Dictionary<int, string>();
@@ -53,32 +53,7 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
     private void BeforeRender() { if (animate || inspected >= 0 || scoreSource >= 0) RenderPulses(); }
 
     /// <summary>Clears transient state when leaving a phase; the controller retains the immutable receipt.</summary>
-    private void OnDisable() { Canvas.willRenderCanvases -= BeforeRender; shown = null; inspected = -1; supporting.Clear(); Clear(); HideUnused(assistViews, 0); }
-
-    /// <summary>Shows ongoing assistance once per encounter, separately from the hit's score sources.</summary>
-    public void BindAssistance(LandingChallengeRuntime model, CardInstance[] members)
-    {
-        if (assistance == null) return;
-        int count = 0;
-        foreach (var member in model.Rig)
-            foreach (var rule in member.Rules)
-            {
-                var kind = rule.Ability?.Kind;
-                if (kind != RigAbilityKind.ZoneWidth && kind != RigAbilityKind.CriticalWidth && kind != RigAbilityKind.SlowInZone
-                    && !(kind == RigAbilityKind.ExtraAttempts && rule.Ability.Trigger == RigAbilityTrigger.Continuous) && kind != RigAbilityKind.MissProtection) continue;
-                string label = kind == RigAbilityKind.ZoneWidth ? "ZONE" : kind == RigAbilityKind.CriticalWidth ? "CRITICAL" : kind == RigAbilityKind.SlowInZone ? "SLOW" : kind == RigAbilityKind.ExtraAttempts ? "ATTEMPTS" : "PROTECT";
-                var card = members.FirstOrDefault(m => m.InstanceId == member.Id);
-                var view = Pool(assistViews, chipPrefab, assistance, count++);
-                view.Bind(this, card, "ONGOING ASSISTANCE", label, rule.Explanation,
-                    "Ongoing assistance is separate from strike points. Shared assistance limits still apply.", rule.SupportingIds.ToArray());
-                view.Anchor.anchoredPosition = new Vector2((count - 1) * 128, 0);
-            }
-        HideUnused(assistViews, count); assistance.sizeDelta = new Vector2(Mathf.Max(1, count * 128), 28);
-        assistanceTotals.text = string.Join("  ", new[] {
-            model.ZoneGrowth > .00001 ? "ZONE +" + Percent(model.ZoneGrowth) + "%" : "",
-            model.CriticalGrowth > .00001 ? "CRITICAL +" + Percent(model.CriticalGrowth) + "%" : "",
-            model.FishSlowFraction > 0 ? "IN ZONE: " + Percent(model.FishSlowFraction) + "% SLOWER" : "" }.Where(s => s.Length > 0));
-    }
+    private void OnDisable() { Canvas.willRenderCanvases -= BeforeRender; shown = null; inspected = -1; supporting.Clear(); Clear(); }
 
     /// <summary>Publishes a receipt once; repeated view refreshes cannot replay activation or change attribution.</summary>
     public void Present(LandingStrikeReceipt receipt, IReadOnlyList<TackleRigCardView> rigCards, bool playPulses, bool scoreSequence = false)
@@ -206,10 +181,8 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
     { view.Bind(this, member, title, amount, reason, context, support); view.Anchor.anchoredPosition = new Vector2(0, -rowViews.IndexOf(view) * 32); }
     /// <summary>Removes stale pooled rows from navigation and rendering.</summary>
     private static void HideUnused(List<LandingContributionView> pool, int used) { for (int i = used; i < pool.Count; i++) pool[i].gameObject.SetActive(false); }
-    /// <summary>Retains exact scoring precision while formatting normalized assistance cleanly.</summary>
+    /// <summary>Retains exact scoring precision without trailing zeros.</summary>
     private static string Number(decimal value) => value.ToString("0.############################", CultureInfo.InvariantCulture);
-    /// <summary>Rounds only assistance percentages for display, never scoring coefficients or Landing Points.</summary>
-    private static string Percent(double value) => (value * 100).ToString("0.#", CultureInfo.InvariantCulture);
     /// <summary>The Line's arithmetic in resolution order, e.g. "(20 + 4) × 2 + 3": each bonus adds to, and each multiplier
     /// multiplies, everything before it. With multipliedAfter, a trailing addition is bracketed for the critical/streak that follows.</summary>
     public static string LineFormula(LandingScore score, bool multipliedAfter = false)

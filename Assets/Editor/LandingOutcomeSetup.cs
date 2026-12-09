@@ -48,16 +48,6 @@ public static class LandingOutcomeSetup
         data.FindProperty("contractSeal").objectReferenceValue = line.transform.Find("Seal");
         data.FindProperty("contractLabel").objectReferenceValue = line.transform.Find("Label").GetComponent<TMP_Text>();
         data.FindProperty("banner").objectReferenceValue = LandingCreatureRevealSetup.Banner(root, rush, BannerName);
-        // Assistance readouts sit in the recess behind the creature card; an escaped creature must not uncover them.
-        var stage = (RectTransform)source.FindProperty("stage").objectReferenceValue;
-        var behind = data.FindProperty("behindCard"); behind.arraySize = 0;
-        foreach (string name in new[] { "Ongoing Assistance", "Assistance Totals" })
-        {
-            var layer = stage.Find(name); if (layer == null) continue;
-            var group = layer.GetComponent<CanvasGroup>(); if (group == null) group = layer.gameObject.AddComponent<CanvasGroup>();
-            group.alpha = 1; group.interactable = layer.GetComponentInChildren<UnityEngine.UI.Selectable>(true) != null; group.blocksRaycasts = true;
-            behind.arraySize++; behind.GetArrayElementAtIndex(behind.arraySize - 1).objectReferenceValue = group;
-        }
         data.ApplyModifiedPropertiesWithoutUndo();
         viewData.FindProperty("outcome").objectReferenceValue = outcome; viewData.ApplyModifiedPropertiesWithoutUndo();
     }

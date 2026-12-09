@@ -33,9 +33,7 @@ public static class LandingStrikeFeedbackSetup
             existing.FindProperty("compactSummary").boolValue = root.GetComponent<RigBuildingView>() != null;
             if (root.GetComponent<RigBuildingView>() == null)
             {
-                var assist = (RectTransform)existing.FindProperty("assistance").objectReferenceValue;
-                assist.GetComponentInParent<UnityEngine.UI.ScrollRect>().GetComponent<RectTransform>().anchoredPosition = new Vector2(1150,-433);
-                ((TMP_Text)existing.FindProperty("assistanceTotals").objectReferenceValue).rectTransform.anchoredPosition = new Vector2(1150,-462);
+                RemoveAssistance(root);
                 Bind(existing,"attemptCount",new SerializedObject(root.GetComponent<TackleLandingPresentation>()).FindProperty("attempts").objectReferenceValue);
                 var recovery=(TMP_Text)existing.FindProperty("attemptFeedback").objectReferenceValue;
                 recovery.rectTransform.anchoredPosition=new Vector2(945,-758);recovery.rectTransform.sizeDelta=new Vector2(300,32);recovery.fontSize=20;recovery.overflowMode=TextOverflowModes.Ellipsis;
@@ -76,9 +74,6 @@ public static class LandingStrikeFeedbackSetup
             var scroll = (UnityEngine.UI.ScrollRect)phase.FindProperty("scoreScroll").objectReferenceValue;
             var rows = Rect(scroll.viewport,"Contribution Rows",new Rect(0,0,445,64)); scroll.content = rows;
             Bind(data, "rows", rows); Bind(data, "rowScroll", scroll);
-            var assistScroll = Scroll(stage,"Ongoing Assistance",new Rect(1150,433,445,28),false,out var assist);
-            Bind(data,"assistance",assist);
-            Bind(data,"assistanceTotals",Text(stage,"Assistance Totals",new Rect(1150,462,445,21),20));
             var recovery=Text(stage,"Attempt Recovery",new Rect(945,758,300,32),20);recovery.overflowMode=TextOverflowModes.Ellipsis;
             Bind(data,"attemptFeedback",recovery);Bind(data,"attemptCount",phase.FindProperty("attempts").objectReferenceValue);
             scroll.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,60);
@@ -86,6 +81,20 @@ public static class LandingStrikeFeedbackSetup
         }
         data.ApplyModifiedPropertiesWithoutUndo();
         LandingScoreRushSetup.Configure(root);
+    }
+
+    /// <summary>
+    /// Landing has no ongoing-assistance list: rig abilities that widen the zone, slow the fish or protect attempts show on the
+    /// track itself, and the list would sit hidden behind the creature card. Removes the old list and its totals line.
+    /// </summary>
+    public static void RemoveAssistance(GameObject root)
+    {
+        var stage = root.transform.Find("1920x1080 Stage");
+        foreach (string name in new[] { "Ongoing Assistance", "Assistance Totals" })
+        {
+            var old = stage == null ? null : stage.Find(name);
+            if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject, true);
+        }
     }
 
     /// <summary>
