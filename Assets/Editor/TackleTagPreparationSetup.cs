@@ -111,6 +111,7 @@ public static class TackleTagPreparationSetup
             Bind(art, "lampOn", Sprite("lamp-on")); Bind(art, "lampOff", Sprite("lamp-off"));
             view.ApplyModifiedPropertiesWithoutUndo(); art.ApplyModifiedPropertiesWithoutUndo();
             DeepwaterAudioSetup.ConfigurePreparation(root);
+            TackleConsoleSetup.Configure(root);
             PrefabUtility.SaveAsPrefabAsset(root, SlotMachineSetup.PreparationPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }

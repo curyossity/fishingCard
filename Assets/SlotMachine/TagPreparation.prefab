@@ -1227,6 +1227,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 2559254874143948855}
   focusCorners: {fileID: 8167823747133756598}
+  pressMoves: 1
 --- !u!1 &1829969658440914305
 GameObject:
   m_ObjectHideFlags: 0
@@ -2064,6 +2065,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 1199242377713292148}
   focusCorners: {fileID: 256433876157808717}
+  pressMoves: 1
 --- !u!1 &2766882095035827426
 GameObject:
   m_ObjectHideFlags: 0
@@ -3548,6 +3550,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 3742631848381204372}
   focusCorners: {fileID: 6871219020257129261}
+  pressMoves: 1
 --- !u!1 &4131040415614367925
 GameObject:
   m_ObjectHideFlags: 0
@@ -4857,7 +4860,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_Sprite: {fileID: 21300000, guid: 7be82797cea296a4b98267dce00e0f68, type: 3}
-  m_Type: 0
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -4865,7 +4868,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 1.9298246
 --- !u!1 &5807491118203365135
 GameObject:
   m_ObjectHideFlags: 0
@@ -5215,6 +5218,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 2224213691061756806}
   focusCorners: {fileID: 9153067984232817428}
+  pressMoves: 1
 --- !u!1 &5907563924887646400
 GameObject:
   m_ObjectHideFlags: 0
@@ -5489,6 +5493,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 1530035215239879533}
   focusCorners: {fileID: 1760618484466772871}
+  pressMoves: 1
 --- !u!1 &6038032882337394022
 GameObject:
   m_ObjectHideFlags: 0
@@ -6755,6 +6760,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 2117547064743142490}
   focusCorners: {fileID: 3812625830812566409}
+  pressMoves: 1
 --- !u!1 &6931946187652411181
 GameObject:
   m_ObjectHideFlags: 0
@@ -7453,6 +7459,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 4528510529787269406}
   focusCorners: {fileID: 3335245879988602995}
+  pressMoves: 1
 --- !u!1 &7758137383760221278
 GameObject:
   m_ObjectHideFlags: 0

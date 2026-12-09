@@ -142,7 +142,7 @@ public static class TackleDiscoverArtSetup
             Art(stage, "title-plaque", new Rect(570, 28, 780, 116), 1.11111111f);
             Art(stage, "haul-plaque", new Rect(1430, 29, 345, 116));
             Art(stage, "machine-housing", new Rect(490, 163, 1310, 657));
-            Art(stage, "control-console", new Rect(492, 897, 1310, 165), 1.53846154f);
+            Art(stage, "control-console", new Rect(492, 897, 1310, 165), 2f);
             Art(stage, "message-strip", new Rect(525, 836, 1140, 54), 1.66666667f);
             Bind(art, "biomeLabel", Text(stage, "BiomePhaseLabel", "", new Rect(590, 65, 740, 47), 28, Cream, false, 18));
             Bind(art, "haulLabel", Text(stage, "HaulLabel", "", new Rect(1450, 70, 300, 40), 26, new Color32(215, 172, 85, 255), false, 16));
@@ -190,6 +190,7 @@ public static class TackleDiscoverArtSetup
             TackleReelSurfaceSetup.Configure(root);
             TackleDiscoverHousingSetup.Configure(root);
             TackleCardTooltipSetup.ConfigurePhase(root);
+            TackleConsoleSetup.Configure(root);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }

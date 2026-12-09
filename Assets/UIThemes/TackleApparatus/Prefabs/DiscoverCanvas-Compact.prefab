@@ -1671,6 +1671,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 2228914581661427826}
   focusCorners: {fileID: 8558464198311366095}
+  pressMoves: 1
 --- !u!1 &1374881547305101054
 GameObject:
   m_ObjectHideFlags: 0
@@ -3086,6 +3087,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 5146491976737790702}
   focusCorners: {fileID: 2581134066973977640}
+  pressMoves: 1
 --- !u!1 &2728285043535460573
 GameObject:
   m_ObjectHideFlags: 0
@@ -6211,6 +6213,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 398177320400572299}
   focusCorners: {fileID: 679491124583065425}
+  pressMoves: 1
 --- !u!1 &5212014850776422458
 GameObject:
   m_ObjectHideFlags: 0
@@ -8300,6 +8303,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 1044660006298679201}
   focusCorners: {fileID: 1374881547305101054}
+  pressMoves: 1
 --- !u!1 &7583653998590537184
 GameObject:
   m_ObjectHideFlags: 0
@@ -9312,6 +9316,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 7108940072095936451}
   focusCorners: {fileID: 96359568121363298}
+  pressMoves: 1
 --- !u!1 &8482334808840404590
 GameObject:
   m_ObjectHideFlags: 0
@@ -10145,6 +10150,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 1961406590204151550}
   focusCorners: {fileID: 1693713276820385771}
+  pressMoves: 1
 --- !u!1 &9059744003460649676
 GameObject:
   m_ObjectHideFlags: 0
@@ -10219,7 +10225,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1.5384616
+  m_PixelsPerUnitMultiplier: 2
 --- !u!1 &9100436659886836334
 GameObject:
   m_ObjectHideFlags: 0

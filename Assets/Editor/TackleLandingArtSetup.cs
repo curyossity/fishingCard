@@ -69,7 +69,7 @@ public static class TackleLandingArtSetup
             Bind(input, "artwork", root.GetComponent<TackleLandingPresentation>());
             Art(stage, "desk-background", new Rect(0, 0, 1920, 1080)); Art(stage, "rig-cabinet", new Rect(24, 44, 380, 995));
             Art(stage, "title-plaque", new Rect(570, 28, 780, 116), 1.11111111f); Art(stage, "haul-plaque", new Rect(1430, 29, 345, 116));
-            Art(stage, "landing-machine", TackleMachineGeometry.StageBounds); Art(stage, "control-console", new Rect(492, 897, 1310, 165), 1.53846154f);
+            Art(stage, "landing-machine", TackleMachineGeometry.StageBounds); Art(stage, "control-console", new Rect(492, 897, 1310, 165), 2f);
             Art(stage, "message-strip", new Rect(525, 836, 1140, 54), 1.66666667f);
             Bind(data, "phase", Text(stage, "BiomePhase", "", new Rect(590, 65, 740, 47), 28, Cream, 18));
             Bind(data, "haul", Text(stage, "Haul", "", new Rect(1450, 70, 300, 40), 26, new Color32(215, 172, 85, 255), 16));
@@ -121,6 +121,7 @@ public static class TackleLandingArtSetup
             input.ApplyModifiedPropertiesWithoutUndo(); data.ApplyModifiedPropertiesWithoutUndo();
             TackleCardTooltipSetup.ConfigurePhase(root);
             LandingStrikeFeedbackSetup.Configure(root);
+            TackleConsoleSetup.Configure(root);
             PrefabUtility.SaveAsPrefabAsset(root, LandingChallengeSetup.PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }

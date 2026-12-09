@@ -1,0 +1,14 @@
+{
+  "assets": [
+    "Assets/UIThemes/TackleApparatus/Art/Common/control-console.png"
+  ],
+  "sources": {
+    "control-console-source.png": "The machine's bottom control bar: a teal riveted steel plate with brass corner screws and worn brass edging; it sits under the left message display and the right action button."
+  },
+  "authorship": "Supplied by the project owner, generated in ChatGPT (December 2026). Original illustration; no game artwork copied. All text and buttons on the bar are native.",
+  "processing": "Tools/Art/make_control_console.py crops the bar to its visible bounds (22, 140, 2150, 565) and scales it to 330 px high. It keeps the left and right caps (source columns 0-330 and 1800-end, 239 and 271 px in the output) unchanged and builds a plain middle from the source middle and its mirror, crossfaded over 48 columns into the right cap. The output is 2620 x 330, exactly twice the 1310 x 165 Landing and Discover placement. TackleConsoleSetup imports it bilinear, uncompressed, without mipmaps, with a 9-slice border of (239, 0, 271, 0), and sets every console Image to Sliced so the caps never stretch.",
+  "sha256": {
+    "control-console-source.png": "8677db8458ad7957352812eaf7b3f8614bbb6cdad3b5ea8a0d9edc41c628a617",
+    "control-console.png": "fb76a3817430adee882530ddf97b7f6a79cf776736ae34b73468d9ce8e698c44"
+  }
+}
