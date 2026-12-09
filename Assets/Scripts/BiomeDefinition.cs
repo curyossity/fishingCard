@@ -19,7 +19,7 @@ public sealed class BiomeDefinition : ScriptableObject
 
     [Header("Apex")]
     [SerializeField] private CardDefinition[] apexEncounters = Array.Empty<CardDefinition>();
-    [Tooltip("Trophy species (TrophyCreature) found only on this biome's Big Haul nodes; never listed in a depth tier.")]
+    [Tooltip("Trophy species (CardDefinition.IsTrophy) found only on this biome's Big Haul nodes; never listed in a depth tier.")]
     [SerializeField] private CardDefinition[] trophyCreatures = Array.Empty<CardDefinition>();
 
     [Header("Transition")]

@@ -20,7 +20,7 @@ public static class SlotCreatureSelector
     public static CardDefinition[] EligiblePool(IEnumerable<CardDefinition> pool, string biomeId, Func<CardDefinition, bool> unlocked)
         => Eligible(pool, biomeId, unlocked, false);
 
-    /// <summary>The biome's eligible Trophies (see TrophyCreature), which only Big Haul nodes offer and every other pool excludes.</summary>
+    /// <summary>The biome's eligible Trophies (see CardDefinition.IsTrophy), which only Big Haul nodes offer and every other pool excludes.</summary>
     public static CardDefinition[] TrophyPool(IEnumerable<CardDefinition> pool, string biomeId, Func<CardDefinition, bool> unlocked)
         => Eligible(pool, biomeId, unlocked, true);
 

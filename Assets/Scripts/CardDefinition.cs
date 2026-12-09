@@ -17,7 +17,7 @@ public class CardDefinition : ScriptableObject
     [SerializeField] private bool backupTechnique;
     [SerializeField] private string techniqueRole;
     [SerializeField] private string[] tags = Array.Empty<string>();
-    [Tooltip("A Trophy has no ability, a high base value and extra Resistance, and is found only on Big Haul (High value) nodes.")]
+    [Tooltip("A Trophy has no ability, a high base value and ordinary Resistance for its depth, and is found only on Big Haul (High value) nodes.")]
     [SerializeField] private bool trophy;
 
     [Header("Presentation")]
@@ -87,7 +87,12 @@ public class CardDefinition : ScriptableObject
     public bool IsBackupTechnique => cardType == CardType.Technique && backupTechnique;
     public string TechniqueRole => techniqueRole;
     public string[] Tags => tags;
-    /// <summary>A vanilla, high-value species found only on Big Haul nodes (see TrophyCreature).</summary>
+    /// <summary>
+    /// A Trophy species has no ability but a base value several times its rarity's, and is found only on Big Haul (High value)
+    /// Navigate nodes, which offer nothing else while the waters hold a Trophy. It resists exactly like an ordinary creature at the
+    /// same depth: its value, not its difficulty, sets it apart. Trophies still carry one tag, so tag counts, chains and Black
+    /// Market contracts include them.
+    /// </summary>
     public bool IsTrophy => trophy;
     public Sprite Artwork => artwork;
     public Sprite EncounterArtwork => encounterArtwork;

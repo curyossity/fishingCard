@@ -6,7 +6,7 @@ using System.Collections.Generic;
 /// biome creatures, unlocks preserved, Apex excluded). Tag and rarity guarantees resolve rarity to the nearest available tier,
 /// ties toward the lower tier, like the slot machine. Duplicate and new-species guarantees read the rig's species; when the rig
 /// makes them impossible the node yields an unknown creature and reports why, so the player is never left without an encounter.
-/// A Big Haul (High value) node offers only the biome's Trophies (TrophyCreature), never an ordinary creature with an ability;
+/// A Big Haul (High value) node offers only the biome's Trophies (CardDefinition.IsTrophy), never an ordinary creature with an ability;
 /// waters without an eligible Trophy fail the node like an Apex node without an Apex.
 /// </summary>
 public static class DescentCreatureSelector
