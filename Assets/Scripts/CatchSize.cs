@@ -38,6 +38,11 @@ public static class CatchSize
     public static int Value(int baseValue, decimal size, decimal depthFactor = 1)
         => checked((int)Math.Round(baseValue * Clamp(size) * Math.Max(1, depthFactor), MidpointRounding.AwayFromZero));
 
+    /// <summary>How much a copy's value gained from coming out bigger than normal: its value at the size minus its value at ×1,
+    /// both at the same depth factor, so the gain shown is exactly what the length adds.</summary>
+    public static int LengthBonus(int baseValue, decimal size, decimal depthFactor = 1)
+        => baseValue <= 0 ? 0 : Value(baseValue, size, depthFactor) - Value(baseValue, 1, depthFactor);
+
     /// <summary>The catch's length in whole centimetres at a size, or 0 when the species has no authored typical length.</summary>
     public static int LengthCm(CardDefinition creature, decimal size)
         => creature == null || creature.LengthCm <= 0 ? 0 : (int)Math.Round((decimal)creature.LengthCm * Clamp(size), MidpointRounding.AwayFromZero);

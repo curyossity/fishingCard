@@ -114,7 +114,7 @@ The prototype accuracy base is **0 on a Miss, and 1 at the zone's edge rising li
 **Trophy size** (decided 5 December 2026): two things make the catch bigger. Landing Points beyond the creature's Resistance on the landing strike count, and so do the attempts left unused when it is landed.
 - **Size:** `1 + 0.5 × overkill ÷ Resistance + 0.5 × attempts left ÷ attempts at the start`, capped at ×3. With four attempts, landing on the first adds +0.375 and landing on the last adds nothing.
 - **Why attempts count:** a player cannot gain by holding back weak early strikes to set up one huge final strike.
-- **Presentation:** the plaque first shows the overkill size. After the LANDED slam, each attempt lamp still lit flies into it and adds its share.
+- **Presentation:** the plaque first shows the overkill size. After the LANDED slam, each attempt lamp still lit flies into it and adds its share. The plaque also shows the length and, in gold, the value that size adds to the copy; each increase rises off the plaque as a "+N".
 
 **Catch depth** (decided 5 December 2026): a creature keeps its base value, and each copy is worth more the deeper it was caught.
 - **Depth factor:** `1.5 ^ (biomes passed this expedition) × (1 + 0.08 × depth reached in the current biome)`, where a biome's first depth is 1. In Coastal Waters that is ×1.08 at depth 1 and ×1.96 at depth 12; the next biome starts at ×1.62.

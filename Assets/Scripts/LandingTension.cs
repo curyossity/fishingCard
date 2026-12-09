@@ -9,7 +9,8 @@ using UnityEngine.UI;
 ///   overkill (CatchSize), counting up with the surplus, and the catch's length. After the LANDED slam each attempt lamp still lit
 ///   fires a glowing spark in its own colours into the plaque, one after another; the lamp stays put and goes dark as it fires
 ///   (like a spent attempt), and its share of the quick-catch bonus joins the size on arrival, ending on the catch's final size.
-///   It stays through the LANDED beat.
+///   It stays through the LANDED beat. Because the size multiplies the catch's value, the plaque's bottom line also shows the
+///   value the length adds ("50 CM  +2 VALUE", the gain in gold), and each time that gain grows a gold "+N" rises off the plaque.
 /// - Streak: after a successful strike, a STREAK N chip counts the successful strikes in a row while the rig has a streak ability (the Stormjaw Tuna); it punches as it grows.
 /// - Last cast: on the final attempt the screen's edges pulse red.
 /// Purely presentational: it reads the controller and the score rush's displayed total, runs on the unscaled clock, holds still
@@ -32,6 +33,14 @@ public sealed class LandingTension : MonoBehaviour
     [Tooltip("Reference pixels the projectile's path bows upward at its middle.")]
     [SerializeField] private float projectileArc = 90;
     [SerializeField] private DeepwaterSoundPlayer sound;
+    [Header("Value from length")]
+    [Tooltip("Pooled \"+N\" numbers that rise off the plaque whenever the catch's length adds value.")]
+    [SerializeField] private TMP_Text[] valuePops = System.Array.Empty<TMP_Text>();
+    [Tooltip("Reference pixels a value number rises, and how long it lives.")]
+    [SerializeField] private float popRise = 44, popSeconds = .8f;
+    [Tooltip("Shortest gap between value numbers; gains in between join the next one, so a fast count-up stays readable.")]
+    [SerializeField] private float popInterval = .16f;
+    [SerializeField] private Color valueGold = new Color32(255, 214, 102, 255);
     [Header("Streak")]
     [SerializeField] private CanvasGroup streak;
     [SerializeField] private TMP_Text streakLabel;
@@ -46,6 +55,10 @@ public sealed class LandingTension : MonoBehaviour
     private bool captured;
     private int arrivedShown;
     private readonly HashSet<int> spentLamps = new HashSet<int>();
+    private float[] popStartedAt = System.Array.Empty<float>();
+    private Vector2[] popRest = System.Array.Empty<Vector2>();
+    private int poppedBonus, nextPop;
+    private float lastPopAt = -1;
 
     /// <summary>True while the final attempt waits for its strike.</summary>
     public bool LastCast { get; private set; }
@@ -54,6 +67,12 @@ public sealed class LandingTension : MonoBehaviour
     /// <summary>The trophy size shown on the overkill plaque, or 1 when it is hidden.</summary>
     public decimal ShownSize { get; private set; } = 1;
     public bool PlaqueShowing => plaque != null && plaque.alpha > 0;
+    /// <summary>The value the catch's length adds at the size on the plaque (0 when it is hidden or adds nothing).</summary>
+    public int ShownValueBonus { get; private set; }
+    /// <summary>How many "+N" value numbers have risen off the plaque in this landing.</summary>
+    public int ValuePopsShown { get; private set; }
+    /// <summary>True while a value number is rising off the plaque.</summary>
+    public bool ValuePopRising { get { foreach (float at in popStartedAt) if (at >= 0) return true; return false; } }
     private bool Reduced => preferences != null && preferences.ReducedMotion;
 
     /// <summary>True once a lamp (by its index in the attempt row) has fired its projectile into the size.</summary>
@@ -99,7 +118,7 @@ public sealed class LandingTension : MonoBehaviour
         int left = landed ? model.AttemptsRemaining : 0;
         decimal overkillSize = CatchSize.Factor(displayed, model.Resistance);
         bool show = landed && (overkillSize > 1 || left > 0);
-        if (!show) { if (plaque != null) plaque.alpha = 0; ShownSize = 1; plaqueShownAt = -1; ResetLamps(); return; }
+        if (!show) { if (plaque != null) plaque.alpha = 0; ShownSize = 1; plaqueShownAt = -1; ResetLamps(); ResetValuePops(); return; }
         if (plaqueShownAt < 0) plaqueShownAt = Time.unscaledTime;
         // The lamps fly on the LANDED beat's clock; before it they wait, and once it is over (or skipped) all of them are in.
         var timing = controller.LandingOutcomeTiming;
@@ -122,7 +141,13 @@ public sealed class LandingTension : MonoBehaviour
         plaqueCaption.text = overkillSize > 1 ? "OVERKILL" : "QUICK CATCH";
         plaqueSize.text = CatchSize.Multiplier(size);
         int length = CatchSize.LengthCm(controller.CurrentEncounter, size);
-        plaqueLength.text = length > 0 ? "TROPHY " + length + " CM" : "TROPHY SIZE";
+        // The size multiplies the copy's value (at its catch depth); the gain is shown in gold beside the length that earned it.
+        int bonus = CatchSize.LengthBonus(controller.CurrentEncounter != null ? controller.CurrentEncounter.Value : 0, size, controller.PendingCatchDepthFactor);
+        ShownValueBonus = bonus;
+        plaqueLength.text = bonus > 0
+            ? (length > 0 ? length + " CM" : "TROPHY") + "   <color=#" + ColorUtility.ToHtmlStringRGB(valueGold) + ">+" + bonus + " VALUE</color>"
+            : length > 0 ? "TROPHY " + length + " CM" : "TROPHY SIZE";
+        RenderValuePops(bonus);
         float punchAge = Time.unscaledTime - plaqueShownAt;
         bool reduced = Reduced;
         // The size flickers between flame tones like an ember; the plaque punches in as it appears and on each lamp arrival.
@@ -188,6 +213,53 @@ public sealed class LandingTension : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// The gold "+N" numbers: whenever the value the length adds has grown (and the last number is at least popInterval old), a
+    /// pooled number carrying the new gain rises off the plaque and fades. Under reduced motion none rise; the plaque line still
+    /// shows the gain.
+    /// </summary>
+    private void RenderValuePops(int bonus)
+    {
+        float now = Time.unscaledTime;
+        if (bonus > poppedBonus && (lastPopAt < 0 || now - lastPopAt >= popInterval))
+        {
+            if (!Reduced && valuePops.Length > 0)
+            {
+                int slot = nextPop; nextPop = (nextPop + 1) % valuePops.Length;
+                var pop = valuePops[slot];
+                if (pop != null) { pop.text = "+" + (bonus - poppedBonus); pop.enabled = true; popStartedAt[slot] = now; ValuePopsShown++; }
+            }
+            poppedBonus = bonus; lastPopAt = now;
+        }
+        for (int i = 0; i < valuePops.Length; i++)
+        {
+            var pop = valuePops[i];
+            if (pop == null || popStartedAt[i] < 0) continue;
+            float u = (now - popStartedAt[i]) / popSeconds;
+            if (u >= 1 || Reduced) { RestorePop(i); continue; }
+            float eased = 1 - (1 - u) * (1 - u);
+            pop.rectTransform.anchoredPosition = popRest[i] + Vector2.up * popRise * eased;
+            float scale = TackleHaulCount.Punch(now - popStartedAt[i], .2f, .4f);
+            pop.rectTransform.localScale = new Vector3(scale, scale, 1);
+            var color = valueGold; color.a = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.55f, 1, u)); pop.color = color;
+        }
+    }
+
+    /// <summary>Hides one value number and puts it back at its resting place and scale.</summary>
+    private void RestorePop(int i)
+    {
+        var pop = valuePops[i]; popStartedAt[i] = -1;
+        if (pop == null) return;
+        pop.enabled = false; pop.rectTransform.anchoredPosition = popRest[i]; pop.rectTransform.localScale = Vector3.one;
+    }
+
+    /// <summary>Hides every value number and forgets the gain already announced.</summary>
+    private void ResetValuePops()
+    {
+        for (int i = 0; i < popStartedAt.Length; i++) RestorePop(i);
+        poppedBonus = 0; nextPop = 0; lastPopAt = -1; ShownValueBonus = 0; ValuePopsShown = 0;
+    }
+
     /// <summary>Forgets spent lamps and hides every projectile.</summary>
     private void ResetLamps()
     {
@@ -224,6 +296,8 @@ public sealed class LandingTension : MonoBehaviour
         if (captured) return;
         if (plaqueFace != null) plaqueRest = plaqueFace.localScale;
         if (streak != null) streakRest = streak.transform.localScale;
+        popStartedAt = new float[valuePops.Length]; popRest = new Vector2[valuePops.Length];
+        for (int i = 0; i < valuePops.Length; i++) { popStartedAt[i] = -1; if (valuePops[i] != null) popRest[i] = valuePops[i].rectTransform.anchoredPosition; }
         captured = true;
     }
 
@@ -234,7 +308,7 @@ public sealed class LandingTension : MonoBehaviour
         if (plaqueFace != null && captured) plaqueFace.localScale = plaqueRest;
         if (streak != null) { streak.alpha = 0; if (captured) streak.transform.localScale = streakRest; }
         if (vignette != null) { var color = vignette.color; color.a = 0; vignette.color = color; }
-        ShownSize = 1; LastCast = false; ResetLamps();
+        ShownSize = 1; LastCast = false; ResetLamps(); ResetValuePops();
     }
 
     /// <summary>Never leaves a plaque, chip or red edge behind when the Landing phase disappears.</summary>

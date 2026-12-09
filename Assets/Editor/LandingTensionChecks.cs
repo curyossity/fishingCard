@@ -11,9 +11,9 @@ using UnityEngine;
 /// Validates trophy size from overkill and the Landing tension layers.
 /// - Rules: the size curve and its cap, per-copy values (a duplicate keeps its own size), previews matching commits, and a
 ///   typical length on every creature.
-/// - Assets: the overkill plaque, streak chip and last-cast vignette are bound, hidden and never take the pointer.
+/// - Assets: the overkill plaque, its value numbers, streak chip and last-cast vignette are bound, hidden and never take the pointer.
 /// - Live (fresh comparison Play session): the streak chip stays hidden without the Stormjaw Tuna and shows STREAK 2 with it, the last cast pulses red, and an overkill landing
-///   shows the plaque, names the length in the LANDED header and values the placed copy at its size and catch depth; a quick catch's remaining
+///   shows the plaque with the value the length adds (and gold value numbers rising off it), names the length in the LANDED header and values the placed copy at its size and catch depth; a quick catch's remaining
 ///   attempt lamps fly into the plaque one by one, going dark, and the size ends on the final size.
 /// The live check never changes the player's save.
 /// </summary>
@@ -38,6 +38,10 @@ public static class LandingTensionChecks
         Check(CatchSize.Value(7, 1) == 7 && CatchSize.Value(7, 1.5m) == 11 && CatchSize.Value(10, 1.25m) == 13 && CatchSize.Value(9, 5) == 27,
             "A copy's value at its size is not the base scaled and rounded (half away from zero), capped at the maximum.");
         Check(CatchSize.Multiplier(1.625m) == "×1.63", "The size multiplier does not read as ×N.NN.");
+        // The value the length adds is the copy's value at its size minus its value at ×1, at the same catch depth.
+        Check(CatchSize.LengthBonus(7, 1.5m) == 4 && CatchSize.LengthBonus(7, 1) == 0 && CatchSize.LengthBonus(10, 1.5m, 1.96m) == 29 - 20
+            && CatchSize.LengthBonus(0, 3) == 0 && CatchSize.LengthBonus(6, 1.05m) == 0,
+            "The value the catch's length adds is not its sized value minus its normal value.");
         // The attempt lamps fly in one after another after the LANDED slam, lengthening only a landing that has lamps left.
         var quick = LandingOutcomeTiming.For(LandingOutcomeKind.Landed, 0, false, 3);
         Check(quick.Lamps == 3 && LandingOutcomeTiming.For(LandingOutcomeKind.Landed).Duration == LandingOutcomeTiming.LandedDuration
@@ -96,6 +100,11 @@ public static class LandingTensionChecks
         Check(pool.arraySize == LandingTensionSetup.ProjectilePool && trail.arraySize == LandingTensionSetup.ProjectilePool * LandingTensionSetup.TrailLength
             && Enumerable.Range(0, pool.arraySize).All(i => Spark(pool, i)) && Enumerable.Range(0, trail.arraySize).All(i => Spark(trail, i)),
             "The lamp sparks (or their trails) are missing, visible, take the pointer, reuse the lamp sprite or do not glow.");
+        var pops = data.FindProperty("valuePops");
+        Check(pops.arraySize == LandingTensionSetup.ValuePopPool && Enumerable.Range(0, pops.arraySize).All(i =>
+                pops.GetArrayElementAtIndex(i).objectReferenceValue is TMPro.TMP_Text t && !t.enabled && !t.raycastTarget && t.transform.IsChildOf(plaque.transform)
+                && AssetDatabase.GetAssetPath(t.fontSharedMaterial) == LandingDamageNumbersSetup.OutlinePath),
+            "The value numbers are missing, visible, take the pointer, do not hide with the plaque, or lack the dark outline.");
         return checks;
     }
 
@@ -158,8 +167,21 @@ public static class LandingTensionChecks
         double deadline = Time.realtimeSinceStartupAsDouble + 10;
         while (!tension.PlaqueShowing && owner.LandingFeedbackPending && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
         Check(tension.PlaqueShowing && tension.ShownSize > 1 && !tension.LastCast && vignette.color.a == 0, "The overkill plaque did not appear (or the last-cast edges stayed).");
-        while (owner.LandingFeedbackPending && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
+        bool sawPop = false;
+        bool popCaptured = false;
+        while (owner.LandingFeedbackPending && Time.realtimeSinceStartupAsDouble < deadline)
+        {
+            sawPop |= tension.ValuePopsShown > 0;
+            if (tension.ValuePopRising && !popCaptured) { popCaptured = true; yield return new WaitForSecondsRealtime(.15f); yield return new WaitForEndOfFrame(); Capture("ValueRising"); }
+            yield return null;
+        }
         yield return new WaitForSecondsRealtime(.5f);
+        sawPop |= tension.ValuePopsShown > 0;
+        int maxBonus = CatchSize.LengthBonus(creature.Value, CatchSize.Maximum, owner.PendingCatchDepthFactor);
+        var lengthLine = (TMPro.TMP_Text)new SerializedObject(tension).FindProperty("plaqueLength").objectReferenceValue;
+        Check(maxBonus > 0 && tension.ShownValueBonus == maxBonus && lengthLine.text.Contains("+" + maxBonus + " VALUE")
+            && (LandingScoreRush.ReducedMotionPreferred || sawPop),
+            "The plaque does not show the value the length adds (" + tension.ShownValueBonus + " of " + maxBonus + "), or no value number rose.");
         var header = (TMPro.TMP_Text)new SerializedObject(view).FindProperty("creature").objectReferenceValue;
         Check(header.text.Contains(" LANDED") && header.text.EndsWith(CatchSize.Describe(creature, CatchSize.Maximum)) && tension.ShownSize == CatchSize.Maximum,
             "The LANDED header does not tell the catch's length, or the plaque does not end on the final size.");
@@ -195,11 +217,11 @@ public static class LandingTensionChecks
         var viewData = new SerializedObject(view);
         var lampOff = (Sprite)viewData.FindProperty("lampOff").objectReferenceValue;
         var lampContent = (RectTransform)viewData.FindProperty("lampContent").objectReferenceValue;
-        bool sawFlight = false, sawSpent = false, lampDarkInFlight = true, captured = false; decimal lastSize = 1; int lastArrived = 0;
+        bool sawFlight = false, sawSpent = false, lampDarkInFlight = true, captured = false; decimal lastSize = 1; int lastArrived = 0, lastBonus = 0;
         while (owner.LandingOutcomePending && Time.realtimeSinceStartupAsDouble < deadline)
         {
             sawFlight |= tension.ProjectileFlying; sawSpent |= tension.LampSpent(model.AttemptsRemaining - 1);
-            if (tension.isActiveAndEnabled && tension.PlaqueShowing) { lastSize = tension.ShownSize; lastArrived = tension.LampsArrived; }
+            if (tension.isActiveAndEnabled && tension.PlaqueShowing) { lastSize = tension.ShownSize; lastArrived = tension.LampsArrived; lastBonus = tension.ShownValueBonus; }
             if (tension.ProjectileFlying)
             {
                 // The lamp stays in its slot and goes dark like a spent attempt while its spark flies.
@@ -215,6 +237,8 @@ public static class LandingTensionChecks
         Check(LandingScoreRush.ReducedMotionPreferred || sawFlight && lampDarkInFlight, "No spark flew into the plaque, or its lamp did not go dark while it flew.");
         Check(sawSpent && lastSize == final && lastArrived == model.AttemptsRemaining,
             "The lamps did not go dark as they fired, or the plaque did not end on the final size (" + lastSize + " of " + final + ", " + lastArrived + " lamps).");
+        Check(lastBonus == CatchSize.LengthBonus(creature.Value, final, owner.PendingCatchDepthFactor),
+            "The plaque's value gain did not follow the lamps to the catch's final size.");
 
         Result = "PASSED " + checks + " checks";
         File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":true,\"checks\":" + checks + ",\"creature\":\"" + creature.DisplayName + "\",\"timeUtc\":\"" + DateTime.UtcNow.ToString("o") + "\"}");

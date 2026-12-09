@@ -7,6 +7,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Authors LandingTension on the Landing prefab:
 /// - the fiery overkill plaque over the creature card's Resistance bar (on the shared haul-plaque art);
+/// - the gold "+N" value numbers that rise off the plaque as the catch's length adds value;
 /// - the STREAK chip on the bottom edge of the player's strike card;
 /// - the red last-cast vignette over the whole stage (Tools/Art/make_landing_tension_art.py).
 /// Idempotent; retained by score-rush and combat-card regeneration after the cards are placed, so it measures their final
@@ -14,6 +15,8 @@ using UnityEngine.UI;
 /// </summary>
 public static class LandingTensionSetup
 {
+    /// <summary>How many value numbers can rise off the plaque at once.</summary>
+    public const int ValuePopPool = 4;
     public const string PlaqueName = "Overkill plaque", StreakName = "Streak chip", VignetteName = "Last cast vignette", ProjectilesName = "Lamp projectiles";
     /// <summary>Projectiles in the pool: one per attempt lamp that can be in flight.</summary>
     public const int ProjectilePool = 8;
@@ -57,10 +60,23 @@ public static class LandingTensionSetup
         back.preserveAspect = true;
         var caption = Text(face, "Caption", font, "OVERKILL", 13, Cream, new Vector2(0, 25), new Vector2(220, 20));
         var size = Text(face, "Size", font, "×1.00", 29, new Color32(255, 214, 102, 255), new Vector2(0, -2), new Vector2(240, 36));
-        var length = Text(face, "Length", font, "TROPHY SIZE", 10, Cream, new Vector2(0, -27), new Vector2(220, 16));
+        // The length line also carries the value the length adds, so it shrinks to stay inside the plaque's dark window.
+        var length = Text(face, "Length", font, "TROPHY SIZE", 10, Cream, new Vector2(0, -27), new Vector2(186, 16));
+        length.enableAutoSizing = true; length.fontSizeMin = 7; length.fontSizeMax = 10;
         data.FindProperty("plaque").objectReferenceValue = plaqueGroup; data.FindProperty("plaqueFace").objectReferenceValue = face;
         data.FindProperty("plaqueCaption").objectReferenceValue = caption; data.FindProperty("plaqueSize").objectReferenceValue = size;
         data.FindProperty("plaqueLength").objectReferenceValue = length;
+        // The gold "+N" numbers that rise off the plaque as the length adds value: pooled, hidden, drawn above the face and
+        // staggered so consecutive numbers do not sit on top of each other.
+        // They share the floating damage numbers' dark outline, so gold stays readable over the parchment portrait.
+        var outline = AssetDatabase.LoadAssetAtPath<Material>(LandingDamageNumbersSetup.OutlinePath);
+        if (outline == null) throw new InvalidOperationException("Install the Landing damage numbers first (their outline material).");
+        var pops = data.FindProperty("valuePops"); pops.arraySize = ValuePopPool;
+        for (int i = 0; i < ValuePopPool; i++)
+        {
+            var pop = Text(plaque, "Value " + i, font, "+0", 20, new Color32(255, 214, 102, 255), new Vector2(i % 2 == 0 ? 84 : 60, 40), new Vector2(110, 30));
+            pop.fontSharedMaterial = outline; pop.enabled = false; pops.GetArrayElementAtIndex(i).objectReferenceValue = pop;
+        }
 
         // The streak chip sits on the bottom edge of the player's strike card: the streak belongs to your strikes.
         var strikeCard = (RectTransform)new SerializedObject(collision).FindProperty("creatureCard").objectReferenceValue;
