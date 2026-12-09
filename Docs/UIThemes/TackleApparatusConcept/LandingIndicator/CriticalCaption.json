@@ -1,0 +1,16 @@
+{
+  "asset": "Assets/UIThemes/TackleApparatus/Art/Landing/Indicators/critical-caption.png",
+  "sources": {
+    "critical-caption-source.png": "Blank brass caption plate with bevelled corners and two hinges along its bottom edge, on a transparent background.",
+    "critical-caption-mockup.png": "Mockup of the plate in the Landing machine: hinged on the track window's top edge above the critical float, with CRITICAL in dark lettering.",
+    "critical-caption-motion.gif": "Motion reference: the plate flips up on its hinges, overshoots slightly and settles, holds about 1.3 s, then folds back down."
+  },
+  "authorship": "Supplied by the project owner, generated in ChatGPT (December 2026). Original illustration; no game artwork copied. The word CRITICAL is native text in the game.",
+  "processing": "Tools/Art/make_critical_caption.py crops the plate to its visible bounds (121, 172, 1993, 557), makes its body fully opaque and resamples it premultiplied with Lanczos to 564 x 116, twice its 282 x 58 display size. Its hinge line (the body's bottom edge) is 0.0442 of its height from the bottom; LandingTrackSetup uses it as the pivot, imports the plate bilinear and uncompressed, and LandingCriticalMarker flips it about that line.",
+  "sha256": {
+    "critical-caption-source.png": "e2e52f284177d909eb46d5e039ff3d60929d0da0e8f4518c60abe75529ff2683",
+    "critical-caption-mockup.png": "135def7d81f89f5079b707613cae6babc728d20cedadb8da74a617e2932046e2",
+    "critical-caption-motion.gif": "a0f283cf9f667f385de8bce7c56b3b05f504a318a36cf9376c9bb40cba8d1294",
+    "critical-caption.png": "6382c36de1979d92f56604413159fe1d29c0d26a999aa61d23667cb6105b90fd"
+  }
+}

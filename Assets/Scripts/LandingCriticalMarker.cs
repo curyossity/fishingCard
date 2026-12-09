@@ -4,16 +4,18 @@ using UnityEngine;
 
 /// <summary>
 /// The critical-hit marker: when a strike lands in the zone's hidden critical core, a fishing float plunks onto the water where
-/// the fish struck, is pulled under as if by a bite, then bobs back up on a damped spring, each push sending out a pixel ripple,
-/// with a CRITICAL label popping above it; then everything fades. It samples the score presentation's clock, owns only its own
-/// transforms, rings and opacity, and clears on skip, interruption and phase exit. Reduced motion keeps the float resting in
-/// one still ring and the label without its pop.
+/// the fish struck, is pulled under as if by a bite, then bobs back up on a damped spring, each push sending out a pixel ripple.
+/// Above the strike zone a brass CRITICAL plate, hinged on the track window's top edge and centred on the zone, flips up, holds, and folds back down as everything
+/// fades. It samples the score presentation's clock, owns only its own transforms, rings and opacity, and clears on
+/// interruption and phase exit. Reduced motion keeps the float resting in one still ring and the plate standing without its
+/// flip.
 /// </summary>
 public sealed class LandingCriticalMarker : MonoBehaviour
 {
-    /// <summary>Label pop and settle; the whole marker holds, then fades (seconds from the strike).</summary>
-    public const float PopSeconds = .08f, SettleSeconds = .2f, FadeAt = 1.1f, FadeSeconds = .3f;
-    public const float PopScale = 1.3f, StartScale = .4f;
+    /// <summary>The plate flips up past upright and settles, the whole marker holds, then the plate folds down over
+    /// <see cref="FoldSeconds"/> as the marker fades (seconds from the strike).</summary>
+    public const float FlipSeconds = .1f, SettleSeconds = .2f, FadeAt = 1.1f, FadeSeconds = .3f, FoldSeconds = .15f;
+    public const float FlipOvershoot = 1.06f;
     /// <summary>The float slams <see cref="Lift"/> reference pixels onto the water in <see cref="DropSeconds"/>, is driven up to
     /// <see cref="SinkDepth"/> under and back to the surface within <see cref="PlungeSeconds"/>, then bobs with period
     /// <see cref="BobPeriod"/>, its swing decaying with time constant
@@ -28,18 +30,29 @@ public sealed class LandingCriticalMarker : MonoBehaviour
     [SerializeField] private RectTransform floatImage;
     [SerializeField] private LandingRippleGraphic farRipples, nearRipples;
     [SerializeField] private TMP_Text label;
+    [Tooltip("The brass plate carrying the label, pivoted on its hinge line.")]
+    [SerializeField] private RectTransform caption;
     [SerializeField] private CanvasGroup group;
     [SerializeField] private Vector2 floatRest;
     private readonly List<Vector2> rings = new List<Vector2>(RippleCount);
 
-    /// <summary>Label scale at an age after the strike: grows past full size, then settles; constant under reduced motion.</summary>
-    public static float Scale(float age, bool reduced)
+    /// <summary>
+    /// The plate's height (its vertical scale about the hinge) at an age after the strike: it flips up from flat past upright,
+    /// settles, holds, and folds back down as the marker fades. Always upright under reduced motion.
+    /// </summary>
+    public static float Flip(float age, bool reduced)
     {
         if (reduced) return 1;
-        if (age < 0) return StartScale;
-        if (age < PopSeconds) return Mathf.Lerp(StartScale, PopScale, 1 - (1 - age / PopSeconds) * (1 - age / PopSeconds));
-        return Mathf.Lerp(PopScale, 1, Mathf.SmoothStep(0, 1, Mathf.Clamp01((age - PopSeconds) / (SettleSeconds - PopSeconds))));
+        if (age <= 0) return 0;
+        if (age >= FadeAt) { float fold = Mathf.Clamp01((age - FadeAt) / FoldSeconds); return 1 - fold * fold; }
+        if (age < FlipSeconds) { float u = age / FlipSeconds; return FlipOvershoot * (1 - (1 - u) * (1 - u)); }
+        return Mathf.Lerp(FlipOvershoot, 1, Mathf.SmoothStep(0, 1, Mathf.Clamp01((age - FlipSeconds) / (SettleSeconds - FlipSeconds))));
     }
+
+    /// <summary>The plate's horizontal offset from the float (the marker's origin): centred on the strike zone's centre at the
+    /// strike, but slid inward so the plate never overhangs the track's ends.</summary>
+    public static float CaptionOffset(float zoneX, float floatX, float trackMin, float trackMax, float halfWidth)
+        => (trackMax - trackMin <= 2 * halfWidth ? (trackMin + trackMax) / 2 : Mathf.Clamp(zoneX, trackMin + halfWidth, trackMax - halfWidth)) - floatX;
 
     /// <summary>Marker opacity: full from the strike until it fades out.</summary>
     public static float Opacity(float age) => age < 0 ? 0 : 1 - Mathf.Clamp01((age - FadeAt) / FadeSeconds);
@@ -97,9 +110,15 @@ public sealed class LandingCriticalMarker : MonoBehaviour
         if (!show) return;
         // The marker sits on the track's parent (so the track's mask cannot clip it) at the fish's track position.
         Rect bounds = track.rect;
-        root.localPosition = track.localPosition + new Vector3(Mathf.Lerp(bounds.xMin, bounds.xMax, Mathf.Clamp01((float)receipt.FishPosition)), bounds.center.y);
+        float x = Mathf.Lerp(bounds.xMin, bounds.xMax, Mathf.Clamp01((float)receipt.FishPosition));
+        root.localPosition = track.localPosition + new Vector3(x, bounds.center.y);
         if (group != null) group.alpha = Opacity(age);
-        if (label != null) label.rectTransform.localScale = Vector3.one * Scale(age, reduced);
+        if (caption != null)
+        {
+            float zoneX = Mathf.Lerp(bounds.xMin, bounds.xMax, Mathf.Clamp01((float)receipt.ZonePosition));
+            caption.anchoredPosition = new Vector2(CaptionOffset(zoneX, x, bounds.xMin, bounds.xMax, caption.rect.width / 2), caption.anchoredPosition.y);
+            caption.localScale = new Vector3(1, Flip(age, reduced), 1);
+        }
         if (floatImage != null) floatImage.anchoredPosition = floatRest + new Vector2(0, Bob(age, reduced));
         rings.Clear();
         for (int i = 0; i < RippleCount; i++)
@@ -120,7 +139,7 @@ public sealed class LandingCriticalMarker : MonoBehaviour
     private void Rest()
     {
         if (group != null) group.alpha = 0;
-        if (label != null) label.rectTransform.localScale = Vector3.one;
+        if (caption != null) { caption.localScale = Vector3.one; caption.anchoredPosition = new Vector2(0, caption.anchoredPosition.y); }
         if (floatImage != null) floatImage.anchoredPosition = floatRest;
         rings.Clear();
         if (farRipples != null) farRipples.SetRings(rings);

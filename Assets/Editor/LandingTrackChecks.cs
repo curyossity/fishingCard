@@ -117,8 +117,18 @@ public static class LandingTrackChecks
             afterCritical |= active && t >= critical.ReturnAt;
         }
         Check(turns == 3 && !afterCritical, "The Strike panel turns other than into the rig, between contributors and back for the critical (" + turns + " turns).");
-        Check(LandingCriticalMarker.Scale(LandingCriticalMarker.PopSeconds, false) > 1.2f && Mathf.Approximately(LandingCriticalMarker.Scale(LandingCriticalMarker.SettleSeconds + .01f, false), 1)
-            && LandingCriticalMarker.Scale(.05f, true) == 1, "The critical label does not pop and settle, or pops under reduced motion.");
+        // The CRITICAL plate flips up on its hinges past upright, settles, holds, and folds flat as the marker fades.
+        Check(LandingCriticalMarker.Flip(0, false) == 0 && Mathf.Approximately(LandingCriticalMarker.Flip(LandingCriticalMarker.FlipSeconds, false), LandingCriticalMarker.FlipOvershoot)
+            && LandingCriticalMarker.FlipOvershoot > 1 && Mathf.Approximately(LandingCriticalMarker.Flip(LandingCriticalMarker.SettleSeconds + .01f, false), 1)
+            && LandingCriticalMarker.Flip(LandingCriticalMarker.FadeAt - .01f, false) == 1 && LandingCriticalMarker.Flip(LandingCriticalMarker.FadeAt + LandingCriticalMarker.FoldSeconds, false) < .001f
+            && LandingCriticalMarker.FoldSeconds < LandingCriticalMarker.FadeSeconds
+            && LandingCriticalMarker.Flip(.01f, true) == 1 && LandingCriticalMarker.Flip(LandingCriticalMarker.FadeAt + .1f, true) == 1,
+            "The CRITICAL plate does not flip up, settle and fold down, or moves under reduced motion.");
+        // It is centred on the strike zone (not the float), but slides inward near the track's ends so it never overhangs them.
+        Check(LandingCriticalMarker.CaptionOffset(0, 0, -400, 400, 141) == 0 && LandingCriticalMarker.CaptionOffset(20, -10, -400, 400, 141) == 30
+            && LandingCriticalMarker.CaptionOffset(-390, -385, -400, 400, 141) == 126 && LandingCriticalMarker.CaptionOffset(395, 380, -400, 400, 141) == -121
+            && LandingCriticalMarker.CaptionOffset(50, 60, -100, 100, 141) == -60,
+            "The CRITICAL plate is not centred on the strike zone, or overhangs the track's ends.");
         ValidateFloatMotion();
         Check(LandingCriticalMarker.Opacity(0) == 1 && LandingCriticalMarker.Opacity(LandingCriticalMarker.FadeAt + LandingCriticalMarker.FadeSeconds) == 0, "The critical marker does not appear at the strike and fade.");
         ValidateBubbleRules();
@@ -194,16 +204,26 @@ public static class LandingTrackChecks
         var nearRipples = (LandingRippleGraphic)markerData.FindProperty("nearRipples").objectReferenceValue;
         Check(markerData.FindProperty("track").objectReferenceValue == track && floatImage != null && AssetDatabase.GetAssetPath(floatImage.sprite) == LandingTrackSetup.FloatPath
             && floatRect.sizeDelta == floatImage.sprite.rect.size * LandingTrackSetup.FloatScale && markerData.FindProperty("floatRest").vector2Value == floatRect.anchoredPosition
-            && label != null && label.text == "CRITICAL" && marker.transform.Find("Burst") == null,
-            "The critical marker is not the float and CRITICAL label on the track.");
+            && label != null && label.text == "CRITICAL" && marker.transform.Find("Burst") == null && marker.transform.Find("Label") == null,
+            "The critical marker is not the float and CRITICAL caption on the track (or the retired floating label remains).");
+        var caption = (RectTransform)markerData.FindProperty("caption").objectReferenceValue;
+        var plate = caption == null ? null : caption.GetComponent<UnityEngine.UI.Image>();
+        var plateImporter = (TextureImporter)AssetImporter.GetAtPath(LandingTrackSetup.CaptionPath);
+        Check(caption != null && caption.parent == marker.transform && label.transform.parent == caption && plate != null && !plate.raycastTarget && !label.raycastTarget
+            && AssetDatabase.GetAssetPath(plate.sprite) == LandingTrackSetup.CaptionPath && plate.sprite.rect.size == LandingTrackSetup.CaptionSize * 2
+            && caption.sizeDelta == LandingTrackSetup.CaptionSize && Mathf.Approximately(caption.pivot.y, LandingTrackSetup.CaptionHinge) && caption.localScale == Vector3.one
+            && Mathf.Approximately(caption.anchoredPosition.y, track.rect.height / 2 + LandingTrackSetup.WindowOffset.y - LandingTrackSetup.CaptionOverlap)
+            && plateImporter.filterMode == FilterMode.Bilinear && !plateImporter.mipmapEnabled && plateImporter.textureCompression == TextureImporterCompression.Uncompressed
+            && label.color == LandingTrackSetup.CaptionInk && label.fontSize == LandingTrackSetup.CaptionFontSize,
+            "The CRITICAL caption is not the brass plate (smooth, uncompressed) hinged on the window's top edge with dark lettering.");
         var clip = floatRect == null ? null : floatRect.parent as RectTransform;
         Check(clip != null && clip.GetComponent<UnityEngine.UI.RectMask2D>() != null && clip.pivot.y == 0 && clip.anchoredPosition.y == LandingTrackSetup.Waterline,
             "The float is not clipped at the water line.");
         Check(farRipples != null && nearRipples != null && farRipples.Layer == LandingRippleGraphic.Half.Far && nearRipples.Layer == LandingRippleGraphic.Half.Near
             && !farRipples.raycastTarget && !nearRipples.raycastTarget && farRipples.transform.parent == marker.transform && nearRipples.transform.parent == marker.transform
             && farRipples.transform.GetSiblingIndex() < clip.GetSiblingIndex() && clip.GetSiblingIndex() < nearRipples.transform.GetSiblingIndex()
-            && nearRipples.transform.GetSiblingIndex() < label.transform.GetSiblingIndex(),
-            "Ripples are unbound, intercept input, or are not layered far half, float, near half, label.");
+            && caption != null && nearRipples.transform.GetSiblingIndex() < caption.GetSiblingIndex(),
+            "Ripples are unbound, intercept input, or are not layered far half, float, near half, caption.");
         var bubbleLayer = (LandingTankBubbles)rush.FindProperty("bubbles").objectReferenceValue;
         var ceiling = LandingTrackSetup.BubbleCeiling(track.parent); var scoreCard = track.parent.Find("Score collision card");
         Check(bubbleLayer != null && bubbleLayer.transform.parent == track.parent && bubbleLayer.Tank == track && !bubbleLayer.raycastTarget
@@ -281,6 +301,15 @@ public static class LandingTrackChecks
             Check(marker.gameObject.activeSelf && near.Rings.Count > 0 && near.Rings[0].x > 40 && far.Rings.Count == near.Rings.Count,
                 "The float's ripple has not spread around it.");
             Capture("Critical-Ripples");
+            // By then the CRITICAL plate stands upright on its hinges, centred on the strike zone's centre at the strike (the zone
+            // keeps moving afterwards), inside the track's ends.
+            var plateRect = (RectTransform)new SerializedObject(marker).FindProperty("caption").objectReferenceValue;
+            float plateCentre = markerRect.localPosition.x + plateRect.anchoredPosition.x - track.localPosition.x;
+            float half = plateRect.rect.width / 2;
+            float zoneCentre = Mathf.Clamp(Mathf.Lerp(track.rect.xMin, track.rect.xMax, (float)receipt.ZonePosition), track.rect.xMin + half, track.rect.xMax - half);
+            Check(receipt.ZonePosition > 0 && Mathf.Approximately(plateRect.localScale.y, 1) && Math.Abs(plateCentre - zoneCentre) < .5f
+                && plateCentre - half >= track.rect.xMin - .5f && plateCentre + half <= track.rect.xMax + .5f,
+                "The CRITICAL plate is not standing centred on the strike zone inside the track.");
             var critStep = sequence.Steps.Last();
             yield return Seek(rush, critStep.ImpactAt + .06f);
             var bubbles = (LandingTankBubbles)rushData.FindProperty("bubbles").objectReferenceValue;
