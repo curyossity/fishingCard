@@ -121,7 +121,7 @@ public static class TackleLandingArtSetup
             input.ApplyModifiedPropertiesWithoutUndo(); data.ApplyModifiedPropertiesWithoutUndo();
             TackleCardTooltipSetup.ConfigurePhase(root);
             LandingStrikeFeedbackSetup.Configure(root);
-            TackleConsoleSetup.Configure(root);
+            TackleConsoleSetup.Configure(root); TackleTopBarSetup.Configure(root);
             PrefabUtility.SaveAsPrefabAsset(root, LandingChallengeSetup.PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }

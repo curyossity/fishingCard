@@ -197,6 +197,7 @@ public static class DescentMapSetup
             Bind(view, "detailBody", detailBody); Bind(view, "haul", haul); Bind(view, "descend", descend); Bind(view, "descendLabel", descendLabel);
             view.ApplyModifiedPropertiesWithoutUndo();
             root.SetActive(false);
+            TackleTopBarSetup.Configure(root);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }

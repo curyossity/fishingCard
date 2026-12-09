@@ -190,7 +190,7 @@ public static class TackleDiscoverArtSetup
             TackleReelSurfaceSetup.Configure(root);
             TackleDiscoverHousingSetup.Configure(root);
             TackleCardTooltipSetup.ConfigurePhase(root);
-            TackleConsoleSetup.Configure(root);
+            TackleConsoleSetup.Configure(root); TackleTopBarSetup.Configure(root);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }

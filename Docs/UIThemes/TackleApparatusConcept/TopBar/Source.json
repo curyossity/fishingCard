@@ -1,0 +1,16 @@
+{
+  "assets": [
+    "Assets/UIThemes/TackleApparatus/Art/Common/phase-title-plate.png",
+    "Assets/UIThemes/TackleApparatus/Art/Common/haul-tally.png"
+  ],
+  "sources": {
+    "phase-title-plate.png": "The in-run top bar's biome / phase plate: a dark teal recessed panel in a worn brass frame with two brass screws. Supplied as 'Deepwater Landing Art.Landing Phase Title Plate.png'.",
+    "haul-tally.png": "The haul readout: a teal riveted steel plate with a creel (fishing basket) medallion on the left and a dark recess for the live haul value. Supplied as 'Deepwater Landing Art.Landing Haul Tally.png'."
+  },
+  "authorship": "Supplied by the project owner in output/Deepwater Landing Art (9 December 2026). Original illustrations; no game artwork copied. All text on the plates is native.",
+  "processing": "Copied byte-for-byte. The PNGs are exactly the 780 x 116 and 345 x 116 top-bar placements, so they draw at 1:1. TackleTopBarSetup imports them point-filtered, uncompressed, without mipmaps or slicing, and centres the live text in each plate's recess (title x 42-737, y 16-99; haul x 99-308, y 27-91).",
+  "sha256": {
+    "phase-title-plate.png": "6f0e844c0cbb93e6f57f58efc9a5a5410dd8091cba689708d6d22426f0129801",
+    "haul-tally.png": "6759aacc76b5cea9a1e6747fdeb2ae5bcf2002a923fc517c78ca4e9a0b1aa246"
+  }
+}

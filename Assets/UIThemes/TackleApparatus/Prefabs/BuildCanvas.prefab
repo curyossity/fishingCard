@@ -1197,7 +1197,7 @@ GameObject:
   - component: {fileID: 8025317785564209731}
   - component: {fileID: 4589158732848461231}
   m_Layer: 0
-  m_Name: build-haul
+  m_Name: Haul tally
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1250,7 +1250,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 3956f49b270ac5d4f84ece87fd0bed35, type: 3}
+  m_Sprite: {fileID: 21300000, guid: a87b91b44956aa740bb6dfe14a9f29c5, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3049,7 +3049,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 740, y: 45}
+  m_SizeDelta: {x: 668, y: 51}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &5708977142285965803
 CanvasRenderer:
@@ -3110,7 +3110,7 @@ MonoBehaviour:
   m_fontSizeBase: 30
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 12
+  m_fontSizeMin: 16
   m_fontSizeMax: 30
   m_fontStyle: 0
   m_HorizontalAlignment: 2
@@ -3782,8 +3782,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 1450, y: -76}
-  m_SizeDelta: {x: 300, y: 40}
+  m_AnchoredPosition: {x: 1539, y: -74}
+  m_SizeDelta: {x: 190, y: 40}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &3107354866528359122
 GameObject:
@@ -4911,6 +4911,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 2668959725203197078}
   focusCorners: {fileID: 7647400390216043725}
+  pressMoves: 1
 --- !u!1 &3849724563887140297
 GameObject:
   m_ObjectHideFlags: 0
@@ -6398,7 +6399,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 300, y: 40}
+  m_SizeDelta: {x: 190, y: 40}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2363412993438695906
 CanvasRenderer:
@@ -6459,7 +6460,7 @@ MonoBehaviour:
   m_fontSizeBase: 27
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 12
+  m_fontSizeMin: 14
   m_fontSizeMax: 27
   m_fontStyle: 0
   m_HorizontalAlignment: 2
@@ -8761,7 +8762,7 @@ GameObject:
   - component: {fileID: 8490326433440442367}
   - component: {fileID: 6831735034657734870}
   m_Layer: 0
-  m_Name: build-title
+  m_Name: Phase title plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -8814,7 +8815,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: b5d6271695481da44861ea4be7b0b961, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 495cc6c0f1e291843985c3e4360740a5, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -8893,8 +8894,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 590, y: -72}
-  m_SizeDelta: {x: 740, y: 45}
+  m_AnchoredPosition: {x: 626, y: -70}
+  m_SizeDelta: {x: 668, y: 51}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &6949167505686492125
 GameObject:
@@ -10359,6 +10360,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TackleButtonFeedback
   visual: {fileID: 2002306065284248829}
   focusCorners: {fileID: 2762719489029119859}
+  pressMoves: 1
 --- !u!1 &8506720532454354406
 GameObject:
   m_ObjectHideFlags: 0
