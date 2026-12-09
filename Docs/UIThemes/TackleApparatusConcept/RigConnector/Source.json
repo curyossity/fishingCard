@@ -1,0 +1,11 @@
+{
+  "asset": "Assets/UIThemes/TackleApparatus/Art/Common/rig-connector.png",
+  "source": "rig-connector-source.png",
+  "mockup": "rig-column-mockup.png",
+  "authorship": "Supplied by the project owner, generated in ChatGPT (December 2026): a brass swivel connector (two screwed plates, eyes and a ribbed barrel) linking consecutive cards in the vertical rig columns, with a mockup of the Landing rig column showing its placement. Original illustration; no game artwork copied.",
+  "processing": "Tools/Art/make_rig_connector.py crops it to its visible bounds, clears matte specks and resamples it to 40 x 124 (twice its 20 x 62 display size). RigConnectorSetup places it on the Discover/Landing and Build cabinet rig cards.",
+  "sha256": {
+    "rig-connector-source.png": "0cf4a0a147c238fc7732550cc0b9842ca9f5b2411187de450136b997669796c4",
+    "rig-column-mockup.png": "de989274d557f57ba19d1366d3944fb898888024b0f6be78e9e9780b280dd42b"
+  }
+}

@@ -154,7 +154,6 @@ public static class RigBuildingSetup
             portrait.raycastTarget=false; CreatureSpriteSetup.CenterPortrait(portrait); Bind(data,"portrait",portrait);
             var clip=Art(root,"card-clip",rail?new Rect(83,-23,55,34):new Rect(130,-23,55,34));
             if(rail)Bind(data,"railClip",clip.gameObject);
-            if(!rail) Art(root,"rope-vertical",new Rect(147,244,20,35));
             Bind(data,"nameLabel",Label(root,"Name","",rail?new Rect(37,25,149,27):new Rect(51,27,213,32),rail?21:21,rail));
             Bind(data,"roleLabel",Label(root,"Level","",rail?new Rect(42,151,88,27):new Rect(44,202,140,28),rail?22:18,rail,null,true));
             Bind(data,"valueLabel",Label(root,"SaleValue","",rail?new Rect(141,150,38,30):new Rect(211,201,58,32),rail?24:22,rail));
@@ -164,7 +163,7 @@ public static class RigBuildingSetup
                 var highlight=Art(root,"focus-corners",new Rect(-6,-4,235,198)); highlight.type=UnityEngine.UI.Image.Type.Sliced; highlight.pixelsPerUnitMultiplier=1.8f;
                 highlight.gameObject.SetActive(false); Bind(data,"acquiredHighlight",highlight.gameObject);
             }
-            data.ApplyModifiedPropertiesWithoutUndo(); TackleCardTooltipSetup.ConfigureCard(root.gameObject,rail); PrefabUtility.SaveAsPrefabAsset(root.gameObject,rail?RailCardPath:CabinetCardPath);
+            data.ApplyModifiedPropertiesWithoutUndo(); TackleCardTooltipSetup.ConfigureCard(root.gameObject,rail); if(!rail)RigConnectorSetup.Configure(root.gameObject); PrefabUtility.SaveAsPrefabAsset(root.gameObject,rail?RailCardPath:CabinetCardPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root.gameObject); }
     }

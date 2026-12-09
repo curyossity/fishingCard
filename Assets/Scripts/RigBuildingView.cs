@@ -233,9 +233,10 @@ public sealed class RigBuildingView : MonoBehaviour
         {
             rigCards[i].gameObject.SetActive(i < members.Length);
             if (i >= members.Length) continue;
-            rigCards[i].Bind(members[i], false, tags[i]); ((RectTransform)rigCards[i].transform).anchoredPosition = new Vector2(0, -20 - i * 275);
+            rigCards[i].Bind(members[i], false, tags[i]); rigCards[i].SetColumnLink(i == 0);
+            ((RectTransform)rigCards[i].transform).anchoredPosition = new Vector2(0, -20 - i * TackleRigCardView.ColumnPitch);
         }
-        rigContent.sizeDelta = new Vector2(315, Mathf.Max(825, 40 + members.Length * 275));
+        rigContent.sizeDelta = new Vector2(315, Mathf.Max(825, 40 + members.Length * TackleRigCardView.ColumnPitch));
     }
 
     /// <summary>Fits independent cards, ropes and insertion targets inside the housing's built-in wooden recess, scrolling longer uncapped rigs.</summary>

@@ -205,12 +205,12 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             var card = cards[i]; card.gameObject.SetActive(i < rig.Length);
             if (i >= rig.Length) continue;
             card.Bind(rig[i], false, tags[i]); card.transform.SetSiblingIndex(i);
-            ((RectTransform)card.transform).anchoredPosition = new Vector2(0, -20 - i * 275);
+            ((RectTransform)card.transform).anchoredPosition = new Vector2(0, -20 - i * TackleRigCardView.ColumnPitch); card.SetColumnLink(i == 0);
             bool contributes = false;
             if (highlight && score != null) foreach (var item in score.Contributions) contributes |= item.SourceId == rig[i].InstanceId;
             card.SetContributing(contributes);
         }
-        rigContent.sizeDelta = new Vector2(315, Mathf.Max(825, 20 + rig.Length * 275));
+        rigContent.sizeDelta = new Vector2(315, Mathf.Max(825, 20 + rig.Length * TackleRigCardView.ColumnPitch));
         emptyRig.text = failed ? "RIG CLEARED\n\nPermanent progression preserved" : "NO CREATURES\nATTACHED";
         emptyRig.gameObject.SetActive(rig.Length == 0);
     }

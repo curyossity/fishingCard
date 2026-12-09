@@ -108,7 +108,6 @@ public static class TackleDiscoverArtSetup
             CreatureSpriteSetup.CenterPortrait(portrait);
             Bind(data, "portrait", portrait);
             Art(root, "card-clip", new Rect(130, -20, 55, 34), 0, true);
-            Art(root, "rope-vertical", new Rect(147, 242, 20, 40), 0, true);
             var name = Text(root, "NameLabel", "", new Rect(52.5f, 25, 210, 32), 21, Cream, false, 12);
             name.textWrappingMode = TextWrappingModes.NoWrap;
             Bind(data, "nameLabel", name);
@@ -116,6 +115,7 @@ public static class TackleDiscoverArtSetup
             Bind(data, "valueLabel", Text(root, "SaleValueLabel", "", new Rect(212, 197, 58, 32), 22, Cream, false, 10));
             data.ApplyModifiedPropertiesWithoutUndo();
             TackleCardTooltipSetup.ConfigureCard(root.gameObject);
+            RigConnectorSetup.Configure(root.gameObject);
             PrefabUtility.SaveAsPrefabAsset(root.gameObject, RigPrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root.gameObject); }

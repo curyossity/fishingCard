@@ -17,6 +17,10 @@ public sealed class TackleRigCardView : MonoBehaviour, IPointerClickHandler
     [SerializeField] private GameObject acquiredHighlight;
     [SerializeField] private GameObject railClip;
     [SerializeField] private TackleCardTooltipSource tooltipSource;
+    [SerializeField] private GameObject columnClip, columnConnector;
+    /// <summary>Distance between consecutive cards in the vertical rig columns (Discover, Landing, Build cabinet): the 244-high
+    /// face plus the gap the brass connector spans, keeping three cards inside the column.</summary>
+    public const float ColumnPitch = 280;
     public CardInstance BoundInstance { get; private set; }
     public UnityEngine.UI.Selectable InspectionTarget => tooltipSource;
     public RectTransform ClipTransform => railClip != null ? railClip.transform as RectTransform : null;
@@ -37,6 +41,14 @@ public sealed class TackleRigCardView : MonoBehaviour, IPointerClickHandler
 
     /// <summary>Accents the existing upgraded position without enabling rearrangement or another acquisition.</summary>
     public void SetAcquiredHighlight(bool active) { if (acquiredHighlight != null) acquiredHighlight.SetActive(active); }
+
+    /// <summary>Links a card into a vertical rig column: the first card hangs from its clip, every later card from the brass
+    /// connector to the card above (drawn by this card, so it sits over both faces).</summary>
+    public void SetColumnLink(bool first)
+    {
+        if (columnClip != null) columnClip.SetActive(first);
+        if (columnConnector != null) columnConnector.SetActive(!first);
+    }
 
     /// <summary>Uses the original three-card tray's clips or independent clips when the scrolling rig grows.</summary>
     public void SetClipVisible(bool active) { if (railClip != null) railClip.SetActive(active); }

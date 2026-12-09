@@ -120,14 +120,14 @@ public sealed class TackleDiscoverPresentation : MonoBehaviour
             card.gameObject.SetActive(true);
             card.Bind(instance, false, tags[i]);
             var rect = (RectTransform)card.transform;
-            rect.anchoredPosition = new Vector2(0, -20 - i * 275);
+            rect.anchoredPosition = new Vector2(0, -20 - i * TackleRigCardView.ColumnPitch); card.SetColumnLink(i == 0);
             card.transform.SetSiblingIndex(i);
             haul += instance.HaulValueContribution;
             concealed |= !instance.IsBait && instance.HidesOwnValueDuringRun;
         }
         foreach (var card in cards) if (!ordered.Contains(card)) { card.gameObject.SetActive(false); ordered.Add(card); }
         cards.Clear(); cards.AddRange(ordered);
-        rigContent.sizeDelta = new Vector2(315, Mathf.Max(825, 20 + rig.Length * 275));
+        rigContent.sizeDelta = new Vector2(315, Mathf.Max(825, 20 + rig.Length * TackleRigCardView.ColumnPitch));
         if (changed) rigScroll.verticalNormalizedPosition = 1;
         previousOrder.Clear(); previousOrder.AddRange(rig);
         emptyRigLabel.gameObject.SetActive(rig.Length == 0);
