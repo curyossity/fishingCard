@@ -5,8 +5,9 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Landing presentation that rewards power and builds pressure.
-/// - Trophy size: once a landing strike's points reach the creature's Resistance, a fiery plaque shows the size from the
-///   overkill (CatchSize), counting up with the surplus, and the catch's length. After the LANDED slam each attempt lamp still lit
+/// - Trophy size: once a landing strike's points reach the creature's Resistance, the beaten creature card's Resistance bar
+///   becomes the overkill strip ("the plaque"): the size from the overkill (CatchSize) counting up with the surplus over a
+///   segmented meter that fills toward the size cap, and the catch's length. After the LANDED slam each attempt lamp still lit
 ///   fires a glowing spark in its own colours into the plaque, one after another; the lamp stays put and goes dark as it fires
 ///   (like a spent attempt), and its share of the quick-catch bonus joins the size on arrival, ending on the catch's final size.
 ///   It stays through the LANDED beat. Because the size multiplies the catch's value, the plaque's bottom line also shows the
@@ -23,6 +24,9 @@ public sealed class LandingTension : MonoBehaviour
     [SerializeField] private RectTransform plaqueFace;
     [SerializeField] private TMP_Text plaqueCaption, plaqueSize, plaqueLength;
     [SerializeField] private Color flameHot = new Color32(255, 214, 102, 255), flameDeep = new Color32(255, 120, 40, 255);
+    [Tooltip("The strip's size meter, left to right: lit segments show how far the size has climbed from ×1 toward its cap.")]
+    [SerializeField] private Image[] meterSegments = System.Array.Empty<Image>();
+    [SerializeField] private Color meterLit = new Color32(255, 196, 82, 255), meterDim = new Color32(70, 58, 38, 255);
     [Header("Attempt lamps into the size")]
     [Tooltip("Pooled sparks, one per lamp in flight, on a layer above the stage (the lamps themselves never move).")]
     [SerializeField] private Image[] projectiles = System.Array.Empty<Image>();
@@ -140,12 +144,13 @@ public sealed class LandingTension : MonoBehaviour
         plaque.alpha = 1;
         plaqueCaption.text = overkillSize > 1 ? "OVERKILL" : "QUICK CATCH";
         plaqueSize.text = CatchSize.Multiplier(size);
+        RenderMeter(size);
         int length = CatchSize.LengthCm(controller.CurrentEncounter, size);
         // The size multiplies the copy's value (at its catch depth); the gain is shown in gold beside the length that earned it.
         int bonus = CatchSize.LengthBonus(controller.CurrentEncounter != null ? controller.CurrentEncounter.Value : 0, size, controller.PendingCatchDepthFactor);
         ShownValueBonus = bonus;
         plaqueLength.text = bonus > 0
-            ? (length > 0 ? length + " CM" : "TROPHY") + "   <color=#" + ColorUtility.ToHtmlStringRGB(valueGold) + ">+" + bonus + " VALUE</color>"
+            ? (length > 0 ? length + " CM" : "TROPHY") + "  <color=#" + ColorUtility.ToHtmlStringRGB(valueGold) + ">+" + bonus + " VALUE</color>"
             : length > 0 ? "TROPHY " + length + " CM" : "TROPHY SIZE";
         RenderValuePops(bonus);
         float punchAge = Time.unscaledTime - plaqueShownAt;
@@ -154,6 +159,15 @@ public sealed class LandingTension : MonoBehaviour
         float flicker = reduced ? .5f : .5f + .5f * Mathf.Sin(Time.unscaledTime * 17) * Mathf.Sin(Time.unscaledTime * 6.3f + 1);
         plaqueSize.color = Color.Lerp(flameDeep, flameHot, flicker);
         plaqueFace.localScale = plaqueRest * (reduced ? 1 : TackleHaulCount.Punch(punchAge, .3f, .35f));
+    }
+
+    /// <summary>Lights the meter's segments in proportion to how far the size has climbed from ×1 toward the size cap.</summary>
+    private void RenderMeter(decimal size)
+    {
+        if (meterSegments.Length == 0) return;
+        float share = Mathf.Clamp01((float)((size - 1) / (CatchSize.Maximum - 1)));
+        int lit = size > 1 ? Mathf.Max(1, Mathf.CeilToInt(share * meterSegments.Length - .001f)) : 0;
+        for (int i = 0; i < meterSegments.Length; i++) if (meterSegments[i] != null) meterSegments[i].color = i < lit ? meterLit : meterDim;
     }
 
     /// <summary>

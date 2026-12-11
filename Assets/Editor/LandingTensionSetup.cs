@@ -6,7 +6,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Authors LandingTension on the Landing prefab:
-/// - the fiery overkill plaque over the creature card's Resistance bar (on the shared haul-plaque art);
+/// - the overkill strip that replaces the beaten creature card's Resistance bar (on the shared message-strip art): caption and
+///   size over a segmented size meter, a brass divider, then the length and the value it adds;
 /// - the gold "+N" value numbers that rise off the plaque as the catch's length adds value;
 /// - the STREAK chip on the bottom edge of the player's strike card;
 /// - the red last-cast vignette over the whole stage (Tools/Art/make_landing_tension_art.py).
@@ -23,6 +24,13 @@ public static class LandingTensionSetup
     public const string VignettePath = LandingTrackSetup.Folder + "last-cast-vignette.png", SparkPath = LandingTrackSetup.Folder + "lamp-spark.png";
     /// <summary>Fading copies following each spark.</summary>
     public const int TrailLength = 4;
+    /// <summary>The overkill strip laid over the creature card's Resistance bar (covering the bar's brass frame).</summary>
+    public static readonly Vector2 StripSize = new Vector2(404, 44);
+    /// <summary>Segments in the strip's size meter, and their width and gap.</summary>
+    public const int MeterSegments = 8;
+    private const float MeterWidth = 10, MeterGap = 1;
+    /// <summary>How much smaller than the source the strip's riveted ends are drawn, so the rivets stay small beside the text.</summary>
+    private const float RivetScale = 2.6f;
     /// <summary>Reference size of a lamp spark.</summary>
     private const float SparkSize = 54;
     private const string CommonRoot = TackleDiscoverArtSetup.Root + "Art/Common/";
@@ -51,18 +59,33 @@ public static class LandingTensionSetup
         var tension = root.GetComponent<LandingTension>(); if (tension == null) tension = root.AddComponent<LandingTension>();
         var data = new SerializedObject(tension);
 
-        // The overkill plaque sits over the lower part of the creature card, where the drained Resistance bar was. The cards
-        // are laid out on the stage with their own anchors, so each layer copies its host's anchors and offsets from its position.
-        var plaque = Layer(stage, PlaqueName, card, Offset(card, new Vector2(.5f, 0)) + new Vector2(0, 14), new Vector2(280, 106));
+        // The overkill strip replaces the creature card's drained Resistance bar once it is beaten: a riveted dark strip laid
+        // exactly over the bar, reading "OVERKILL ×1.25" over a segmented size meter on the left and "4 CM  +2 VALUE" on the
+        // right of a brass divider. The cards are laid out on the stage with their own anchors, so each layer copies its host's
+        // anchors and offsets from its position.
+        var bar = card.Find("Progress Clip") as RectTransform ?? throw new InvalidOperationException("The creature card has no Resistance bar.");
+        if (bar.anchorMin != new Vector2(0, 1) || bar.anchorMax != new Vector2(0, 1)) throw new InvalidOperationException("The Resistance bar is expected anchored to the card's top-left.");
+        // A child of the card, drawn above its face, so it rides every jump, squash and tilt the card makes after the landing.
+        var plaque = CardLayer(stage, card, PlaqueName, bar.anchoredPosition, StripSize);
         var plaqueGroup = Group(plaque); plaqueGroup.alpha = 0;
         var face = Child(plaque, "Face", Vector2.zero, plaque.sizeDelta);
-        var back = Image(face, "Plaque", AssetDatabase.LoadAssetAtPath<Sprite>(CommonRoot + "haul-plaque.png"), Vector2.zero, plaque.sizeDelta);
-        back.preserveAspect = true;
-        var caption = Text(face, "Caption", font, "OVERKILL", 13, Cream, new Vector2(0, 25), new Vector2(220, 20));
-        var size = Text(face, "Size", font, "×1.00", 29, new Color32(255, 214, 102, 255), new Vector2(0, -2), new Vector2(240, 36));
-        // The length line also carries the value the length adds, so it shrinks to stay inside the plaque's dark window.
-        var length = Text(face, "Length", font, "TROPHY SIZE", 10, Cream, new Vector2(0, -27), new Vector2(186, 16));
-        length.enableAutoSizing = true; length.fontSizeMin = 7; length.fontSizeMax = 10;
+        var back = Image(face, "Strip", AssetDatabase.LoadAssetAtPath<Sprite>(CommonRoot + "message-strip.png"), Vector2.zero, plaque.sizeDelta);
+        back.type = UnityEngine.UI.Image.Type.Sliced; back.pixelsPerUnitMultiplier = RivetScale;
+        var caption = Text(face, "Caption", font, "OVERKILL", 10, Cream, new Vector2(-136, 6), new Vector2(88, 13));
+        caption.alignment = TextAlignmentOptions.Left; caption.enableAutoSizing = true; caption.fontSizeMin = 7; caption.fontSizeMax = 10;
+        var size = Text(face, "Size", font, "×1.00", 16, new Color32(255, 214, 102, 255), new Vector2(-48, 1), new Vector2(80, 22));
+        size.alignment = TextAlignmentOptions.Left; size.enableAutoSizing = true; size.fontSizeMin = 11; size.fontSizeMax = 16;
+        // The meter under the caption fills toward the size cap, one segment at a time.
+        var meter = data.FindProperty("meterSegments"); meter.arraySize = MeterSegments;
+        for (int i = 0; i < MeterSegments; i++)
+        {
+            var segment = Image(face, "Meter " + i, null, new Vector2(-175 + i * (MeterWidth + MeterGap), -9), new Vector2(MeterWidth, 4));
+            segment.color = new Color32(70, 58, 38, 255); meter.GetArrayElementAtIndex(i).objectReferenceValue = segment;
+        }
+        var divider = Image(face, "Divider", null, new Vector2(0, 0), new Vector2(2, 26)); divider.color = new Color32(150, 112, 52, 255);
+        // The length line also carries the value the length adds, so it shrinks to stay inside the strip's dark window.
+        var length = Text(face, "Length", font, "TROPHY SIZE", 12, Cream, new Vector2(96, 0), new Vector2(172, 18));
+        length.enableAutoSizing = true; length.fontSizeMin = 7; length.fontSizeMax = 12;
         data.FindProperty("plaque").objectReferenceValue = plaqueGroup; data.FindProperty("plaqueFace").objectReferenceValue = face;
         data.FindProperty("plaqueCaption").objectReferenceValue = caption; data.FindProperty("plaqueSize").objectReferenceValue = size;
         data.FindProperty("plaqueLength").objectReferenceValue = length;
@@ -74,7 +97,7 @@ public static class LandingTensionSetup
         var pops = data.FindProperty("valuePops"); pops.arraySize = ValuePopPool;
         for (int i = 0; i < ValuePopPool; i++)
         {
-            var pop = Text(plaque, "Value " + i, font, "+0", 20, new Color32(255, 214, 102, 255), new Vector2(i % 2 == 0 ? 84 : 60, 40), new Vector2(110, 30));
+            var pop = Text(plaque, "Value " + i, font, "+0", 20, new Color32(255, 214, 102, 255), new Vector2(i % 2 == 0 ? 118 : 92, 32), new Vector2(110, 30));
             pop.fontSharedMaterial = outline; pop.enabled = false; pops.GetArrayElementAtIndex(i).objectReferenceValue = pop;
         }
 
@@ -151,6 +174,22 @@ public static class LandingTensionSetup
         if (rect == null) rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
         rect.SetParent(stage, false); rect.SetAsLastSibling();
         rect.anchorMin = host.anchorMin; rect.anchorMax = host.anchorMax; rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = position; rect.sizeDelta = size;
+        rect.localScale = Vector3.one; rect.localRotation = Quaternion.identity;
+        for (int i = rect.childCount - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(rect.GetChild(i).gameObject);
+        return rect;
+    }
+
+    /// <summary>
+    /// A named layer inside a card, drawn above the card's own children and anchored to its top-left at the given offset.
+    /// Reuses the layer (or moves an older stage-level one of the same name into the card) and clears its children.
+    /// </summary>
+    private static RectTransform CardLayer(RectTransform stage, RectTransform card, string name, Vector2 position, Vector2 size)
+    {
+        var rect = card.Find(name) as RectTransform ?? stage.Find(name) as RectTransform;
+        if (rect == null) rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+        rect.SetParent(card, false); rect.SetAsLastSibling();
+        rect.anchorMin = rect.anchorMax = new Vector2(0, 1); rect.pivot = new Vector2(.5f, .5f);
         rect.anchoredPosition = position; rect.sizeDelta = size;
         rect.localScale = Vector3.one; rect.localRotation = Quaternion.identity;
         for (int i = rect.childCount - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(rect.GetChild(i).gameObject);
