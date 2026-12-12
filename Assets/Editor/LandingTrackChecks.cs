@@ -278,11 +278,11 @@ public static class LandingTrackChecks
             Check(Math.Abs(fish.anchoredPosition.x - ((float)model.FishPosition - .5f) * track.rect.width) < .5f, "The fish is not where it scores.");
             yield return new WaitForEndOfFrame(); Capture("Track");
 
-            // A critical: the marker pops where the fish struck, and the Strike card's x1.5 is the last ram.
+            // A critical: the marker pops where the fish struck, and the Strike card's critical multiplier is the last ram.
             yield return Strike(owner, d => d < model.CriticalWidth * .3);
             var receipt = owner.LastLandingStrike; var sequence = rush.Sequence;
-            Check(receipt.Score.Accuracy == LandingAccuracy.Critical && receipt.Score.Critical == 1.5m && sequence.Steps.Last().SourceId == LandingScoreSequence.CriticalSourceId,
-                "A strike in the core did not resolve as a critical with a final x1.5 step.");
+            Check(receipt.Score.Accuracy == LandingAccuracy.Critical && receipt.Score.Critical == model.CriticalMultiplier && model.CriticalMultiplier > 1 && sequence.Steps.Last().SourceId == LandingScoreSequence.CriticalSourceId,
+                "A strike in the core did not resolve as a critical with a final critical-multiplier step.");
             typeof(FishingRunController).GetField("landingFeedbackUntil", Field).SetValue(owner, double.MaxValue);
             yield return Seek(rush, .12f);
             var markerRect = (RectTransform)marker.transform;

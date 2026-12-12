@@ -36,7 +36,7 @@ public sealed class LandingDamageNumbers : MonoBehaviour
         return s.Multiply ? "×" + LandingScoreRush.FormatMultiplier(s.Amount) : "+" + LandingScoreRush.Format(s.Amount);
     }
 
-    /// <summary>Base, addition or multiplier colour of a step; a critical hit's final ×1.5 is a multiplier like any other.</summary>
+    /// <summary>Base, addition or multiplier colour of a step; a critical hit's final multiplier is a multiplier like any other.</summary>
     public static Color ColorFor(LandingScoreSequence sequence, int step) => step == 0 ? BaseColor
         : sequence.Steps[step].Multiply ? MultiplyColor : AddColor;
 

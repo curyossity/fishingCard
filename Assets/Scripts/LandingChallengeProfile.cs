@@ -6,10 +6,10 @@ using UnityEngine;
 public sealed class LandingChallengeProfile : ScriptableObject
 {
     [SerializeField, Min(1)] private int attempts = 4;
-    [SerializeField, Min(1)] private int defaultResistance = 40;
-    [SerializeField, Min(0)] private int resistancePerDepth = 10;
+    [SerializeField, Min(1)] private int defaultResistance = 35;
+    [SerializeField, Min(0)] private int resistancePerDepth = 8;
     [Tooltip("Compounding Resistance growth per depth descended (1 = none). It widens the gap between depths so Resistance keeps pace with a rig whose score compounds.")]
-    [SerializeField, Min(1)] private float resistanceGrowth = 1.12f;
+    [SerializeField, Min(1)] private float resistanceGrowth = 1.09f;
     [Header("Precision Scoring")]
     [Tooltip("Accuracy base for a hit at the very edge of the zone; it grows linearly to the maximum at the center.")]
     [SerializeField, Min(0)] private float minimumPoints = 1;
@@ -18,7 +18,7 @@ public sealed class LandingChallengeProfile : ScriptableObject
     [Tooltip("Share of the zone's width, centered, that scores a critical hit. Not drawn on the track.")]
     [SerializeField, Range(.01f, 1)] private float criticalShare = .10f;
     [Tooltip("Final multiplier on the whole strike (after the rig) for a critical hit.")]
-    [SerializeField, Min(1)] private float criticalMultiplier = 1.5f;
+    [SerializeField, Min(1)] private float criticalMultiplier = 1.3f;
     [Tooltip("Streak: each earlier successful strike in a row adds this to a successful strike's final multiplier (.25 = x1.25, x1.5, x1.75...). A Miss resets it.")]
     [SerializeField, Min(0)] private float streakBonus = .25f;
     [Header("Track")]

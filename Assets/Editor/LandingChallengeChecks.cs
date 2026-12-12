@@ -192,7 +192,9 @@ public static class LandingChallengeChecks
         Check(compounding.Resistance(0, 11) - compounding.Resistance(0, 10) > compounding.Resistance(0, 2) - compounding.Resistance(0, 1),
             "Deeper Resistance gaps are not wider.");
         var installed = UnityEditor.AssetDatabase.LoadAssetAtPath<LandingChallengeProfile>("Assets/LandingChallenge/LandingChallenge.asset").CreateSettings();
-        Check(installed.ResistanceGrowth == 1.12m && installed.Resistance(0, 10) == 435, "The installed profile does not compound Resistance.");
+        Check(installed.ResistanceGrowth == 1.09m && installed.Resistance(0, 0) == 35 && installed.Resistance(0, 5) == 116 && installed.Resistance(0, 10) == 273,
+            "The installed profile does not compound Resistance from base 35, step 8 and growth x1.09.");
+        Check(installed.CriticalMultiplier == 1.3m, "The installed profile's critical hit is not x1.3.");
         var streaky = new LandingSettings(4, 40, 10, 1, 20, 1.5f, .24, .1, .012, 3.4, .26, .22, streakBonus: .25);
         var none = Array.Empty<LandingRigMember>();
         Check(LandingScoring.Resolve(LandingAccuracy.Hit, Ten, streaky, none, new LandingStrikeContext()).Points == 10

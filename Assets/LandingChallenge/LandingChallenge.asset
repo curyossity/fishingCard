@@ -13,9 +13,13 @@ MonoBehaviour:
   m_Name: LandingChallenge
   m_EditorClassIdentifier: Assembly-CSharp::LandingChallengeProfile
   attempts: 4
-  defaultResistance: 40
-  resistancePerDepth: 10
-  resistanceGrowth: 1.12
+  defaultResistance: 35
+  resistancePerDepth: 8
+  resistanceGrowth: 1.09
+  minimumPoints: 1
+  maximumPoints: 20
+  criticalShare: 0.1
+  criticalMultiplier: 1.3
   streakBonus: 0
   goodPoints: 10
   perfectPoints: 20
