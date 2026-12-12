@@ -5,6 +5,8 @@ Docs/UIThemes/TackleApparatusConcept/LandingWinch/Sources/, plus the machine wit
 - Each part is painted large and smooth (no shared pixel grid). It is scaled, alpha-premultiplied with Lanczos, to twice its
   height in the supplied layout (the 2x physical scale of a 4K screen), keeping its own aspect, so LandingWinchSetup draws
   it at half its pixels.
+- The drum also gets two spin frames (spool-drum-spin-0/1): its rope and gear teeth smeared along its travel, for LandingWinch
+  to alternate while the line runs.
 - "Landing Cabinet - Clean Lower Row.png" is the game's empty Landing machine (Tools/Art/make_empty_landing_machine.py) with
   the two old caption plates painted out of the lower row. It replaces landing-machine-empty.png only after checking that
   every pixel outside the lower row, and every alpha value, matches the current machine; rerunning
@@ -40,6 +42,27 @@ def scale(source, height):
     return Image.fromarray(np.clip(out, 0, 255).round().astype(np.uint8))
 
 
+ROPE = (44, 21, 131, 117)    # the drum's rope band (x0, y0, x1, y1) in its 2x pixels
+TEETH = (148, 12, 163, 122)  # the gear teeth on its right flange
+SPIN_FRAMES = 2
+
+
+def spin(drum, frame):
+    """A turning drum: the rope and gear teeth smeared along the drum's travel (vertically, it turns on its horizontal axle),
+    each frame's smear window a few pixels on from the last, so alternating the frames reads as the surface running."""
+    px = np.array(drum).astype(float)
+    out = px.copy()
+    for (x0, y0, x1, y1), reach in ((ROPE, 9), (TEETH, 12)):
+        band = px[y0:y1, x0:x1]
+        start = frame * reach // SPIN_FRAMES
+        shifted = [np.roll(band, start + k, axis=0) for k in range(reach)]
+        smear = np.mean(shifted, axis=0)
+        keep = band[..., 3:4] > 200  # only solid rope and teeth; the outline and flanges stay sharp
+        out[y0:y1, x0:x1] = np.where(keep, (smear * .7 + band * .3), band)
+        out[y0:y1, x0:x1, 3] = band[..., 3]
+    return Image.fromarray(np.clip(out, 0, 255).round().astype(np.uint8))
+
+
 def machine():
     """Swaps in the cleared lower row after proving nothing else in the machine changes."""
     current = np.array(Image.open(MACHINE).convert("RGBA")).astype(int)
@@ -65,6 +88,10 @@ def main():
         path = OUT / (layer["key"] + ".png")
         part.save(path)
         print(f"{path.relative_to(ROOT)} {part.width}x{part.height} (layout {w}x{h}, drawn {part.width / 2:g}x{part.height / 2:g})")
+        if layer["key"] == "spool-drum":
+            for frame in range(SPIN_FRAMES):
+                spin(part, frame).save(OUT / f"spool-drum-spin-{frame}.png")
+            print(f"  + {SPIN_FRAMES} spin frames")
     machine()
 
 

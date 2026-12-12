@@ -8,7 +8,8 @@ using UnityEngine.UI;
 /// holds the attempt lamps, over a sprung guide arm and out through an eyelet. The row carries no captions: the lamps show the
 /// attempts left, and the creature's tag already tells its movement (the fish marker still warns of a Predator's burst).
 /// Art from Tools/Art/make_landing_winch_art.py, placed at the supplied layout (Docs/UIThemes/TackleApparatusConcept/LandingWinch).
-/// Idempotent; retained by score-rush and combat-card regeneration.
+/// A LandingWinch on the winch moves it with each strike: the drum turns, the line runs taut or slack and the guide arm
+/// flexes. Idempotent; retained by score-rush and combat-card regeneration.
 /// </summary>
 public static class LandingWinchSetup
 {
@@ -21,6 +22,8 @@ public static class LandingWinchSetup
     public const int BankLamps = 4;
     private static readonly Color LineColor = new Color32(161, 128, 71, 255);
     private const float LineWidth = 2;
+    /// <summary>Spin frames the drum alternates while it turns (Tools/Art/make_landing_winch_art.py).</summary>
+    public const int SpinFrames = 2;
 
     /// <summary>A painted part: its art, the supplied rect (x, y, width, height, y down) and pivot (from the art's top-left).</summary>
     private struct Part
@@ -71,12 +74,34 @@ public static class LandingWinchSetup
         // The winch sits directly under the lamps, so the lamps light up inside the bank.
         var winch = stage.Find(WinchName) as RectTransform;
         if (winch == null) winch = (RectTransform)new GameObject(WinchName, typeof(RectTransform)).transform;
-        winch.SetParent(stage, false); winch.SetSiblingIndex(lamps.GetSiblingIndex());
+        var motion = winch.GetComponent<LandingWinch>(); if (motion == null) motion = winch.gameObject.AddComponent<LandingWinch>();
+        // Moved to the end first, so inserting at the lamps' index always lands it just before them, on every rerun.
+        winch.SetParent(stage, false); winch.SetAsLastSibling(); winch.SetSiblingIndex(lamps.GetSiblingIndex());
         winch.anchorMin = Vector2.zero; winch.anchorMax = Vector2.one; winch.pivot = new Vector2(.5f, .5f);
         winch.offsetMin = winch.offsetMax = Vector2.zero; winch.localScale = Vector3.one; winch.localRotation = Quaternion.identity;
         for (int i = winch.childCount - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(winch.GetChild(i).gameObject);
-        for (int i = 0; i < LineRuns.Length; i++) Line(winch, "Line " + i, LineRuns[i][0], LineRuns[i][1]);
-        foreach (var part in Parts) Draw(winch, part);
+        var lines = new LandingWinchLine[LineRuns.Length];
+        for (int i = 0; i < LineRuns.Length; i++) lines[i] = Line(winch, "Line " + i, LineRuns[i][0], LineRuns[i][1], RestHang(i));
+        var drawn = new System.Collections.Generic.Dictionary<string, Image>();
+        foreach (var part in Parts) drawn[part.Key] = Draw(winch, part);
+
+        // The motion: the drum swaps to its spin frames while it turns, the spring stretches from its anchored end, the arm
+        // rides the spring and turns about its pivot, and the lines follow. Rest offsets are measured from the layout.
+        var data = new SerializedObject(motion);
+        data.FindProperty("drum").objectReferenceValue = drawn["spool-drum"];
+        data.FindProperty("drumRest").objectReferenceValue = drawn["spool-drum"].sprite;
+        var spin = data.FindProperty("drumSpin"); spin.arraySize = SpinFrames;
+        for (int i = 0; i < SpinFrames; i++) spin.GetArrayElementAtIndex(i).objectReferenceValue = Import(Folder + "spool-drum-spin-" + i + ".png");
+        data.FindProperty("spring").objectReferenceValue = drawn["guide-spring"].rectTransform;
+        data.FindProperty("arm").objectReferenceValue = drawn["guide-arm"].rectTransform;
+        data.FindProperty("drumLine").objectReferenceValue = lines[0];
+        data.FindProperty("bankLine").objectReferenceValue = lines[1];
+        data.FindProperty("eyeletLine").objectReferenceValue = lines[2];
+        Vector2 pivot = PivotPoint(Array.Find(Parts, p => p.Key == "guide-arm"));
+        data.FindProperty("pulleyFromPivot").vector2Value = Up(LineRuns[2][0] - pivot);
+        data.FindProperty("bankLineFromPivot").vector2Value = Up(LineRuns[1][1] - pivot);
+        data.ApplyModifiedPropertiesWithoutUndo();
+        var viewData = new SerializedObject(view); viewData.FindProperty("winch").objectReferenceValue = motion; viewData.ApplyModifiedPropertiesWithoutUndo();
 
         // The lamps' row spans the bank's four lamp seats; PrepareLamps centres each lamp in its seat.
         lamps.anchorMin = lamps.anchorMax = lamps.pivot = new Vector2(0, 1);
@@ -84,8 +109,13 @@ public static class LandingWinchSetup
         lamps.sizeDelta = new Vector2(LampStep * BankLamps, LampSize);
     }
 
-    /// <summary>Draws a part at half its art's pixels with its pivot on the supplied pivot point, so it can later turn or flex there.</summary>
-    private static void Draw(RectTransform parent, Part part)
+    /// <summary>The supplied pivot point of a part, in stage pixels (y down).</summary>
+    private static Vector2 PivotPoint(Part part) => new Vector2(part.Bounds.x + part.Pivot.x * part.Bounds.width, part.Bounds.y + part.Pivot.y * part.Bounds.height);
+    /// <summary>A stage-pixel offset (y down) as a UI offset (y up).</summary>
+    private static Vector2 Up(Vector2 offset) => new Vector2(offset.x, -offset.y);
+
+    /// <summary>Draws a part at half its art's pixels with its pivot on the supplied pivot point, where it turns or flexes.</summary>
+    private static Image Draw(RectTransform parent, Part part)
     {
         var sprite = Import(Folder + part.Key + ".png");
         var rect = (RectTransform)new GameObject(part.Key, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)).transform;
@@ -95,19 +125,26 @@ public static class LandingWinchSetup
         rect.sizeDelta = sprite.rect.size / 2;
         rect.anchoredPosition = new Vector2(part.Bounds.x + part.Pivot.x * part.Bounds.width, -(part.Bounds.y + part.Pivot.y * part.Bounds.height));
         var image = rect.GetComponent<Image>(); image.sprite = sprite; image.raycastTarget = false;
+        return image;
     }
 
-    /// <summary>One straight run of fishing line between two stage points (y down).</summary>
-    private static void Line(RectTransform parent, string name, Vector2 from, Vector2 to)
+    /// <summary>One run of fishing line between two stage points (y down), at its slight rest hang. The line fills the winch,
+    /// so its ends are in the winch's centred space.</summary>
+    private static LandingWinchLine Line(RectTransform parent, string name, Vector2 from, Vector2 to, float hang)
     {
-        var rect = (RectTransform)new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image)).transform;
+        var rect = (RectTransform)new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(LandingWinchLine)).transform;
         rect.SetParent(parent, false);
-        rect.anchorMin = rect.anchorMax = new Vector2(0, 1); rect.pivot = new Vector2(0, .5f);
-        var delta = to - from;
-        rect.anchoredPosition = new Vector2(from.x, -from.y); rect.sizeDelta = new Vector2(delta.magnitude, LineWidth);
-        rect.localRotation = Quaternion.Euler(0, 0, -Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
-        var image = rect.GetComponent<Image>(); image.color = LineColor; image.raycastTarget = false;
+        rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.pivot = new Vector2(.5f, .5f); rect.offsetMin = rect.offsetMax = Vector2.zero;
+        var line = rect.GetComponent<LandingWinchLine>(); line.color = LineColor; line.raycastTarget = false; line.SetThickness(LineWidth);
+        line.Set(Centred(from), Centred(to), hang);
+        return line;
     }
+
+    /// <summary>Each run's rest hang, in LineRuns order.</summary>
+    private static float RestHang(int run) => run == 0 ? LandingWinch.Rest.SagDrum : run == 1 ? LandingWinch.Rest.SagBank : LandingWinch.Rest.SagEyelet;
+
+    /// <summary>A stage point (y down, from the top-left) in the stage-filling winch's centred space (y up).</summary>
+    private static Vector2 Centred(Vector2 stagePoint) => new Vector2(stagePoint.x - 960, 540 - stagePoint.y);
 
     /// <summary>Imports a winch part smoothly (it is painted, not on a pixel grid), uncompressed and without mipmaps.</summary>
     private static Sprite Import(string path)

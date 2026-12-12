@@ -27,6 +27,8 @@ public sealed class TackleLandingPresentation : MonoBehaviour
     [SerializeField] private LandingOutcome outcome;
     [SerializeField] private LandingStrikePanel strikePanel;
     [SerializeField] private LandingTension tension;
+    [Tooltip("The lower row's winch, moved by each strike (LandingWinchSetup).")]
+    [SerializeField] private LandingWinch winch;
     private readonly List<TackleRigCardView> cards = new List<TackleRigCardView>();
     private readonly List<UnityEngine.UI.Image> lamps = new List<UnityEngine.UI.Image>();
     private long occurrence = -1, revision = -1, outcomeOccurrence = -1;
@@ -98,8 +100,12 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             if (strikeFeedback != null) strikeFeedback.Present(receipt, cards, true, HasRushPresentation);
             if (strikePanel != null && feedbackPending) strikePanel.BeginStrike();
             if (scoreRush != null) { scoreRush.Present(receipt, cards, feedbackPending); if (!feedbackPending) scoreRush.Finish(); }
+            // The winch pulls with the strike the score rush is playing, and resolves on its damage slam.
+            if (winch != null && scoreRush != null && scoreRush.IsPlaying && receipt?.Score != null)
+                winch.Begin(receipt, WinchResult(receipt), scoreRush.StartedAt, scoreRush.PayoutSeconds, scoreRush.ReducedMotion);
         }
         if (scoreRush != null) scoreRush.Tick();
+        if (winch != null) winch.Tick();
         PresentOutcome(controller, model, failure);
         // Only an escape sounds the failure; a completed descent has its own stamp.
         if (controller.LandingFailureVisible && !controller.LandingFeedbackPending && !failureSounded)
@@ -160,6 +166,12 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         }
     }
 
+    /// <summary>How a strike resolves on the winch: the strike that reaches Resistance lands, a Miss lets the line go slack.</summary>
+    private static LandingWinch.Result WinchResult(LandingStrikeReceipt receipt)
+    {
+        if (receipt.PointsAfter >= receipt.Resistance) return LandingWinch.Result.Landed;
+        return receipt.Score.Accuracy == LandingAccuracy.Miss ? LandingWinch.Result.Miss : LandingWinch.Result.Hit;
+    }
     /// <summary>Sizes the fish to exactly its scoring interval, preserving the art's pixel aspect ratio.</summary>
     private void PositionFish(double center, double width)
     {

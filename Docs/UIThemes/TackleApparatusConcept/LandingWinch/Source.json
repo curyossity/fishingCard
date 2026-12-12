@@ -7,13 +7,16 @@
     "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/guide-spring.png",
     "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/guide-arm.png",
     "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/line-eyelet.png",
-    "Assets/UIThemes/TackleApparatus/Art/Landing/Combat/landing-machine-empty.png"
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Combat/landing-machine-empty.png",
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/spool-drum-spin-0.png",
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/spool-drum-spin-1.png"
   ],
   "sources": {
     "Sources/*.png": "The Landing machine's lower row as a fishing winch: lamp bank backing, winch mount, wound drum, guide mount, tension spring, guide arm and pulley, line exit eyelet; and the Landing cabinet with the lower row's two caption plates painted out. Supplied as 'output/Deepwater Landing Art/Landing Winch/' and 'Landing Cabinet - Clean Lower Row.png'.",
     "Sources/Landing Winch Layout.json": "The supplied placement of each part on the 1920 x 1080 stage (rect, pivot), the four lamp centres and the line's runs; mirrored by LandingWinchSetup.",
-    "mockup.png": "The supplied mock-up of the finished row."
+    "mockup.png": "The supplied mock-up of the finished row.",
+    "motion-study.gif": "The supplied motion study (84 frames, about 2.8 s): the strike, then a hit, a miss and a landing side by side. LandingWinch's poses and timings are measured from it (pulley path, spring stretch, line sag), scaled to the stage."
   },
   "authorship": "Supplied by the project owner (12 December 2026). Original illustrations; no game artwork copied. No text is baked into the art.",
-  "processing": "Tools/Art/make_landing_winch_art.py scales each part (alpha-premultiplied Lanczos) to twice its layout height, keeping its own aspect, and LandingWinchSetup draws it at half its pixels, bilinear, uncompressed, without mipmaps, at its supplied pivot. The clean cabinet replaces landing-machine-empty.png byte for byte, only after checking that every alpha value and every pixel outside the lower row (x 544-1498, y 742-837) matches the current machine."
+  "processing": "Tools/Art/make_landing_winch_art.py scales each part (alpha-premultiplied Lanczos) to twice its layout height, keeping its own aspect, and LandingWinchSetup draws it at half its pixels, bilinear, uncompressed, without mipmaps, at its supplied pivot. The clean cabinet replaces landing-machine-empty.png byte for byte, only after checking that every alpha value and every pixel outside the lower row (x 544-1498, y 742-837) matches the current machine. The two drum spin frames are the drum with its rope band and gear teeth smeared along the drum's travel, each frame's smear window a few pixels on from the other's."
 }

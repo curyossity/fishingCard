@@ -59,6 +59,10 @@ public sealed class LandingScoreRush : MonoBehaviour
         ? StrikeCaption(receipt.Score, sequence.Steps[shownStep]) : null;
     public LandingScoreSequence Sequence => sequence;
     public LandingImpactTiming Timing => timing;
+    /// <summary>When the current strike's motion began (unscaled seconds).</summary>
+    public double StartedAt => started;
+    /// <summary>Real seconds from the strike to its damage slam (when it resolves on the creature).</summary>
+    public float PayoutSeconds => timing == null || sequence == null ? 0 : timing.ToReal(sequence.PayoutAt);
     public decimal DisplayedTotal { get; private set; }
     public decimal DisplayedStrike { get; private set; }
     public bool ReducedMotion => reducedMotionToggle != null && reducedMotionToggle.isOn;
