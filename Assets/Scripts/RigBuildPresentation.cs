@@ -31,6 +31,18 @@ public sealed class RigBuildPresentation : MonoBehaviour
     private double started;
     private bool landed;
     private struct Motion {public Vector2 From,To;public double Start;}
+    /// <summary>One rope's wiggle: when it starts (after its ripple delay) and how hard.</summary>
+    private struct Wiggle {public double Start;public float Strength;}
+    private readonly Dictionary<RectTransform,Wiggle> wiggles=new Dictionary<RectTransform,Wiggle>();
+    private readonly List<RectTransform> wiggleKeys=new List<RectTransform>();
+    /// <summary>
+    /// Rope wiggle: each rope's sag bounces (its height scales about the top, where it hangs from the clips) by up to
+    /// WiggleDepth × strength, oscillating at WiggleRate radians a second and dying away at WiggleDecay; the ripple reaches a rope
+    /// WiggleRipple seconds later per card pitch (304 rail units) from where it started, and every rope rests again after WiggleSeconds.
+    /// </summary>
+    public const float WiggleDepth=.28f,WiggleRate=19,WiggleDecay=5.5f,WiggleRipple=.05f,WiggleSeconds=.95f;
+    /// <summary>Whether any rope is still wiggling.</summary>
+    public bool RopesWiggling=>wiggles.Count>0;
     public TackleRigCardView Ghost => ghost;
     public bool ReducedMotion => PlayerPrefs.GetInt("Deepwater.Landing.ReducedMotion",0)!=0;
 
@@ -76,7 +88,7 @@ public sealed class RigBuildPresentation : MonoBehaviour
         if(secondaryLayers!=null)foreach(var layer in secondaryLayers)if(layer!=null)layer.alpha=0;
         receiptChange.gameObject.SetActive(true);
         if(value.PreviousLevel>0||ReducedMotion)
-        {sound.Play(value.PreviousLevel>0?DeepwaterSoundCue.Upgrade:DeepwaterSoundCue.Attach);landed=true;return;}
+        {sound.Play(value.PreviousLevel>0?DeepwaterSoundCue.Upgrade:DeepwaterSoundCue.Attach);landed=true;WiggleRopes(ropes,ReceivingX,value.PreviousLevel>0?.75f:1);return;}
         sound.Play(DeepwaterSoundCue.BuildTravel);
         if(flying==null)
         {
@@ -91,9 +103,34 @@ public sealed class RigBuildPresentation : MonoBehaviour
         var targetRect=(RectTransform)target.transform;flightEnd=flightLayer.InverseTransformPoint(targetRect.TransformPoint(targetRect.rect.center));
         rect.localPosition=flightStart;rect.localScale=Vector3.one*.65f;flyingAlpha.alpha=1;
     }
+    /// <summary>
+    /// Sets the rail's ropes wiggling from a point on the rail (rail units, the ropes' own space): the nearest ropes first, the
+    /// rest a moment later, so a change reads as a tug travelling along the line. A rope already wiggling restarts. Nothing under
+    /// reduced motion.
+    /// </summary>
+    public void WiggleRopes(IReadOnlyList<UnityEngine.UI.Image> railRopes,float sourceX,float strength)
+    {
+        if(ReducedMotion||railRopes==null)return;
+        double now=Time.realtimeSinceStartupAsDouble;
+        foreach(var rope in railRopes)
+        {
+            if(rope==null||!rope.gameObject.activeInHierarchy)continue;
+            var rect=rope.rectTransform;float centre=rect.anchoredPosition.x+rect.rect.width*.5f;
+            wiggles[rect]=new Wiggle{Start=now+Mathf.Abs(centre-sourceX)/304f*WiggleRipple,Strength=Mathf.Clamp01(strength)};
+        }
+    }
     /// <summary>Samples eased visual motion on an unscaled clock; there are no delayed gameplay commands.</summary>
     private void LateUpdate()
     {
+        wiggleKeys.Clear();wiggleKeys.AddRange(wiggles.Keys);
+        foreach(var rect in wiggleKeys)
+        {
+            var wiggle=wiggles[rect];float since=(float)(Time.realtimeSinceStartupAsDouble-wiggle.Start);
+            if(rect==null){wiggles.Remove(rect);continue;}
+            if(since>=WiggleSeconds||ReducedMotion){rect.localScale=Vector3.one;wiggles.Remove(rect);continue;}
+            float sag=since<0?0:wiggle.Strength*WiggleDepth*Mathf.Exp(-since*WiggleDecay)*Mathf.Sin(since*WiggleRate);
+            rect.localScale=new Vector3(1,1+sag,1);
+        }
         motionKeys.Clear();motionKeys.AddRange(motions.Keys);
         foreach(var rect in motionKeys)
         {
@@ -107,15 +144,16 @@ public sealed class RigBuildPresentation : MonoBehaviour
         {
             float t=ReducedMotion?1:Mathf.Clamp01(age/.32f);var rect=(RectTransform)flying.transform;
             rect.localPosition=Vector3.LerpUnclamped(flightStart,flightEnd,1-Mathf.Pow(1-t,3));rect.localScale=Vector3.one*Mathf.Lerp(.65f,1,t);
-            if(t>=1){landed=true;flying.gameObject.SetActive(false);receivingAlpha.alpha=1;sound.Play(DeepwaterSoundCue.Attach);}
+            if(t>=1){landed=true;flying.gameObject.SetActive(false);receivingAlpha.alpha=1;sound.Play(DeepwaterSoundCue.Attach);WiggleRopes(ropes,ReceivingX,1);}
         }
         float impactAge=receipt.PreviousLevel>0?age:age-.32f;
         float pulse=ReducedMotion||impactAge<0?0:Mathf.Exp(-impactAge*12)*Mathf.Sin(impactAge*24);
         receiving.transform.localScale=receiveScale*(1+Mathf.Max(0,pulse)*.055f);
         if(receipt.PreviousLevel>0)levelLabel.rectTransform.localScale=levelRest*(1+Mathf.Max(0,pulse)*.12f);
         if(clipTransform!=null)clipTransform.localScale=clipRest* (1+Mathf.Max(0,pulse)*.16f);
-        foreach(var rope in ropes)if(rope!=null&&rope.gameObject.activeSelf){var rect=rope.rectTransform;rect.localRotation=Quaternion.Euler(0,0,ReducedMotion?0:pulse*.8f);}
     }
+    /// <summary>The receiving card's centre on the rail (rail units).</summary>
+    private float ReceivingX{get{var rect=(RectTransform)receiving.transform;return rect.anchoredPosition.x+rect.rect.width*.5f;}}
     /// <summary>Restores every moved target and silences owned audio on interruption or receipt completion.</summary>
     public void Finish()
     {
@@ -124,7 +162,7 @@ public sealed class RigBuildPresentation : MonoBehaviour
         if(receipt!=null&&levelLabel!=null)levelLabel.rectTransform.localScale=levelRest;
         if(receivingAlpha!=null)receivingAlpha.alpha=1;
         if(clipTransform!=null)clipTransform.localScale=clipRest;
-        foreach(var rope in ropes)if(rope!=null)rope.rectTransform.localRotation=Quaternion.identity;
+        foreach(var pair in wiggles)if(pair.Key!=null)pair.Key.localScale=Vector3.one;wiggles.Clear();
         if(flying!=null)flying.gameObject.SetActive(false);receipt=null;receiving=null;receivingAlpha=null;clipTransform=null;
         if(receiptChange!=null)receiptChange.gameObject.SetActive(false);if(sound!=null)sound.StopAll();
         if(secondaryLayers!=null)foreach(var layer in secondaryLayers)if(layer!=null)layer.alpha=.4f;

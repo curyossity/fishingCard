@@ -329,9 +329,12 @@ public sealed class RigBuildingView : MonoBehaviour
     private void Select(int position)
     {
         if (ShowingReceipt) return;
-        if (selected != position && buildFeedback != null) buildFeedback.PreviewChanged();
+        bool moved = selected != position;
+        if (moved && buildFeedback != null) buildFeedback.PreviewChanged();
         bool moveFocus = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gaps[position].gameObject;
         selected = position; Refresh(); Canvas.ForceUpdateCanvases();
+        // The ghost moving to another gap tugs the line where it lands.
+        if (moved && buildFeedback != null && buildFeedback.Ghost != null) buildFeedback.WiggleRopes(ropes, ghostDestination.x + 110.5f, .6f);
         var rect = (RectTransform)gaps[position].transform;
         if(buildFeedback!=null&&buildFeedback.Ghost!=null)
         {
@@ -386,13 +389,20 @@ public sealed class RigBuildingView : MonoBehaviour
         if (controller == null || ShowingReceipt || card.BoundInstance == null) return;
         int id = card.BoundInstance.InstanceId;
         if (Array.IndexOf(devourCandidates, id) < 0 || id == devourTarget) return;
-        devourTarget = id; Refresh();
+        devourTarget = id; Refresh(); WigglePrey();
+    }
+
+    /// <summary>Choosing which neighbour the newcomer devours tugs the line at that neighbour.</summary>
+    private void WigglePrey()
+    {
+        var prey = railCards.FirstOrDefault(c => c.gameObject.activeSelf && c.BoundInstance != null && c.BoundInstance.InstanceId == devourTarget);
+        if (prey != null && buildFeedback != null) buildFeedback.WiggleRopes(ropes, ((RectTransform)prey.transform).anchoredPosition.x + 110.5f, .45f);
     }
 
     /// <summary>Switches the prey between the two neighbours of the selected gap.</summary>
     private void SwitchPrey(InputAction.CallbackContext context)
     {
         if (controller == null || ShowingReceipt || !gameObject.activeInHierarchy || devourCandidates.Length < 2) return;
-        devourTarget = devourCandidates[(Array.IndexOf(devourCandidates, devourTarget) + 1) % devourCandidates.Length]; Refresh();
+        devourTarget = devourCandidates[(Array.IndexOf(devourCandidates, devourTarget) + 1) % devourCandidates.Length]; Refresh(); WigglePrey();
     }
 }

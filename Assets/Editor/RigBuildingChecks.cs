@@ -30,6 +30,48 @@ public static class RigBuildingChecks
         return checks;
     }
 
+    /// <summary>
+    /// The rail ropes' wiggle, driven directly on a disposable presentation (no run, no Discover): a wiggle starts at the rope
+    /// nearest its source and reaches farther ropes a moment later, every rope returns exactly to rest when it ends, Finish
+    /// restores a rope mid-wiggle, and nothing moves under reduced motion. Sleeps about 1.3 s of real time.
+    /// </summary>
+    public static int ValidateRopeWiggle()
+    {
+        checks = 0;
+        var root = new GameObject("Rope wiggle check", typeof(RectTransform));
+        try
+        {
+            var presentation = root.AddComponent<RigBuildPresentation>();
+            var ropes = new List<UnityEngine.UI.Image>();
+            for (int i = 0; i < 3; i++)
+            {
+                var rope = new GameObject("Rope " + i, typeof(RectTransform), typeof(UnityEngine.UI.Image)); rope.transform.SetParent(root.transform, false);
+                var rect = (RectTransform)rope.transform; rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+                rect.anchoredPosition = new Vector2(i * 304, 0); rect.sizeDelta = new Vector2(304, 38); ropes.Add(rope.GetComponent<UnityEngine.UI.Image>());
+            }
+            var late = typeof(RigBuildPresentation).GetMethod("LateUpdate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            System.Func<bool> resting = () => ropes.All(r => r.rectTransform.localScale == Vector3.one);
+            presentation.WiggleRopes(ropes, 152, 1);
+            if (presentation.ReducedMotion)
+            {
+                Check(!presentation.RopesWiggling && resting(), "The ropes wiggled under reduced motion.");
+                return checks;
+            }
+            Check(presentation.RopesWiggling, "Wiggling the ropes started nothing.");
+            System.Threading.Thread.Sleep(60); late.Invoke(presentation, null);
+            Check(Mathf.Abs(ropes[0].rectTransform.localScale.y - 1) > .01f && ropes[2].rectTransform.localScale == Vector3.one,
+                "The wiggle did not start at the nearest rope and reach the far one later.");
+            Check(ropes.All(r => r.rectTransform.localScale.x == 1), "A wiggle stretched a rope sideways.");
+            System.Threading.Thread.Sleep((int)(RigBuildPresentation.WiggleSeconds * 1000) + 200); late.Invoke(presentation, null);
+            Check(!presentation.RopesWiggling && resting(), "A rope did not return to rest after its wiggle.");
+            presentation.WiggleRopes(ropes, 152, 1); System.Threading.Thread.Sleep(60); late.Invoke(presentation, null);
+            presentation.Finish();
+            Check(!presentation.RopesWiggling && resting(), "Finish left a rope mid-wiggle.");
+            return checks;
+        }
+        finally { UnityEngine.Object.DestroyImmediate(root); }
+    }
+
     /// <summary>Runs pure rig invariants without modifying current species, scene state or progression.</summary>
     public static int ValidateRules()
     {
