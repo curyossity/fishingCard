@@ -46,7 +46,7 @@ public static class LandingScoreShowcase
         var receipt = new LandingStrikeReceipt(model, rig.Members);
         var view = root.GetComponent<TackleLandingPresentation>(); view.enabled = false;
         var viewData = new SerializedObject(view);
-        foreach (var pair in new Dictionary<string,string> { {"phase","SHALLOWS / LAND"}, {"creature","COD"}, {"tags","PREDATOR"}, {"haul","HAUL " + rig.HaulValue}, {"attempts", "3 ATTEMPTS LEFT"}, {"movement","STEADY"}, {"resistance","2000"}, {"message","RIG ACTIVATING"} })
+        foreach (var pair in new Dictionary<string,string> { {"phase","SHALLOWS / LAND"}, {"creature","COD"}, {"tags","PREDATOR"}, {"haul","HAUL " + rig.HaulValue}, {"resistance","2000"}, {"message","RIG ACTIVATING"} })
             ((TMP_Text)viewData.FindProperty(pair.Key).objectReferenceValue).text = pair.Value;
         ((UnityEngine.UI.Image)viewData.FindProperty("portrait").objectReferenceValue).sprite = AssetDatabase.LoadAssetAtPath<CardDefinition>("Assets/Cards/Coastal Cod.asset").Artwork;
         typeof(TackleLandingPresentation).GetMethod("PrepareLamps",Hidden).Invoke(view,new object[]{3});

@@ -9,7 +9,7 @@ using UnityEngine;
 public sealed class TackleLandingPresentation : MonoBehaviour
 {
     [SerializeField] private DeepwaterSoundPlayer sound;
-    [SerializeField] private TMP_Text phase, haul, creature, tags, points, resistance, attempts, movement, message, grade, breakdown, emptyRig;
+    [SerializeField] private TMP_Text phase, haul, creature, tags, points, resistance, message, grade, breakdown, emptyRig;
     [SerializeField] private UnityEngine.UI.Image portrait;
     /// <summary>The moving fish (drawn at exactly its scoring width) and the zone it is graded against.</summary>
     [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("needleMarker")] private UnityEngine.UI.Image fishMarker;
@@ -73,7 +73,6 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         PositionFish(model.FishPosition, model.FishWidth);
         PositionZone(model.ZonePosition, model.ZoneWidth);
         fishMarker.color = model.IsTelegraphingBurst ? new Color32(255, 169, 76, 255) : Color.white;
-        movement.text = model.IsTelegraphingBurst ? "BURST SOON" : model.Pattern.ToString().ToUpperInvariant();
         if (revision != model.Revision || failed != failure || feedbackPending != controller.LandingFeedbackPending || revealPending != controller.LandingRevealPending
             || outcomePending != controller.LandingOutcomePending)
         {
@@ -85,7 +84,6 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             haul.text = "HAUL " + (failure ? controller.LastHaulValue.ToString() : controller.UsesLandingChallenge ? controller.Rig.HaulValue.ToString() : VisibleHaul(controller.CatchChain));
             points.text = LandingScoreRush.Format(model.Points); resistance.text = LandingScoreRush.Format(model.Resistance);
             if (model.AttemptsRemaining > lamps.Count) PrepareLamps(model.AttemptsRemaining);
-            attempts.text = model.AttemptsRemaining + " ATTEMPTS LEFT";
             for (int i = 0; i < lamps.Count; i++) lamps[i].sprite = i < model.AttemptsRemaining ? lampOn : lampOff;
             message.text = model.Error ?? (failure ? "Full haul paid: " + controller.LastHaulValue + ". Rig and upgrades cleared."
                 : controller.AwaitingRigPlacement ? "LANDED! Ready for rig placement."
@@ -183,15 +181,18 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         portrait.sprite = image; portrait.enabled = image != null;
         tags.text = selectedCreature == null ? "" : string.Join(" / ", selectedCreature.Tags).ToUpperInvariant();
     }
-    /// <summary>Fits the model's variable starting allowance into the integrated fascia without baking an attempt count into its artwork.</summary>
+    /// <summary>Fits the model's variable starting allowance into the lamp bank without baking an attempt count into its artwork:
+    /// the bank is spaced for four lamps, more share its width, and each lamp sits centred in its seat.</summary>
     private void PrepareLamps(int count)
     {
         while (lamps.Count < count) { var lamp = Instantiate(lampTemplate, lampContent); lamp.gameObject.SetActive(true); lamps.Add(lamp); }
         float step = lampContent.rect.width / Mathf.Max(4, count);
+        float size = Mathf.Min(lampContent.rect.height, step - 4);
         for (int i = 0; i < lamps.Count; i++)
         {
             lamps[i].gameObject.SetActive(i < count);
-            var rect = lamps[i].rectTransform; rect.sizeDelta = new Vector2(Mathf.Min(55, step - 4), 55); rect.anchoredPosition = new Vector2(i * step, 0);
+            var rect = lamps[i].rectTransform; rect.sizeDelta = new Vector2(size, lampContent.rect.height);
+            rect.anchoredPosition = new Vector2(i * step + (step - size) / 2, 0);
         }
     }
     /// <summary>Reuses the shared card prefab in committed order and highlights only contributing stable identities.</summary>

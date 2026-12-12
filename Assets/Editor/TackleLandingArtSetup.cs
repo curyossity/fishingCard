@@ -96,8 +96,6 @@ public static class TackleLandingArtSetup
             var lampContent = Rect("Attempt Lamps", stage, new Rect(655, 734, 252, 55)); Bind(data, "lampContent", lampContent);
             var lamp = Art(lampContent, "lamp-off", new Rect(0, 0, 55, 55), 0, true); lamp.gameObject.SetActive(false);
             Bind(data, "lampTemplate", lamp); Bind(data, "lampOn", sprites["lamp-on"]); Bind(data, "lampOff", sprites["lamp-off"]);
-            Bind(data, "attempts", Text(stage, "Attempts", "", new Rect(942, 748, 300, 30), 20, Cream, 14));
-            Bind(data, "movement", Text(stage, "Behavior", "", new Rect(1318, 748, 270, 30), 22, new Color32(175, 203, 167, 255), 15));
             Bind(data, "message", Text(stage, "Instruction", "", new Rect(555, 844, 1080, 35), 24, Cream, 17, true));
             Art(stage, "readout-glass-wide", new Rect(545, 920, 505, 116), 1.33333333f);
             Bind(data, "grade", Text(stage, "Grade", "", new Rect(570, 933, 455, 30), 22, Cream, 12));

@@ -34,9 +34,9 @@ public static class LandingStrikeFeedbackSetup
             if (root.GetComponent<RigBuildingView>() == null)
             {
                 RemoveAssistance(root);
-                Bind(existing,"attemptCount",new SerializedObject(root.GetComponent<TackleLandingPresentation>()).FindProperty("attempts").objectReferenceValue);
-                var recovery=(TMP_Text)existing.FindProperty("attemptFeedback").objectReferenceValue;
-                recovery.rectTransform.anchoredPosition=new Vector2(945,-758);recovery.rectTransform.sizeDelta=new Vector2(300,32);recovery.fontSize=20;recovery.overflowMode=TextOverflowModes.Ellipsis;
+                // The lower row is the winch (LandingWinchSetup), with no room for text: attempt grants and protected misses
+                // already read in the attribution panel and the grade, and a granted attempt lights another lamp.
+                ((TMP_Text)existing.FindProperty("attemptFeedback").objectReferenceValue).gameObject.SetActive(false);
                 RemoveSourceStrip(root, existing);
             }
             existing.ApplyModifiedPropertiesWithoutUndo(); LandingScoreRushSetup.Configure(root); return;
@@ -75,7 +75,7 @@ public static class LandingStrikeFeedbackSetup
             var rows = Rect(scroll.viewport,"Contribution Rows",new Rect(0,0,445,64)); scroll.content = rows;
             Bind(data, "rows", rows); Bind(data, "rowScroll", scroll);
             var recovery=Text(stage,"Attempt Recovery",new Rect(945,758,300,32),20);recovery.overflowMode=TextOverflowModes.Ellipsis;
-            Bind(data,"attemptFeedback",recovery);Bind(data,"attemptCount",phase.FindProperty("attempts").objectReferenceValue);
+            Bind(data,"attemptFeedback",recovery);recovery.gameObject.SetActive(false);
             scroll.GetComponent<RectTransform>().SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,60);
             scroll.viewport.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,60);
         }

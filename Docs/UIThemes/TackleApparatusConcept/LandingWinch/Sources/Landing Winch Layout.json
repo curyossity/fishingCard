@@ -1,0 +1,173 @@
+{
+  "coordinateSpace": "1920x1080 Landing stage, top-left origin, y down. Rects are x,y,width,height. Pivots are normalized from each sprite's top left. Suggested at-rest art positions.",
+  "cabinet": {
+    "file": "Landing Cabinet - Clean Lower Row.png",
+    "rect": [
+      490,
+      163,
+      1310,
+      681
+    ]
+  },
+  "layers": [
+    {
+      "key": "lamp-bank",
+      "file": "Lamp Bank Backing.png",
+      "rect": [
+        954,
+        727,
+        366,
+        68
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "key": "spool-mount",
+      "file": "Winch Mount.png",
+      "rect": [
+        729,
+        743,
+        132,
+        49
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "key": "spool-drum",
+      "file": "Wound Drum.png",
+      "rect": [
+        745,
+        726,
+        94,
+        67
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "key": "guide-mount",
+      "file": "Guide Mount.png",
+      "rect": [
+        1388,
+        766,
+        107,
+        29
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "key": "guide-spring",
+      "file": "Tension Spring.png",
+      "rect": [
+        1401,
+        749,
+        73,
+        21
+      ],
+      "pivot": [
+        0.04,
+        0.5
+      ]
+    },
+    {
+      "key": "guide-arm",
+      "file": "Guide Arm and Pulley.png",
+      "rect": [
+        1463,
+        731,
+        92,
+        33
+      ],
+      "pivot": [
+        0.06,
+        0.82
+      ]
+    },
+    {
+      "key": "line-eyelet",
+      "file": "Line Exit Eyelet.png",
+      "rect": [
+        1580,
+        751,
+        23,
+        23
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ]
+    }
+  ],
+  "attemptLamps": {
+    "reuse": [
+      "lamp-on.png",
+      "lamp-off.png"
+    ],
+    "sampleCenters": [
+      [
+        1016,
+        761
+      ],
+      [
+        1097,
+        761
+      ],
+      [
+        1178,
+        761
+      ],
+      [
+        1259,
+        761
+      ]
+    ],
+    "sampleDiameter": 54
+  },
+  "lineRouting": {
+    "sampleSegments": [
+      [
+        [
+          834,
+          762
+        ],
+        [
+          965,
+          761
+        ]
+      ],
+      [
+        [
+          1310,
+          761
+        ],
+        [
+          1467,
+          760
+        ]
+      ],
+      [
+        [
+          1542,
+          744
+        ],
+        [
+          1591,
+          762
+        ]
+      ]
+    ],
+    "brush": "#a18047",
+    "composition": "Draw behind the lamp bank and mounts. Follow the moving drum contact and pulley. The line is separate from the painted parts."
+  }
+}

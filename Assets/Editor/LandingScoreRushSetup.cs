@@ -110,6 +110,7 @@ public static class LandingScoreRushSetup
         LandingDamageNumbersSetup.Configure(host.gameObject);
         LandingTrackSetup.Configure(host.gameObject);
         LandingTensionSetup.Configure(host.gameObject);
+        LandingWinchSetup.Configure(host.gameObject);
     }
 
     /// <summary>Retains the non-interacting timing-track contact and accepted-button binding through full Landing regeneration.</summary>

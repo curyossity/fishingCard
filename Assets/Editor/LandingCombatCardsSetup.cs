@@ -44,7 +44,7 @@ public static class LandingCombatCardsSetup
         {
             Configure(root);
             LandingCreatureRevealSetup.Configure(root); LandingOutcomeSetup.Configure(root); LandingDamageFeedbackSetup.Configure(root);
-            LandingDamageNumbersSetup.Configure(root); LandingTensionSetup.Configure(root);
+            LandingDamageNumbersSetup.Configure(root); LandingTensionSetup.Configure(root); LandingWinchSetup.Configure(root);
             PrefabUtility.SaveAsPrefabAsset(root, LandingChallengeSetup.PrefabPath);
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }

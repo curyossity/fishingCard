@@ -42,7 +42,7 @@ public static class TackleLandingArtChecks
         var trackRect = (RectTransform)data.FindProperty("track").objectReferenceValue;
         foreach (string retired in new[] { "landing-zone", "perfect-band", "generic-fish", "Fish Indicator" })
             check(trackRect.Find(retired) == null, "Retired track marker remains: " + retired);
-        foreach (string field in new[] { "phase", "haul", "creature", "tags", "points", "resistance", "attempts", "movement", "message", "grade", "breakdown", "emptyRig", "portrait", "fishMarker", "track", "fish", "zone", "progressFill", "lampContent", "lampTemplate", "lampOn", "lampOff", "rigContent", "rigCardPrefab", "rigScroll", "scoreScroll" })
+        foreach (string field in new[] { "phase", "haul", "creature", "tags", "points", "resistance", "message", "grade", "breakdown", "emptyRig", "portrait", "fishMarker", "track", "fish", "zone", "progressFill", "lampContent", "lampTemplate", "lampOn", "lampOff", "rigContent", "rigCardPrefab", "rigScroll", "scoreScroll" })
             check(data.FindProperty(field).objectReferenceValue != null, "Presentation unbound: " + field);
         var scaler = prefab.GetComponent<UnityEngine.UI.CanvasScaler>();
         check(scaler.referenceResolution == new Vector2(1920, 1080) && scaler.screenMatchMode == UnityEngine.UI.CanvasScaler.ScreenMatchMode.Expand, "Incorrect stage scaling.");

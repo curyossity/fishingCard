@@ -1,0 +1,19 @@
+{
+  "assets": [
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/lamp-bank.png",
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/spool-mount.png",
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/spool-drum.png",
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/guide-mount.png",
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/guide-spring.png",
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/guide-arm.png",
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Winch/line-eyelet.png",
+    "Assets/UIThemes/TackleApparatus/Art/Landing/Combat/landing-machine-empty.png"
+  ],
+  "sources": {
+    "Sources/*.png": "The Landing machine's lower row as a fishing winch: lamp bank backing, winch mount, wound drum, guide mount, tension spring, guide arm and pulley, line exit eyelet; and the Landing cabinet with the lower row's two caption plates painted out. Supplied as 'output/Deepwater Landing Art/Landing Winch/' and 'Landing Cabinet - Clean Lower Row.png'.",
+    "Sources/Landing Winch Layout.json": "The supplied placement of each part on the 1920 x 1080 stage (rect, pivot), the four lamp centres and the line's runs; mirrored by LandingWinchSetup.",
+    "mockup.png": "The supplied mock-up of the finished row."
+  },
+  "authorship": "Supplied by the project owner (12 December 2026). Original illustrations; no game artwork copied. No text is baked into the art.",
+  "processing": "Tools/Art/make_landing_winch_art.py scales each part (alpha-premultiplied Lanczos) to twice its layout height, keeping its own aspect, and LandingWinchSetup draws it at half its pixels, bilinear, uncompressed, without mipmaps, at its supplied pivot. The clean cabinet replaces landing-machine-empty.png byte for byte, only after checking that every alpha value and every pixel outside the lower row (x 544-1498, y 742-837) matches the current machine."
+}

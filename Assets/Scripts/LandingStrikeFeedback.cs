@@ -14,7 +14,6 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
     [SerializeField] private LandingContributionView rowPrefab, chipPrefab;
     [SerializeField] private LandingActivationView activationPrefab;
     [SerializeField] private TMP_Text equation, attemptFeedback;
-    [SerializeField] private TMP_Text attemptCount;
     [SerializeField] private UnityEngine.UI.ScrollRect rowScroll, chipScroll;
     [SerializeField] private bool compactSummary;
     [SerializeField, Min(.01f)] private float pulseSeconds = .3f, maximumStagger = .12f;
@@ -28,7 +27,6 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
     private double started;
     private bool animate;
     private bool sequencedScore;
-    private Vector2 attemptRest;
     private int inspected = -1;
     private int scoreSource = -1;
     private float scorePulse;
@@ -44,8 +42,6 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
         public string Title, Amount, Reason, Context;
         public int[] Support;
     }
-    /// <summary>Retains the authored centered attempt position when no recovery message is needed.</summary>
-    private void Awake() { if (attemptCount != null) attemptRest = attemptCount.rectTransform.anchoredPosition; }
 
     /// <summary>Keeps camera-backed captures and resized canvases aligned with the source cards.</summary>
     private void OnEnable() { Canvas.willRenderCanvases += BeforeRender; }
@@ -114,7 +110,6 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
         }
         attemptFeedback.text = string.Join(" / ", score.Contributions.Where(c => c.Attempts > 0).Select(c => "+" + c.Attempts + " attempt · " + Name(c.SourceId)))
             + (receipt.ProtectedMiss ? "  MISS PROTECTED" : "");
-        if (attemptCount != null) attemptCount.rectTransform.anchoredPosition = attemptRest + (attemptFeedback.text.Length > 0 ? Vector2.up * 8 : Vector2.zero);
     }
 
     /// <summary>Stores the frozen source reason and enablers beside each exact score operation.</summary>
@@ -169,7 +164,6 @@ public sealed class LandingStrikeFeedback : MonoBehaviour
     {
         animate = false; items.Clear(); badges.Clear(); attemptSources.Clear(); inspected = -1; supporting.Clear();
         scoreSource = -1; scorePulse = 0; scoreSources.Clear(); scoringFocus = false;
-        if (attemptCount != null) attemptCount.rectTransform.anchoredPosition = attemptRest;
         HideUnused(rowViews, 0); HideUnused(chipViews, 0); if (equation != null) equation.text = "LAST HIT · awaiting first hit"; if (attemptFeedback != null) attemptFeedback.text = "";
         foreach (var view in activations) view.gameObject.SetActive(false);
     }
