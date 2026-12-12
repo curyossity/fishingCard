@@ -26,8 +26,10 @@ public sealed class DescentMapView : MonoBehaviour
     [SerializeField] private RectTransform routeLayer, nodeLayer;
     [Tooltip("Inactive highlight template: an Image given one link's dashes.")]
     [SerializeField] private Image routeTemplate;
-    [Tooltip("Inactive node template: a Button with 'Selection', 'Ring' and 'Marker' Images and a 'Label' TMP_Text.")]
+    [Tooltip("Inactive node template: a Button with 'Selection', 'Ring', 'Marker' and 'Icon' Images and a 'Label' TMP_Text.")]
     [SerializeField] private Button nodeTemplate;
+    [Tooltip("Painted encounter icons for Tag nodes, by tag. A Tag node without one (and every other kind) keeps its coloured marker.")]
+    [SerializeField] private NodeIcon[] tagIcons = Array.Empty<NodeIcon>();
     [Header("Machine")]
     [SerializeField] private TMP_Text title, haul, notice, routesOpen, detail;
     [SerializeField] private Button descend;
@@ -41,6 +43,17 @@ public sealed class DescentMapView : MonoBehaviour
     [SerializeField] private BlackMarketTracker contractTracker;
     [Tooltip("Where in the window (0 top .. 1 bottom) the nodes to choose from are scrolled to.")]
     [SerializeField, Range(0, 1)] private float focusHeight = .62f;
+
+    /// <summary>One painted encounter icon and the creature tag whose nodes show it.</summary>
+    [Serializable]
+    public struct NodeIcon
+    {
+        public string Tag;
+        public Sprite Icon;
+    }
+
+    /// <summary>Content-unit size of a painted icon, and how much a selected one grows (it has no ring or halo).</summary>
+    public const float IconSize = 64, SelectedIconScale = 1.15f;
 
     /// <summary>Placeholder icon colours until the encounter icons are painted.</summary>
     private static readonly Color Cream = new Color32(233, 220, 177, 255), Gold = new Color32(238, 196, 102, 255);
@@ -130,7 +143,17 @@ public sealed class DescentMapView : MonoBehaviour
             var button = Instantiate(nodeTemplate, nodeLayer); button.gameObject.SetActive(true); button.name = "Node " + node.Id;
             art.TryGetCenter(node.Id, out var center);
             ((RectTransform)button.transform).anchoredPosition = new Vector2(center.x, -center.y);
-            button.transform.Find("Marker").GetComponent<Image>().color = KindColor(node.Guarantee.Kind);
+            var marker = button.transform.Find("Marker").GetComponent<Image>();
+            marker.color = KindColor(node.Guarantee.Kind);
+            var painted = IconFor(node.Guarantee);
+            var icon = button.transform.Find("Icon").GetComponent<Image>();
+            icon.sprite = painted; icon.enabled = painted != null; marker.enabled = painted == null;
+            if (painted != null)
+            {
+                // The painted stone replaces the dot and its circles: no reachable ring or selection halo; a selected icon grows.
+                button.targetGraphic = icon;
+                Centre(icon.rectTransform, IconSize);
+            }
             button.transform.Find("Label").GetComponent<TMP_Text>().text = node.Guarantee.Label.ToUpperInvariant();
             int nodeIndex = node.Index;
             button.onClick.RemoveAllListeners(); button.onClick.AddListener(() => Select(nodeIndex));
@@ -151,7 +174,7 @@ public sealed class DescentMapView : MonoBehaviour
             button.interactable = open;
             button.GetComponent<CanvasGroup>().alpha = open || current ? 1 : node.Visited ? .85f : node.Row <= currentRow ? .35f : .7f;
             var ring = button.transform.Find("Ring").GetComponent<Image>();
-            ring.enabled = open || current;
+            ring.enabled = (open || current) && !HasIcon(node.Index);
             ring.color = current ? Cream : Gold;
         }
         routesOpen.text = map.AtBottom ? "BIOME COMPLETE" : reachable.Count + (reachable.Count == 1 ? " ROUTE OPEN" : " ROUTES OPEN");
@@ -166,7 +189,11 @@ public sealed class DescentMapView : MonoBehaviour
     {
         var reachable = Reachable(map);
         for (int i = 0; i < nodeButtons.Count; i++)
-            nodeButtons[i].transform.Find("Selection").GetComponent<Image>().enabled = i == selected && reachable.Contains(i);
+        {
+            bool chosen = i == selected && reachable.Contains(i), icon = HasIcon(i);
+            nodeButtons[i].transform.Find("Selection").GetComponent<Image>().enabled = chosen && !icon;
+            nodeButtons[i].transform.Find("Icon").localScale = Vector3.one * (chosen && icon ? SelectedIconScale : 1);
+        }
         foreach (var entry in routes)
         {
             var a = map.Nodes[entry.Key.from]; var b = map.Nodes[entry.Key.to];
@@ -280,6 +307,33 @@ public sealed class DescentMapView : MonoBehaviour
         if (changed) rigScroll.verticalNormalizedPosition = 1;
         rigOrder.Clear(); rigOrder.AddRange(rig);
         emptyRig.gameObject.SetActive(rig.Length == 0);
+    }
+
+    /// <summary>The painted icon for a node's guarantee, or null while its kind still uses the coloured marker.</summary>
+    public Sprite IconFor(DescentGuarantee guarantee)
+    {
+        if (guarantee.Kind != DescentEncounterKind.Tag || tagIcons == null) return null;
+        foreach (var entry in tagIcons)
+            if (entry.Icon != null && string.Equals(entry.Tag, guarantee.Tag, StringComparison.OrdinalIgnoreCase)) return entry.Icon;
+        return null;
+    }
+
+    /// <summary>Whether a node shows a painted icon (and so has no ring or halo).</summary>
+    private bool HasIcon(int index) => nodeButtons[index].transform.Find("Icon").GetComponent<Image>().enabled;
+
+    /// <summary>The image showing a node on the map: its painted icon when it has one, otherwise its coloured marker.</summary>
+    public Image NodeFace(int index)
+    {
+        if (index < 0 || index >= nodeButtons.Count) return null;
+        var icon = nodeButtons[index].transform.Find("Icon").GetComponent<Image>();
+        return icon.enabled ? icon : nodeButtons[index].transform.Find("Marker").GetComponent<Image>();
+    }
+
+    /// <summary>Centres a child on its node at a square size.</summary>
+    private static void Centre(RectTransform rect, float size)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(size, size);
     }
 
     /// <summary>Placeholder icon colour per guarantee kind, until the encounter icons are painted.</summary>

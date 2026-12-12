@@ -216,6 +216,18 @@ public static class DescentMapChecks
         var node = (UnityEngine.UI.Button)view.FindProperty("nodeTemplate").objectReferenceValue;
         Check(!node.gameObject.activeSelf && node.transform.Find("Marker") && node.transform.Find("Ring") && node.transform.Find("Label") && node.GetComponent<CanvasGroup>(),
             "The node template is incomplete or visible.");
+        // Painted icons: one per icon tag, smoothly filtered, uncompressed and without mipmaps; the template's icon starts hidden.
+        var iconImage = node.transform.Find("Icon")?.GetComponent<UnityEngine.UI.Image>();
+        Check(iconImage != null && !iconImage.enabled && !iconImage.raycastTarget, "The node template has no hidden icon image.");
+        var tagIcons = view.FindProperty("tagIcons");
+        Check(tagIcons.arraySize == DescentMapSetup.IconTags.Length && Enumerable.Range(0, tagIcons.arraySize).All(i =>
+        {
+            var entry = tagIcons.GetArrayElementAtIndex(i); var sprite = (Sprite)entry.FindPropertyRelative("Icon").objectReferenceValue;
+            string path = DescentMapSetup.NodeIconPath(DescentMapSetup.IconTags[i]);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            return entry.FindPropertyRelative("Tag").stringValue == DescentMapSetup.IconTags[i] && sprite != null && AssetDatabase.GetAssetPath(sprite) == path
+                && importer.filterMode == FilterMode.Bilinear && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed;
+        }), "A painted node icon is missing, misbound or imported lossy.");
         var hit = node.GetComponent<UnityEngine.UI.Image>(); var halo = node.transform.Find("Selection");
         Check(hit != null && hit.raycastTarget && halo != null && !halo.GetComponent<UnityEngine.UI.Image>().enabled,
             "The node template has no pointer hit area or no hidden selection halo.");
@@ -264,6 +276,18 @@ public static class DescentMapChecks
         Check(map.Art != null && map.Nodes.All(n => map.Art.TryGetCenter(n.Id, out var c) && ((RectTransform)spots[n.Index].transform).anchoredPosition == new Vector2(c.x, -c.y)),
             "An encounter icon is not at its authored position.");
         Check(mapView.LitRouteCount == 0, "A link is lit before the first choice.");
+        // Schooling and Armored nodes show their painted stone instead of the dot; every other node keeps its coloured dot.
+        Check(map.Nodes.All(n =>
+        {
+            var face = mapView.NodeFace(n.Index); var marker = spots[n.Index].transform.Find("Marker").GetComponent<UnityEngine.UI.Image>();
+            var painted = mapView.IconFor(n.Guarantee);
+            bool iconTag = n.Guarantee.Kind == DescentEncounterKind.Tag && DescentMapSetup.IconTags.Contains(n.Guarantee.Tag);
+            return iconTag == (painted != null) && (painted != null
+                ? face.name == "Icon" && face.sprite == painted && !marker.enabled && ((RectTransform)face.transform).rect.width == DescentMapView.IconSize
+                  && !spots[n.Index].transform.Find("Ring").GetComponent<UnityEngine.UI.Image>().enabled
+                  && !spots[n.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled
+                : face == marker && marker.enabled);
+        }), "A node shows the wrong face (a painted icon on an unpainted kind, a dot on a painted one) or an icon keeps its circles.");
         yield return new WaitForSecondsRealtime(.4f); yield return new WaitForEndOfFrame(); Capture("Map");
 
         yield return Ready(owner);
@@ -279,9 +303,14 @@ public static class DescentMapChecks
         }), "A pointer click on an open node does not reach it.");
         var other = map.Reachable().Last();
         buttons[other.Index].onClick.Invoke();
-        Check(mapView.SelectedNode == other.Index && buttons[other.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled
-            && map.Reachable().Where(n => n != other).All(n => !buttons[n.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled),
-            "Choosing another open node does not move the selection halo onto it.");
+        // The selected node shows its halo, or, for a painted icon (which has no circles), grows; no other open node does.
+        bool Marked(DescentMapRuntime.Node n) => mapView.IconFor(n.Guarantee) != null
+            ? buttons[n.Index].transform.Find("Icon").localScale.x > 1 && !buttons[n.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled
+            : buttons[n.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled;
+        bool Unmarked(DescentMapRuntime.Node n) => !buttons[n.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled
+            && buttons[n.Index].transform.Find("Icon").localScale.x == 1;
+        Check(mapView.SelectedNode == other.Index && Marked(other) && map.Reachable().Where(n => n != other).All(Unmarked),
+            "Choosing another open node does not move the selection mark onto it.");
 
         // Stale or unreachable choices change nothing.
         var rowOne = map.Nodes.First(n => n.Row == 1);
