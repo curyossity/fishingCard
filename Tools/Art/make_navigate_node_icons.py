@@ -1,11 +1,14 @@
-"""Navigate (Branching Descent) encounter icons: the supplied "Reef Rune" node icons, prepared for the map.
+"""Navigate (Branching Descent) encounter icons: the supplied "Reef Rune" node set, prepared for the map.
 
 Sources (supplied by the project owner, Docs/UIThemes/TackleApparatusConcept/NavigateNodes/Sources):
-  Schooling - Reef Rune.png, Armored - Reef Rune.png   512 x 512 transparent icons: a carved reef stone with a glowing glyph
-  Schooling and Armored - Node Comparison.png          the owner's study sheet (reference only)
+  Reef Rune/Reef Rune - <Name>.png   512 x 512 transparent icons, a carved reef stone with a glyph, one per node label: the five
+                                     creature tags, the four rarities, Upgrade, New Species, High Value, Unknown and Apex
+  Reef Rune/Reef Rune - Node Set.png the owner's overview sheet (reference only)
+  Schooling and Armored - Node Comparison.png   the owner's earlier style study (reference only)
 
 Outputs (Assets/UIThemes/TackleApparatus/Art/Navigate/Nodes/):
-  node-<tag>.png   192 x 192, about twice the icon's on-screen size so it stays crisp without mipmaps
+  node-<label>.png   192 x 192 (the label lower-case, spaces as hyphens: node-new-species.png), about twice the icon's on-screen
+                     size so it stays crisp without mipmaps
 
 Processing: the icons' bodies are painted at alpha 251-254, so alpha at or above OPAQUE_ALPHA becomes fully opaque, and stray
 near-transparent specks (alpha at or below SPECK_ALPHA) become fully transparent; colour is premultiplied for the downscale
@@ -21,7 +24,10 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "Docs/UIThemes/TackleApparatusConcept/NavigateNodes/Sources"
 OUT = ROOT / "Assets/UIThemes/TackleApparatus/Art/Navigate/Nodes"
-ICONS = {"schooling": "Schooling - Reef Rune.png", "armored": "Armored - Reef Rune.png"}
+SET = SOURCES / "Reef Rune"
+# The node labels with an icon (DescentGuarantee.Label); Treasure is never placed and has none.
+LABELS = ["Schooling", "Predator", "Anchored", "Armored", "Elusive", "Common", "Uncommon", "Rare", "Legendary",
+          "Upgrade", "New Species", "High Value", "Unknown", "Apex"]
 SOURCE_SIZE, SIZE = (512, 512), 192
 OPAQUE_ALPHA, SPECK_ALPHA = 250, 2
 
@@ -50,9 +56,10 @@ def prepare(path):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for tag, name in ICONS.items():
-        prepare(SOURCES / name).save(OUT / f"node-{tag}.png", optimize=True)
-        print(f"wrote node-{tag}.png from {name}")
+    for label in LABELS:
+        slug = label.lower().replace(" ", "-")
+        prepare(SET / f"Reef Rune - {label}.png").save(OUT / f"node-{slug}.png", optimize=True)
+        print(f"wrote node-{slug}.png")
 
 
 if __name__ == "__main__":

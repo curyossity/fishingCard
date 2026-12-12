@@ -219,13 +219,13 @@ public static class DescentMapChecks
         // Painted icons: one per icon tag, smoothly filtered, uncompressed and without mipmaps; the template's icon starts hidden.
         var iconImage = node.transform.Find("Icon")?.GetComponent<UnityEngine.UI.Image>();
         Check(iconImage != null && !iconImage.enabled && !iconImage.raycastTarget, "The node template has no hidden icon image.");
-        var tagIcons = view.FindProperty("tagIcons");
-        Check(tagIcons.arraySize == DescentMapSetup.IconTags.Length && Enumerable.Range(0, tagIcons.arraySize).All(i =>
+        var nodeIcons = view.FindProperty("nodeIcons");
+        Check(nodeIcons.arraySize == DescentMapSetup.IconLabels.Length && Enumerable.Range(0, nodeIcons.arraySize).All(i =>
         {
-            var entry = tagIcons.GetArrayElementAtIndex(i); var sprite = (Sprite)entry.FindPropertyRelative("Icon").objectReferenceValue;
-            string path = DescentMapSetup.NodeIconPath(DescentMapSetup.IconTags[i]);
+            var entry = nodeIcons.GetArrayElementAtIndex(i); var sprite = (Sprite)entry.FindPropertyRelative("Icon").objectReferenceValue;
+            string path = DescentMapSetup.NodeIconPath(DescentMapSetup.IconLabels[i]);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            return entry.FindPropertyRelative("Tag").stringValue == DescentMapSetup.IconTags[i] && sprite != null && AssetDatabase.GetAssetPath(sprite) == path
+            return entry.FindPropertyRelative("Label").stringValue == DescentMapSetup.IconLabels[i] && sprite != null && AssetDatabase.GetAssetPath(sprite) == path
                 && importer.filterMode == FilterMode.Bilinear && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed;
         }), "A painted node icon is missing, misbound or imported lossy.");
         var hit = node.GetComponent<UnityEngine.UI.Image>(); var halo = node.transform.Find("Selection");
@@ -276,12 +276,13 @@ public static class DescentMapChecks
         Check(map.Art != null && map.Nodes.All(n => map.Art.TryGetCenter(n.Id, out var c) && ((RectTransform)spots[n.Index].transform).anchoredPosition == new Vector2(c.x, -c.y)),
             "An encounter icon is not at its authored position.");
         Check(mapView.LitRouteCount == 0, "A link is lit before the first choice.");
-        // Schooling and Armored nodes show their painted stone instead of the dot; every other node keeps its coloured dot.
+        // Every placed kind has a painted stone; only a label without one (Treasure, never placed) would keep its coloured dot.
+        Check(map.Nodes.All(n => DescentMapSetup.IconLabels.Contains(n.Guarantee.Label, StringComparer.OrdinalIgnoreCase)), "A placed node's label has no painted icon.");
         Check(map.Nodes.All(n =>
         {
             var face = mapView.NodeFace(n.Index); var marker = spots[n.Index].transform.Find("Marker").GetComponent<UnityEngine.UI.Image>();
             var painted = mapView.IconFor(n.Guarantee);
-            bool iconTag = n.Guarantee.Kind == DescentEncounterKind.Tag && DescentMapSetup.IconTags.Contains(n.Guarantee.Tag);
+            bool iconTag = DescentMapSetup.IconLabels.Contains(n.Guarantee.Label, StringComparer.OrdinalIgnoreCase);
             return iconTag == (painted != null) && (painted != null
                 ? face.name == "Icon" && face.sprite == painted && !marker.enabled && ((RectTransform)face.transform).rect.width == DescentMapView.IconSize
                   && !spots[n.Index].transform.Find("Ring").GetComponent<UnityEngine.UI.Image>().enabled

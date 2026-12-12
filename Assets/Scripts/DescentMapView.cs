@@ -28,8 +28,8 @@ public sealed class DescentMapView : MonoBehaviour
     [SerializeField] private Image routeTemplate;
     [Tooltip("Inactive node template: a Button with 'Selection', 'Ring', 'Marker' and 'Icon' Images and a 'Label' TMP_Text.")]
     [SerializeField] private Button nodeTemplate;
-    [Tooltip("Painted encounter icons for Tag nodes, by tag. A Tag node without one (and every other kind) keeps its coloured marker.")]
-    [SerializeField] private NodeIcon[] tagIcons = Array.Empty<NodeIcon>();
+    [Tooltip("Painted encounter icons, by node label (DescentGuarantee.Label). A node whose label has none keeps its coloured marker.")]
+    [SerializeField] private NodeIcon[] nodeIcons = Array.Empty<NodeIcon>();
     [Header("Machine")]
     [SerializeField] private TMP_Text title, haul, notice, routesOpen, detail;
     [SerializeField] private Button descend;
@@ -44,18 +44,18 @@ public sealed class DescentMapView : MonoBehaviour
     [Tooltip("Where in the window (0 top .. 1 bottom) the nodes to choose from are scrolled to.")]
     [SerializeField, Range(0, 1)] private float focusHeight = .62f;
 
-    /// <summary>One painted encounter icon and the creature tag whose nodes show it.</summary>
+    /// <summary>One painted encounter icon and the node label (a creature tag, a rarity or an encounter kind) that shows it.</summary>
     [Serializable]
     public struct NodeIcon
     {
-        public string Tag;
+        public string Label;
         public Sprite Icon;
     }
 
     /// <summary>Content-unit size of a painted icon, and how much a selected one grows (it has no ring or halo).</summary>
     public const float IconSize = 64, SelectedIconScale = 1.15f;
 
-    /// <summary>Placeholder icon colours until the encounter icons are painted.</summary>
+    /// <summary>Ring, halo and lit-link colours.</summary>
     private static readonly Color Cream = new Color32(233, 220, 177, 255), Gold = new Color32(238, 196, 102, 255);
     private static readonly Color Selected = new Color32(250, 214, 120, 255), Travelled = new Color32(214, 170, 90, 215);
 
@@ -312,9 +312,9 @@ public sealed class DescentMapView : MonoBehaviour
     /// <summary>The painted icon for a node's guarantee, or null while its kind still uses the coloured marker.</summary>
     public Sprite IconFor(DescentGuarantee guarantee)
     {
-        if (guarantee.Kind != DescentEncounterKind.Tag || tagIcons == null) return null;
-        foreach (var entry in tagIcons)
-            if (entry.Icon != null && string.Equals(entry.Tag, guarantee.Tag, StringComparison.OrdinalIgnoreCase)) return entry.Icon;
+        if (nodeIcons == null) return null;
+        foreach (var entry in nodeIcons)
+            if (entry.Icon != null && string.Equals(entry.Label, guarantee.Label, StringComparison.OrdinalIgnoreCase)) return entry.Icon;
         return null;
     }
 
@@ -336,7 +336,7 @@ public sealed class DescentMapView : MonoBehaviour
         rect.anchoredPosition = Vector2.zero; rect.sizeDelta = new Vector2(size, size);
     }
 
-    /// <summary>Placeholder icon colour per guarantee kind, until the encounter icons are painted.</summary>
+    /// <summary>Marker colour per guarantee kind, for a node whose label has no painted icon (Treasure).</summary>
     public static Color KindColor(DescentEncounterKind kind) => kind switch
     {
         DescentEncounterKind.Tag => new Color32(72, 160, 168, 255),

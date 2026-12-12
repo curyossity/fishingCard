@@ -28,10 +28,15 @@ public static class DescentMapSetup
     public const string MachinePath = ArtRoot + "navigate-machine.png";
     public const string KelpForkArtRoot = ArtRoot + "KelpFork/";
     public const string KelpForkArtPath = CoastalRoot + "KelpForkArt.asset";
-    /// <summary>Painted encounter icons (Tools/Art/make_navigate_node_icons.py): node-&lt;tag&gt;.png for each tag that has one.</summary>
+    /// <summary>Painted encounter icons (Tools/Art/make_navigate_node_icons.py): node-&lt;label&gt;.png for each node label that has one.</summary>
     public const string NodeIconRoot = ArtRoot + "Nodes/";
-    /// <summary>The tags whose nodes show a painted icon so far; every other node keeps its coloured marker.</summary>
-    public static readonly string[] IconTags = { CreatureTagVocabulary.Schooling, CreatureTagVocabulary.Armored };
+    /// <summary>The node labels (DescentGuarantee.Label) with a painted icon; a node with any other label (Treasure) keeps its coloured marker.</summary>
+    public static readonly string[] IconLabels =
+    {
+        CreatureTagVocabulary.Schooling, CreatureTagVocabulary.Predator, CreatureTagVocabulary.Anchored, CreatureTagVocabulary.Armored, CreatureTagVocabulary.Elusive,
+        nameof(CardRarity.Common), nameof(CardRarity.Uncommon), nameof(CardRarity.Rare), nameof(CardRarity.Legendary),
+        "Upgrade", "New species", "High value", "Unknown", "Apex"
+    };
     /// <summary>The painted maps' content: 800 x 3070 units, a 0.4 scale of the 2000 x 7675 paintings.</summary>
     public static readonly Vector2 ContentSize = new Vector2(800, 3070);
     /// <summary>The machine window the map fills (stage pixels), just past the housing's opened recess so the frame covers its edge.</summary>
@@ -165,10 +170,10 @@ public static class DescentMapSetup
         Import(KelpForkArtRoot + "kelp-fork-background.png", FilterMode.Bilinear, 8192);
         Import(KelpForkArtRoot + "kelp-fork-connections.png", FilterMode.Bilinear, 8192);
         foreach (string file in Directory.GetFiles(KelpForkArtRoot + "Routes", "route-*.png")) Import(file.Replace('\\', '/'), FilterMode.Bilinear, 2048);
-        foreach (string tag in IconTags)
+        foreach (string label in IconLabels)
         {
-            if (!File.Exists(NodeIconPath(tag))) throw new InvalidOperationException("Generate the Navigate node icons first (Tools/Art/make_navigate_node_icons.py).");
-            Import(NodeIconPath(tag), FilterMode.Bilinear, 2048);
+            if (!File.Exists(NodeIconPath(label))) throw new InvalidOperationException("Generate the Navigate node icons first (Tools/Art/make_navigate_node_icons.py).");
+            Import(NodeIconPath(label), FilterMode.Bilinear, 2048);
         }
         var layout = Layout();
         var machine = AssetDatabase.LoadAssetAtPath<Sprite>(MachinePath);
@@ -179,8 +184,8 @@ public static class DescentMapSetup
         MapWindow = UnityEngine.Rect.MinMaxRect(Mathf.Floor(left) - 2, Mathf.Floor(top) - 2, Mathf.Ceil(left + w[2] * scale) + 2, Mathf.Ceil(top + w[3] * scale) + 2);
     }
 
-    /// <summary>The prepared icon file for a tag's nodes.</summary>
-    public static string NodeIconPath(string tag) => NodeIconRoot + "node-" + tag.ToLowerInvariant() + ".png";
+    /// <summary>The prepared icon file for nodes with this label.</summary>
+    public static string NodeIconPath(string label) => NodeIconRoot + "node-" + label.ToLowerInvariant().Replace(' ', '-') + ".png";
 
     private static MapLayout Layout() => JsonUtility.FromJson<MapLayout>(File.ReadAllText(KelpForkArtRoot + "kelp-fork-layout.json"));
 
@@ -291,12 +296,12 @@ public static class DescentMapSetup
 
             Bind(view, "scroll", scroll); Bind(view, "content", content); Bind(view, "mapBackground", background); Bind(view, "mapConnections", connections);
             Bind(view, "routeLayer", routeLayer); Bind(view, "nodeLayer", nodeLayer); Bind(view, "routeTemplate", route); Bind(view, "nodeTemplate", node);
-            var icons = view.FindProperty("tagIcons"); icons.arraySize = IconTags.Length;
-            for (int i = 0; i < IconTags.Length; i++)
+            var icons = view.FindProperty("nodeIcons"); icons.arraySize = IconLabels.Length;
+            for (int i = 0; i < IconLabels.Length; i++)
             {
                 var entry = icons.GetArrayElementAtIndex(i);
-                entry.FindPropertyRelative("Tag").stringValue = IconTags[i];
-                entry.FindPropertyRelative("Icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(NodeIconPath(IconTags[i]));
+                entry.FindPropertyRelative("Label").stringValue = IconLabels[i];
+                entry.FindPropertyRelative("Icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(NodeIconPath(IconLabels[i]));
             }
             Bind(view, "title", title); Bind(view, "haul", haul); Bind(view, "notice", notice); Bind(view, "routesOpen", routesOpen); Bind(view, "detail", detail);
             Bind(view, "descend", descend); Bind(view, "descendLabel", descendLabel);

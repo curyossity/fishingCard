@@ -1,13 +1,12 @@
 {
   "assets": [
-    "Assets/UIThemes/TackleApparatus/Art/Navigate/Nodes/node-schooling.png",
-    "Assets/UIThemes/TackleApparatus/Art/Navigate/Nodes/node-armored.png"
+    "Assets/UIThemes/TackleApparatus/Art/Navigate/Nodes/node-<label>.png (14 icons)"
   ],
   "sources": {
-    "Sources/Schooling - Reef Rune.png": "The Schooling node icon (512 x 512, transparent): a carved reef stone with three glowing fish. Used.",
-    "Sources/Armored - Reef Rune.png": "The Armored node icon (512 x 512, transparent): a carved reef stone with a glowing shell glyph. Used.",
-    "Sources/Schooling and Armored - Node Comparison.png": "The owner's study sheet comparing the Scrimshaw, Reef Rune and Sonar Glyph styles at map size. Reference only; Reef Rune was chosen for this first in-game check."
+    "Sources/Reef Rune/Reef Rune - <Name>.png": "The Reef Rune node set (512 x 512, transparent): a carved reef stone with a glyph for each node label: Schooling, Predator, Anchored, Armored, Elusive; Common, Uncommon, Rare, Legendary; Upgrade, New Species, High Value, Unknown, Apex. All used (Common is included though rarity nodes do not currently guarantee it).",
+    "Sources/Reef Rune/Reef Rune - Node Set.png": "The owner's overview sheet of the whole set at full and map size. Reference only.",
+    "Sources/Schooling and Armored - Node Comparison.png": "The owner's earlier study comparing the Scrimshaw, Reef Rune and Sonar Glyph styles. Reference only; Reef Rune was chosen."
   },
-  "authorship": "Supplied by the project owner (12 December 2026), from 'output/Deepwater Navigation Art/Navigation Nodes/Second Pass'. Original illustrations; no game artwork copied. No text is baked into the art.",
-  "processing": "Tools/Art/make_navigate_node_icons.py makes the near-opaque body (alpha 251-254) fully opaque, clears near-transparent specks (alpha 1-2), and downscales each icon to 192 x 192 in premultiplied colour (Lanczos), about twice its on-screen size. DescentMapSetup imports them bilinear, uncompressed and without mipmaps, and binds them to DescentMapView by tag. Only Schooling and Armored have icons so far; every other node keeps its coloured placeholder dot."
+  "authorship": "Supplied by the project owner (12 December 2026), from 'output/Deepwater Navigation Art/Navigation Nodes/Reef Rune' (Schooling and Armored first arrived in its 'Second Pass' folder, byte-identical). Original illustrations; no game artwork copied. No text is baked into the art.",
+  "processing": "Tools/Art/make_navigate_node_icons.py makes the near-opaque body (alpha 251-254) fully opaque, clears near-transparent specks (alpha 1-2), and downscales each icon to 192 x 192 in premultiplied colour (Lanczos), about twice its on-screen size. DescentMapSetup imports them bilinear, uncompressed and without mipmaps, and binds them to DescentMapView by node label (DescentGuarantee.Label). Only Treasure, which generation never places, has no icon and would keep its coloured dot."
 }
