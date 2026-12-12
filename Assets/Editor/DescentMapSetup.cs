@@ -30,6 +30,12 @@ public static class DescentMapSetup
     public const string KelpForkArtPath = CoastalRoot + "KelpForkArt.asset";
     /// <summary>Painted encounter icons (Tools/Art/make_navigate_node_icons.py): node-&lt;label&gt;.png for each node label that has one.</summary>
     public const string NodeIconRoot = ArtRoot + "Nodes/";
+    /// <summary>The name scroll's unroll frames (Tools/Art/make_navigate_name_scroll.py): name-scroll-00..11.png and name-scroll.json.</summary>
+    public const string NameScrollRoot = ArtRoot + "NameScroll/";
+    /// <summary>Map content units per name-scroll frame pixel: the open strip is about 1.6 icons wide, as in the owner's preview.</summary>
+    public const float NameScrollScale = .357f;
+    /// <summary>How far right of the node's centre the frame's left edge sits (content units); the strip unrolls rightward from there.</summary>
+    public const float NameScrollOffset = 37;
     /// <summary>The node labels (DescentGuarantee.Label) with a painted icon; a node with any other label (Treasure) keeps its coloured marker.</summary>
     public static readonly string[] IconLabels =
     {
@@ -45,6 +51,8 @@ public static class DescentMapSetup
     public const int SortingOrder = 70;
     private static readonly Color Cream = new Color32(233, 220, 177, 255), Brass = new Color32(238, 196, 102, 255);
     private static readonly Color Ink = new Color32(55, 59, 44, 255), Readout = new Color32(175, 203, 167, 255);
+    /// <summary>The name's dark brown ink on the parchment.</summary>
+    private static readonly Color ScrollInk = new Color32(52, 34, 20, 255);
 
     /// <summary>Authors everything and installs it into the open, saved comparison scene.</summary>
     [MenuItem("Fishing Cards/Branching Descent/Install")]
@@ -170,6 +178,8 @@ public static class DescentMapSetup
         Import(KelpForkArtRoot + "kelp-fork-background.png", FilterMode.Bilinear, 8192);
         Import(KelpForkArtRoot + "kelp-fork-connections.png", FilterMode.Bilinear, 8192);
         foreach (string file in Directory.GetFiles(KelpForkArtRoot + "Routes", "route-*.png")) Import(file.Replace('\\', '/'), FilterMode.Bilinear, 2048);
+        if (!File.Exists(NameScrollRoot + "name-scroll.json")) throw new InvalidOperationException("Generate the name scroll first (Tools/Art/make_navigate_name_scroll.py).");
+        foreach (string frame in NameScrollFrames()) Import(frame, FilterMode.Bilinear, 2048);
         foreach (string label in IconLabels)
         {
             if (!File.Exists(NodeIconPath(label))) throw new InvalidOperationException("Generate the Navigate node icons first (Tools/Art/make_navigate_node_icons.py).");
@@ -186,6 +196,14 @@ public static class DescentMapSetup
 
     /// <summary>The prepared icon file for nodes with this label.</summary>
     public static string NodeIconPath(string label) => NodeIconRoot + "node-" + label.ToLowerInvariant().Replace(' ', '-') + ".png";
+
+    /// <summary>The name scroll's frame files, in order.</summary>
+    public static string[] NameScrollFrames() =>
+        Enumerable.Range(0, NameScrollLayout().frames).Select(i => NameScrollRoot + "name-scroll-" + i.ToString("00") + ".png").ToArray();
+
+    private static ScrollLayout NameScrollLayout() => JsonUtility.FromJson<ScrollLayout>(File.ReadAllText(NameScrollRoot + "name-scroll.json"));
+
+    [Serializable] private sealed class ScrollLayout { public int frames; public int[] cell; public int[] open; }
 
     private static MapLayout Layout() => JsonUtility.FromJson<MapLayout>(File.ReadAllText(KelpForkArtRoot + "kelp-fork-layout.json"));
 
@@ -319,8 +337,9 @@ public static class DescentMapSetup
 
     /// <summary>
     /// The inactive encounter icon (a painted icon for kinds that have one, otherwise a placeholder disc), centred on its authored point in map content
-    /// units: a cream halo on the selected node, a gold ring on reachable nodes, a disc in the guarantee's colour, and its
-    /// guarantee label on a dark tab beneath. A transparent hit area covers the disc so a pointer click selects it.
+    /// units: a cream halo on the selected node, a gold ring on reachable nodes, a disc in the guarantee's colour, and its name
+    /// scroll: a parchment strip that unrolls to the right while the pointer is over the node, with the guarantee label laid over
+    /// the open strip. A transparent hit area covers the disc so a pointer click selects it and hovering opens the name.
     /// </summary>
     private static Button NodeTemplate(RectTransform layer)
     {
@@ -335,8 +354,18 @@ public static class DescentMapSetup
         var icon = Rect(rect, "Icon", new Rect(6, 6, 64, 64)).gameObject.AddComponent<Image>(); icon.raycastTarget = false; icon.preserveAspect = true; icon.enabled = false;
         var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic = marker; button.transition = Selectable.Transition.ColorTint;
         var colors = button.colors; colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f); colors.disabledColor = Color.white; button.colors = colors;
-        var tab = Rect(rect, "Label tab", new Rect(-40, 70, 156, 26)).gameObject.AddComponent<Image>(); tab.color = new Color32(6, 14, 16, 190); tab.raycastTarget = false;
-        var label = Text(rect, "Label", "TAG", new Rect(-40, 70, 156, 26), 22, false, Cream); label.textWrappingMode = TextWrappingModes.NoWrap;
+        // The name scroll: each frame keeps its whole cell, vertically centred on the node, its left edge just right of the icon.
+        var layout = NameScrollLayout(); float k = NameScrollScale;
+        var frame = new Rect(38 + NameScrollOffset, 38 - layout.cell[1] * k / 2, layout.cell[0] * k, layout.cell[1] * k);
+        var scroll = Rect(rect, "Name scroll", frame).gameObject.AddComponent<Image>(); scroll.raycastTarget = false; scroll.enabled = false;
+        var open = new Rect(frame.x + layout.open[0] * k + 5, frame.y + layout.open[1] * k + 1, layout.open[2] * k - 10, layout.open[3] * k - 2);
+        var label = Text(rect, "Name", "TAG", open, 20, false, ScrollInk, 11); label.textWrappingMode = TextWrappingModes.NoWrap; label.enabled = false;
+        var names = new SerializedObject(rect.gameObject.AddComponent<DescentNodeNameScroll>());
+        Bind(names, "scroll", scroll); Bind(names, "label", label);
+        var frames = names.FindProperty("frames"); var files = NameScrollFrames(); frames.arraySize = files.Length;
+        for (int i = 0; i < files.Length; i++)
+            frames.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(files[i]) ?? throw new InvalidOperationException("Missing " + files[i]);
+        names.ApplyModifiedPropertiesWithoutUndo();
         rect.gameObject.SetActive(false);
         return button;
     }

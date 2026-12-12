@@ -214,8 +214,16 @@ public static class DescentMapChecks
         var routeTemplate = (UnityEngine.UI.Image)view.FindProperty("routeTemplate").objectReferenceValue;
         Check(!routeTemplate.gameObject.activeSelf && routeTemplate.transform.parent == layers[2] && !routeTemplate.raycastTarget, "The lit-link template is visible or misplaced.");
         var node = (UnityEngine.UI.Button)view.FindProperty("nodeTemplate").objectReferenceValue;
-        Check(!node.gameObject.activeSelf && node.transform.Find("Marker") && node.transform.Find("Ring") && node.transform.Find("Label") && node.GetComponent<CanvasGroup>(),
+        Check(!node.gameObject.activeSelf && node.transform.Find("Marker") && node.transform.Find("Ring") && node.GetComponent<CanvasGroup>(),
             "The node template is incomplete or visible.");
+        // Names show only on hover: the template's scroll starts rolled up and hidden, bound to every unroll frame in order.
+        var names = node.GetComponent<DescentNodeNameScroll>(); var namesData = names != null ? new SerializedObject(names) : null;
+        var scrollFrames = namesData?.FindProperty("frames"); var frameFiles = DescentMapSetup.NameScrollFrames();
+        Check(names != null && node.transform.Find("Label") == null && node.transform.Find("Label tab") == null
+            && !((UnityEngine.UI.Image)namesData.FindProperty("scroll").objectReferenceValue).enabled && !((TMPro.TMP_Text)namesData.FindProperty("label").objectReferenceValue).enabled
+            && frameFiles.Length == 12 && scrollFrames.arraySize == frameFiles.Length
+            && Enumerable.Range(0, frameFiles.Length).All(i => AssetDatabase.GetAssetPath(scrollFrames.GetArrayElementAtIndex(i).objectReferenceValue) == frameFiles[i]),
+            "The node template still shows a permanent label, or its name scroll is visible or misbound.");
         // Painted icons: one per icon tag, smoothly filtered, uncompressed and without mipmaps; the template's icon starts hidden.
         var iconImage = node.transform.Find("Icon")?.GetComponent<UnityEngine.UI.Image>();
         Check(iconImage != null && !iconImage.enabled && !iconImage.raycastTarget, "The node template has no hidden icon image.");
@@ -289,6 +297,19 @@ public static class DescentMapChecks
                   && !spots[n.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled
                 : face == marker && marker.enabled);
         }), "A node shows the wrong face (a painted icon on an unpainted kind, a dot on a painted one) or an icon keeps its circles.");
+        // No name shows until the pointer is over a node; then its scroll unrolls, shows the name, and rolls away on leaving.
+        var scrolls = map.Nodes.Select(n => spots[n.Index].GetComponent<DescentNodeNameScroll>()).ToArray();
+        Check(scrolls.All(s => s != null && s.Openness == 0 && !s.NameShown) && map.Nodes.All(n => scrolls[n.Index].Name == n.Guarantee.Label.ToUpperInvariant()),
+            "A node's name shows without hovering, or a scroll carries the wrong name.");
+        var hovered = map.Reachable()[0]; var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+        UnityEngine.EventSystems.ExecuteEvents.Execute(spots[hovered.Index].gameObject, pointer, UnityEngine.EventSystems.ExecuteEvents.pointerEnterHandler);
+        yield return new WaitForSecondsRealtime(.4f); yield return new WaitForEndOfFrame(); Capture("NodeName");
+        Check(scrolls[hovered.Index].Openness == 1 && scrolls[hovered.Index].NameShown && spots[hovered.Index].transform.GetSiblingIndex() == spots[hovered.Index].transform.parent.childCount - 1
+            && scrolls.Where(s => s != scrolls[hovered.Index]).All(s => !s.NameShown), "Hovering a node did not unroll its name in front of the others.");
+        UnityEngine.EventSystems.ExecuteEvents.Execute(spots[hovered.Index].gameObject, pointer, UnityEngine.EventSystems.ExecuteEvents.pointerExitHandler);
+        Check(!scrolls[hovered.Index].NameShown, "The name stayed while its scroll rolled up.");
+        yield return new WaitForSecondsRealtime(.3f);
+        Check(scrolls[hovered.Index].Openness == 0, "Leaving the node did not roll its name away.");
         yield return new WaitForSecondsRealtime(.4f); yield return new WaitForEndOfFrame(); Capture("Map");
 
         yield return Ready(owner);

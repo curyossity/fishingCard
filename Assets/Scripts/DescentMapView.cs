@@ -11,7 +11,8 @@ using UnityEngine.UI;
 /// template's painted map (DescentMapArt) fills the machine's window as one scrolling content: the biome painting, its quiet
 /// layer of every route drawn as a trail of pale bubbles, a layer of lit links (each link's own trail with yellowish rims), and a
 /// layer of encounter icons at their authored positions. The visited path's links (dimmed) and the link to the selected node
-/// light; the whole route layer never lights. Selecting a reachable node (click, or moving keyboard or gamepad focus onto it) shows what it promises;
+/// light; the whole route layer never lights. A node's name shows only while the pointer is over it, on a parchment scroll that
+/// unrolls beside the icon (DescentNodeNameScroll); the console's detail names the selected node for keyboard and gamepad. Selecting a reachable node (click, or moving keyboard or gamepad focus onto it) shows what it promises;
 /// Descend (or Space) sends the choice to the controller with the map revision it was drawn from. It renders the controller's
 /// DescentMapRuntime and never decides guarantees, reachability or creatures.
 /// </summary>
@@ -26,7 +27,7 @@ public sealed class DescentMapView : MonoBehaviour
     [SerializeField] private RectTransform routeLayer, nodeLayer;
     [Tooltip("Inactive highlight template: an Image given one link's lit bubble trail.")]
     [SerializeField] private Image routeTemplate;
-    [Tooltip("Inactive node template: a Button with 'Selection', 'Ring', 'Marker' and 'Icon' Images and a 'Label' TMP_Text.")]
+    [Tooltip("Inactive node template: a Button with 'Selection', 'Ring', 'Marker' and 'Icon' Images and a DescentNodeNameScroll.")]
     [SerializeField] private Button nodeTemplate;
     [Tooltip("Painted encounter icons, by node label (DescentGuarantee.Label). A node whose label has none keeps its coloured marker.")]
     [SerializeField] private NodeIcon[] nodeIcons = Array.Empty<NodeIcon>();
@@ -155,7 +156,7 @@ public sealed class DescentMapView : MonoBehaviour
                 button.targetGraphic = icon;
                 Centre(icon.rectTransform, IconSize);
             }
-            button.transform.Find("Label").GetComponent<TMP_Text>().text = node.Guarantee.Label.ToUpperInvariant();
+            button.GetComponent<DescentNodeNameScroll>().SetName(node.Guarantee.Label.ToUpperInvariant());
             int nodeIndex = node.Index;
             button.onClick.RemoveAllListeners(); button.onClick.AddListener(() => Select(nodeIndex));
             nodeButtons.Add(button);
