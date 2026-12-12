@@ -28,6 +28,12 @@ public static class TackleShopChecks
         var undesigned = new[] { "bonecarve_rod", "vermilion_rod", "brassbound_rod", "oakspool_reel", "silverwake_reel", "emberline_reel" };
         Require(catalog.Items.All(x => undesigned.Contains(x.Id) == (x.PassiveEffects.Length == 0))
             && undesigned.All(id => catalog.Find(id).Description == "TBD"), "Only the undesigned items may lack passives.");
+        // Wearing an undesigned item must still start an expedition; it simply adds no passive.
+        bool loadoutStarted;
+        try { new EquipmentPassiveRuntime().BeginLoadout(new[] { catalog.Find("bonecarve_rod"), catalog.Find("oakspool_reel"), catalog.Find("driftwood_rod") }); loadoutStarted = true; }
+        catch (ArgumentException) { loadoutStarted = false; }
+        Require(loadoutStarted, "Wearing an undesigned item blocked the expedition loadout.");
+        Require(EquipmentPassiveRuntime.OpeningDrawCount(new[] { catalog.Find("bonecarve_rod") }) == 0, "An undesigned item granted draws.");
         string reason;
         Require(shop.EquippedItems.Length == 0 && catalog.Items.All(x => !shop.Owns(x.Id)), "New players received equipment.");
         foreach (var item in catalog.Items)

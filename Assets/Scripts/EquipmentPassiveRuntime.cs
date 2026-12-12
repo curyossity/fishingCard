@@ -25,13 +25,15 @@ public sealed class EquipmentPassiveRuntime
     /// <summary>Starts a single-item fixture through the category-loadout path.</summary>
     public void BeginRun(TackleShopCatalog.Item item) { BeginLoadout(item == null ? Array.Empty<TackleShopCatalog.Item>() : new[] { item }); }
 
-    /// <summary>Snapshots passives and resets counters independently of saved progression.</summary>
+    /// <summary>Snapshots passives and resets counters independently of saved progression. An item whose ability is not
+    /// designed yet (no passives and no source effects, as the catalog allows) is worn but contributes nothing.</summary>
     public void BeginLoadout(TackleShopCatalog.Item[] items)
     {
         passives.Clear(); attachedIds.Clear(); baitReactionIds.Clear(); attachmentCount = catchCount = 0;
         foreach (var item in items ?? Array.Empty<TackleShopCatalog.Item>())
         {
             var effects = item.PassiveEffects;
+            if (effects.Length == 0 && item.SourceCard != null && item.SourceCard.Effects.Length == 0) continue;
             if (effects.Length == 0 || item.SourceCard == null || item.SourceCard.Effects.Length != effects.Length)
                 throw new ArgumentException("Passive equipment requires matching authored effects and provenance.");
             for (int i = 0; i < effects.Length; i++)
