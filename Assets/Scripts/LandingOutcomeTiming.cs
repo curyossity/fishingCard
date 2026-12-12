@@ -5,8 +5,8 @@ using UnityEngine;
 public enum LandingOutcomeKind { Landed, Escaped, Completed }
 
 /// <summary>
-/// Pure schedule for the beat that closes a Landing challenge. Landed: the creature card is yanked up out of the water and slams
-/// back into its frame under a LANDED stamp. Escaped: the creature wriggles and sinks away under an ESCAPED stamp, then every
+/// Pure schedule for the beat that closes a Landing challenge. Landed: any attempt lamps still lit fly into the trophy size first;
+/// then the creature card is yanked up out of the water and slams back into its frame under a LANDED stamp. Escaped: the creature wriggles and sinks away under an ESCAPED stamp, then every
 /// previously landed creature in the haul is cashed out one by one into the full haul payout; a settled Black Market bonus then
 /// stamps in and adds to it. Completed (the expedition reached the bottom of its last biome): the empty frame takes a NEW BIOME
 /// UNLOCKED stamp, held long enough to read, then the whole haul cashes out the same way. Presentation only: the outcome, the
@@ -14,16 +14,16 @@ public enum LandingOutcomeKind { Landed, Escaped, Completed }
 /// </summary>
 public readonly struct LandingOutcomeTiming
 {
-    // Landed: dip, yank, hang, drop, slam.
+    // Landed: dip, yank, hang, drop, slam (measured from YankAt, after any lamps have flown).
     public const float DipEnd = .08f, YankEnd = .2f, HangEnd = .28f, LandAt = .38f, LandedSettleEnd = .58f, LandedDuration = .95f;
     public const float DipDepth = 10, YankHeight = 46;
     // Escaped: wriggle, sink, stamp, then the payout tally.
     public const float WriggleEnd = .34f, SinkEnd = .66f, PayoutAt = 1.5f, SinkDepth = 96;
     /// <summary>
-    /// Landed with attempts left: after the slam, each remaining attempt lamp fires a projectile into the trophy-size plaque, one
-    /// after another, and its share of the quick-catch bonus joins the size on arrival.
+    /// Landed with attempts left: before the yank, each remaining attempt lamp fires a projectile into the trophy-size plaque, one
+    /// after another, and its share of the quick-catch bonus joins the size on arrival; the yank starts LampHold after the last.
     /// </summary>
-    public const float LampsAfterLand = .2f, LampStep = .22f, LampFlight = .3f, LampHold = .4f;
+    public const float LampsLead = .15f, LampStep = .22f, LampFlight = .3f, LampHold = .4f;
     /// <summary>Completed: the stamp lands on the empty frame, then holds until the payout takes over.</summary>
     public const float CompletedStampAt = .2f, CompletedPayoutAt = 1.9f;
     public const float TallyBudget = 1.6f, MinStep = .03f, MaxStep = .22f, PunchSeconds = .26f, CardFadeSeconds = .3f, EndHold = .2f;
@@ -51,7 +51,7 @@ public readonly struct LandingOutcomeTiming
             kind == LandingOutcomeKind.Landed ? lamps : 0);
 
     /// <summary>When the k-th lamp's projectile leaves (k = 0 is the first to fly).</summary>
-    public float LampLaunchAt(int k) => LandAt + LampsAfterLand + k * LampStep;
+    public float LampLaunchAt(int k) => LampsLead + k * LampStep;
     /// <summary>When the k-th lamp's projectile reaches the plaque and its share joins the size.</summary>
     public float LampArriveAt(int k) => LampLaunchAt(k) + LampFlight;
     /// <summary>How many lamp projectiles have arrived by an age (all of them once the schedule is over).</summary>
@@ -61,6 +61,11 @@ public readonly struct LandingOutcomeTiming
         for (int k = 0; k < Lamps; k++) if (age >= LampArriveAt(k)) arrived++;
         return arrived;
     }
+
+    /// <summary>When the Landed yank begins: at once, or LampHold after the last lamp has reached the size.</summary>
+    public float YankAt => Kind == LandingOutcomeKind.Landed && Lamps > 0 ? LampArriveAt(Lamps - 1) + LampHold : 0;
+    /// <summary>When the landed card slams home under its LANDED stamp.</summary>
+    public float SlamAt => YankAt + LandAt;
 
     /// <summary>True for the endings that pay the haul out in the frame (Escaped and Completed).</summary>
     public bool PaysOut => Kind != LandingOutcomeKind.Landed;
@@ -77,11 +82,11 @@ public readonly struct LandingOutcomeTiming
     public float ContractRollEnd => ContractAt + ContractStampSeconds + ContractRollSeconds;
     /// <summary>When the cashed-out cards leave the rig column.</summary>
     public float ClearAt => ContractAt + (Contract ? ContractSeconds : 0);
-    public float Duration => Kind == LandingOutcomeKind.Landed ? (Lamps > 0 ? Mathf.Max(LandedDuration, LampArriveAt(Lamps - 1) + LampHold) : LandedDuration)
+    public float Duration => Kind == LandingOutcomeKind.Landed ? YankAt + LandedDuration
         : ClearAt + CardFadeSeconds + EndHold;
     /// <summary>When the outcome stamp lands: on the slam (Landed), once the creature has sunk out of sight (Escaped), or soon after
     /// the empty frame appears (Completed).</summary>
-    public float StampAt => Kind == LandingOutcomeKind.Landed ? LandAt : Kind == LandingOutcomeKind.Completed ? CompletedStampAt : SinkEnd;
+    public float StampAt => Kind == LandingOutcomeKind.Landed ? SlamAt : Kind == LandingOutcomeKind.Completed ? CompletedStampAt : SinkEnd;
     /// <summary>The ESCAPED and NEW BIOME UNLOCKED stamps fold away just before the payout takes the empty frame; LANDED stays until
     /// the shutter covers it.</summary>
     public float StampHold => Kind == LandingOutcomeKind.Landed ? float.PositiveInfinity : PayoutStart - LandingRarityBanner.FoldSeconds - StampAt;
@@ -99,6 +104,7 @@ public readonly struct LandingOutcomeTiming
             float u = Mathf.Clamp01((age - WriggleEnd) / (SinkEnd - WriggleEnd));
             return -SinkDepth * u * u;
         }
+        age -= YankAt;
         if (age <= 0 || age >= LandedSettleEnd) return 0;
         if (age < DipEnd) return -DipDepth * Mathf.Sin(age / DipEnd * Mathf.PI * .5f);
         if (age < YankEnd) { float u = (age - DipEnd) / (YankEnd - DipEnd); return Mathf.Lerp(-DipDepth, YankHeight, 1 - (1 - u) * (1 - u) * (1 - u)); }
@@ -133,6 +139,7 @@ public readonly struct LandingOutcomeTiming
             float u = Mathf.Clamp01((age - WriggleEnd) / (SinkEnd - WriggleEnd));
             return Vector2.one * (1 - .16f * u);
         }
+        age -= YankAt;
         if (age <= 0 || age >= LandedSettleEnd) return Vector2.one;
         if (age < DipEnd) { float s = Mathf.Sin(age / DipEnd * Mathf.PI * .5f); return new Vector2(1 + .03f * s, 1 - .05f * s); }
         if (age < YankEnd) { float s = Mathf.Sin((age - DipEnd) / (YankEnd - DipEnd) * Mathf.PI); return new Vector2(1 - .05f * s, 1 + .09f * s); }
@@ -156,7 +163,7 @@ public readonly struct LandingOutcomeTiming
     public float Flash(float age)
     {
         if (Kind != LandingOutcomeKind.Landed) return 0;
-        float a = age - LandAt;
+        float a = age - SlamAt;
         if (a < 0 || a > .2f) return 0;
         return a < .012f ? a / .012f * .7f : .7f * Mathf.Exp(-(a - .012f) * 26);
     }
@@ -165,7 +172,7 @@ public readonly struct LandingOutcomeTiming
     public Vector2 StageOffset(float age)
     {
         if (Kind != LandingOutcomeKind.Landed) return Vector2.zero;
-        float a = age - LandAt;
+        float a = age - SlamAt;
         if (a < 0 || a > .25f) return Vector2.zero;
         return new Vector2(0, -6 * Mathf.Exp(-a * 22) * Mathf.Cos(a * 40));
     }

@@ -114,7 +114,7 @@ public static class LandingOutcomeChecks
 
         // 3. Second species, landed straight through (deadline path, no skip).
         yield return Encounter(owner, "Cod", true);
-        double deadline = Time.realtimeSinceStartupAsDouble + LandingOutcomeTiming.LandedDuration + 1;
+        double deadline = Time.realtimeSinceStartupAsDouble + owner.LandingOutcomeTiming.Duration + 1;
         while (owner.LandingOutcomePending && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
         Check(!owner.LandingOutcomePending && owner.AwaitingRigPlacement, "Landed beat did not end at its own deadline.");
         TacklePhaseTransitionChecks.Settle(); yield return null;

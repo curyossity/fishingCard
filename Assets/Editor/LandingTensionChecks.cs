@@ -45,7 +45,8 @@ public static class LandingTensionChecks
         // The attempt lamps fly in one after another after the LANDED slam, lengthening only a landing that has lamps left.
         var quick = LandingOutcomeTiming.For(LandingOutcomeKind.Landed, 0, false, 3);
         Check(quick.Lamps == 3 && LandingOutcomeTiming.For(LandingOutcomeKind.Landed).Duration == LandingOutcomeTiming.LandedDuration
-            && quick.Duration + .0001f >= quick.LampArriveAt(2) + LandingOutcomeTiming.LampHold && quick.LampLaunchAt(0) > LandingOutcomeTiming.LandAt
+            && quick.LampArriveAt(2) + LandingOutcomeTiming.LampHold <= quick.YankAt + .0001f && quick.StampAt == quick.SlamAt
+            && Mathf.Approximately(quick.Duration, quick.YankAt + LandingOutcomeTiming.LandedDuration) && quick.Lift(quick.YankAt - .01f) == 0
             && quick.LampsArrived(quick.LampArriveAt(0) - .001f) == 0 && quick.LampsArrived(quick.LampArriveAt(1)) == 2 && quick.LampsArrived(quick.Duration) == 3
             && LandingOutcomeTiming.For(LandingOutcomeKind.Escaped, 2, false, 3).Lamps == 0, "The attempt lamps' schedule is wrong.");
         var cards = AssetDatabase.FindAssets("t:CardDefinition").Select(g => AssetDatabase.LoadAssetAtPath<CardDefinition>(AssetDatabase.GUIDToAssetPath(g)))
@@ -201,8 +202,8 @@ public static class LandingTensionChecks
         yield return Settle(owner);
         if (owner.RigAcquisitionFeedbackVisible) owner.CompleteRigAcquisitionFeedback(owner.LastRigAcquisition.Occurrence);
 
-        // Quick catch: landed on the first strike with three lamps left. The plaque starts at the overkill alone; after the slam
-        // the three lamps fly in one by one (each going dark), and the size ends on the catch's final size.
+        // Quick catch: landed on the first strike with three lamps left. The plaque starts at the overkill alone; before the
+        // LANDED yank and slam the three lamps fly in one by one (each going dark), and the size ends on the catch's final size.
         yield return Ready(owner);
         var next = owner.DescentMap.Reachable().First(n => n.Guarantee.Kind != DescentEncounterKind.Apex);
         Check(owner.TryChooseDescentNode(owner.DescentMap.Revision, next.Index), "Could not start a second encounter.");
@@ -222,10 +223,14 @@ public static class LandingTensionChecks
         var viewData = new SerializedObject(view);
         var lampOff = (Sprite)viewData.FindProperty("lampOff").objectReferenceValue;
         var lampContent = (RectTransform)viewData.FindProperty("lampContent").objectReferenceValue;
-        bool sawFlight = false, sawSpent = false, lampDarkInFlight = true, captured = false; decimal lastSize = 1; int lastArrived = 0, lastBonus = 0;
+        bool sawFlight = false, sawSpent = false, lampDarkInFlight = true, captured = false, flewAfterStamp = false, stampBeforeAll = false; decimal lastSize = 1; int lastArrived = 0, lastBonus = 0;
+        var stamp = (LandingRarityBanner)new SerializedObject(UnityEngine.Object.FindAnyObjectByType<LandingOutcome>()).FindProperty("banner").objectReferenceValue;
         while (owner.LandingOutcomePending && Time.realtimeSinceStartupAsDouble < deadline)
         {
             sawFlight |= tension.ProjectileFlying; sawSpent |= tension.LampSpent(model.AttemptsRemaining - 1);
+            // The LANDED banner comes only after every lamp has reached the size.
+            bool stamped = stamp != null && stamp.IsShowing;
+            flewAfterStamp |= stamped && tension.ProjectileFlying; stampBeforeAll |= stamped && tension.LampsArrived < model.AttemptsRemaining;
             if (tension.isActiveAndEnabled && tension.PlaqueShowing) { lastSize = tension.ShownSize; lastArrived = tension.LampsArrived; lastBonus = tension.ShownValueBonus; }
             if (tension.ProjectileFlying)
             {
@@ -240,8 +245,9 @@ public static class LandingTensionChecks
             yield return null;
         }
         Check(LandingScoreRush.ReducedMotionPreferred || sawFlight && lampDarkInFlight, "No spark flew into the plaque, or its lamp did not go dark while it flew.");
+        Check(!flewAfterStamp && !stampBeforeAll, "The LANDED banner stamped before every attempt lamp had reached the size.");
         Check(sawSpent && lastSize == final && lastArrived == model.AttemptsRemaining,
-            "The lamps did not go dark as they fired, or the plaque did not end on the final size (" + lastSize + " of " + final + ", " + lastArrived + " lamps).");
+            "The lamps did not go dark as they fired, or the plaque did not end on the final size (" + lastSize + " of " + final + ", " + lastArrived + " lamps, spent seen " + sawSpent + ", spent " + string.Join(",", Enumerable.Range(0, 5).Where(tension.LampSpent)) + ").");
         Check(lastBonus == CatchSize.LengthBonus(creature.Value, final, owner.PendingCatchDepthFactor),
             "The plaque's value gain did not follow the lamps to the catch's final size.");
 

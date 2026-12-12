@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// Landing presentation that rewards power and builds pressure.
 /// - Trophy size: once a landing strike's points reach the creature's Resistance, the beaten creature card's Resistance bar
 ///   becomes the overkill strip ("the plaque"): the size from the overkill (CatchSize) counting up with the surplus over a
-///   segmented meter that fills toward the size cap, and the catch's length. After the LANDED slam each attempt lamp still lit
+///   segmented meter that fills toward the size cap, and the catch's length. When the Landed beat starts, before the LANDED yank and slam, each attempt lamp still lit
 ///   fires a glowing spark in its own colours into the plaque, one after another; the lamp stays put and goes dark as it fires
 ///   (like a spent attempt), and its share of the quick-catch bonus joins the size on arrival, ending on the catch's final size.
 ///   It stays through the LANDED beat. Because the size multiplies the catch's value, the plaque's bottom line also shows the
@@ -113,7 +113,7 @@ public sealed class LandingTension : MonoBehaviour
 
     /// <summary>
     /// The fiery plaque: shown once a landing strike's displayed points reach Resistance. Its size is the overkill alone until the
-    /// LANDED slam; then each remaining attempt lamp flies in (on the outcome's own clock) and adds its share of the quick-catch
+    /// Landed beat starts; then, before the LANDED yank and slam, each remaining attempt lamp flies in (on the outcome's own clock) and adds its share of the quick-catch
     /// bonus, so the plaque ends on exactly the catch's final size. A skipped or finished beat shows the final size at once.
     /// </summary>
     private void RenderOverkill(FishingRunController controller, LandingChallengeRuntime model, decimal displayed, bool ended, IReadOnlyList<Image> lamps)

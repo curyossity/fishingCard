@@ -30,7 +30,7 @@ public sealed partial class FishingRunController
         get
         {
             bool paid = lastSurfaceResult.EndedByLandingFailure || descentCompleted;
-            // A landed creature's remaining attempt lamps fly into its trophy size after the slam.
+            // A landed creature's remaining attempt lamps fly into its trophy size before the LANDED yank and slam.
             int lamps = !descentCompleted && landing.State == LandingChallengeState.Succeeded ? landing.AttemptsRemaining : 0;
             return LandingOutcomeTiming.For(LandingOutcome, paid ? lastSurfaceResult.Haul.Length : 0, paid && lastSurfaceResult.BlackMarketBonus > 0, lamps);
         }

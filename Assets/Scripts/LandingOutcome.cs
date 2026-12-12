@@ -3,8 +3,9 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// Closes a Landing challenge after its score feedback. Landed: the creature card is yanked up and slams home under a LANDED
-/// stamp before Build opens. Escaped: the creature thrashes and sinks out of its frame under an ESCAPED stamp, then each creature
+/// Closes a Landing challenge after its score feedback. Landed: once any remaining attempt lamps have flown into the trophy size
+/// (LandingTension draws them on this beat's clock), the creature card is yanked up and slams home under a LANDED stamp before
+/// Build opens. Escaped: the creature thrashes and sinks out of its frame under an ESCAPED stamp, then each creature
 /// in the already paid haul cashes out into a HAUL PAID readout and the rig column clears. Completed (the expedition reached the
 /// bottom of its last biome): the empty frame takes a NEW BIOME UNLOCKED stamp, then the whole haul cashes out the same way. The
 /// controller owns the gate (deadline,
@@ -46,7 +47,7 @@ public sealed class LandingOutcome : MonoBehaviour
     public string Caption => running ? LandingOutcomeTiming.Caption : "";
     /// <summary>Header text for the current moment: names the creature (or, on completion, the finished biome), then states that the
     /// expedition is over.</summary>
-    public string Header => timing.Kind == LandingOutcomeKind.Landed ? (running && Elapsed < LandingOutcomeTiming.LandAt ? creatureName
+    public string Header => timing.Kind == LandingOutcomeKind.Landed ? (running && Elapsed < timing.SlamAt ? creatureName
             : creatureName + " LANDED" + (string.IsNullOrEmpty(landedDetail) ? "" : "  ·  " + landedDetail))
         : timing.ShowsExpeditionOver(Elapsed) || !running ? "EXPEDITION OVER"
         : creatureName + (timing.Kind == LandingOutcomeKind.Completed ? " COMPLETE" : " ESCAPED");
@@ -120,10 +121,10 @@ public sealed class LandingOutcome : MonoBehaviour
         }
         if (timing.Kind == LandingOutcomeKind.Landed)
         {
-            if (!yankSounded && age >= LandingOutcomeTiming.DipEnd) { yankSounded = true; Play(DeepwaterSoundCue.Travel, 1.1f, -4); }
+            if (!yankSounded && age >= timing.YankAt + LandingOutcomeTiming.DipEnd) { yankSounded = true; Play(DeepwaterSoundCue.Travel, 1.1f, -4); }
             // The lock-in's swell leads into the slam: start it early enough that its contact meets LandAt.
-            if (!landSounded && sound != null && age >= LandingOutcomeTiming.LandAt - sound.CueImpactAt(DeepwaterSoundCue.Landed))
-            { landSounded = true; sound.PlayContact(DeepwaterSoundCue.Landed, LandingOutcomeTiming.LandAt - age); }
+            if (!landSounded && sound != null && age >= timing.SlamAt - sound.CueImpactAt(DeepwaterSoundCue.Landed))
+            { landSounded = true; sound.PlayContact(DeepwaterSoundCue.Landed, timing.SlamAt - age); }
         }
         if (!stamped && age >= timing.StampAt) { stamped = true; if (banner != null) banner.StampOutcome(timing.Kind, startedAt + timing.StampAt, timing.StampHold); Play(DeepwaterSoundCue.Stamp, 1, 0); }
         if (banner != null) banner.Tick();
