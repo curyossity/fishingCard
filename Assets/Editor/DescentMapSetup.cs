@@ -203,7 +203,7 @@ public static class DescentMapSetup
 
     private static ScrollLayout NameScrollLayout() => JsonUtility.FromJson<ScrollLayout>(File.ReadAllText(NameScrollRoot + "name-scroll.json"));
 
-    [Serializable] private sealed class ScrollLayout { public int frames; public int[] cell; public int[] open; }
+    [Serializable] private sealed class ScrollLayout { public int frames; public int[] cell; public int[] open; public int[] reveal; }
 
     private static MapLayout Layout() => JsonUtility.FromJson<MapLayout>(File.ReadAllText(KelpForkArtRoot + "kelp-fork-layout.json"));
 
@@ -339,7 +339,7 @@ public static class DescentMapSetup
     /// The inactive encounter icon (a painted icon for kinds that have one, otherwise a placeholder disc), centred on its authored point in map content
     /// units: a cream halo on the selected node, a gold ring on reachable nodes, a disc in the guarantee's colour, and its name
     /// scroll: a parchment strip that unrolls to the right while the pointer is over the node, with the guarantee label laid over
-    /// the open strip. A transparent hit area covers the disc so a pointer click selects it and hovering opens the name.
+    /// the open strip and written out letter by letter as the parchment under each letter opens. A transparent hit area covers the disc so a pointer click selects it and hovering opens the name.
     /// </summary>
     private static Button NodeTemplate(RectTransform layer)
     {
@@ -359,12 +359,15 @@ public static class DescentMapSetup
         var frame = new Rect(38 + NameScrollOffset, 38 - layout.cell[1] * k / 2, layout.cell[0] * k, layout.cell[1] * k);
         var scroll = Rect(rect, "Name scroll", frame).gameObject.AddComponent<Image>(); scroll.raycastTarget = false; scroll.enabled = false;
         var open = new Rect(frame.x + layout.open[0] * k + 5, frame.y + layout.open[1] * k + 1, layout.open[2] * k - 10, layout.open[3] * k - 2);
-        var label = Text(rect, "Name", "TAG", open, 20, false, ScrollInk, 11); label.textWrappingMode = TextWrappingModes.NoWrap; label.enabled = false;
+        var label = Text(rect, "Name", "TAG", open, 20, false, ScrollInk, 11); label.textWrappingMode = TextWrappingModes.NoWrap;
         var names = new SerializedObject(rect.gameObject.AddComponent<DescentNodeNameScroll>());
         Bind(names, "scroll", scroll); Bind(names, "label", label);
         var frames = names.FindProperty("frames"); var files = NameScrollFrames(); frames.arraySize = files.Length;
         for (int i = 0; i < files.Length; i++)
             frames.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(files[i]) ?? throw new InvalidOperationException("Missing " + files[i]);
+        // Each frame's reveal edge, as a share of the frame's width: the name's letters show up to it.
+        var edges = names.FindProperty("revealEdges"); edges.arraySize = layout.reveal.Length;
+        for (int i = 0; i < layout.reveal.Length; i++) edges.GetArrayElementAtIndex(i).floatValue = layout.reveal[i] / (float)layout.cell[0];
         names.ApplyModifiedPropertiesWithoutUndo();
         rect.gameObject.SetActive(false);
         return button;
