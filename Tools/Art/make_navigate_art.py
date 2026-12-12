@@ -1,14 +1,17 @@
-"""Navigate (Branching Descent) art: the supplied Kelp Fork map layers, the open Navigate housing, and one highlight layer per route.
+"""Navigate (Branching Descent) art: the supplied Kelp Fork map layers, the Navigate housing opened along its recess, and one highlight layer per route.
 
 Sources (supplied by the project owner, Docs/UIThemes/TackleApparatusConcept/NavigateKelpFork/Sources):
   Kelp Fork - Background.png        the biome painting, 2000 x 7675, the map's bottom layer
   Kelp Fork - Connections.png       the fixed dashed routes, transparent, the same size and placement
   Kelp Fork - With Connections.png  the two together, the alignment reference
   Kelp Fork - Layout.json           each node's authored centre (image pixels, top-left origin) and the 42 links
-  Navigate Machine - Open Housing.png  the Navigate machine housing with its window cut out (1739 x 904, the Landing size)
+  Navigate Machine - Recessed Interior v2.png  the Navigate machine housing with a painted, opaque recessed interior
+                                    (1739 x 904, the Landing size)
 
 Outputs (Assets/UIThemes/TackleApparatus/Art/Navigate/):
-  navigate-machine.png              the housing, byte for byte
+  navigate-machine.png              the housing with its recess opened: the flat recess floor is cut away so the map shows
+                                    through, the recess's painted inner shadow is kept as a translucent darkening over the map's
+                                    edge, and the frame, clamps and rivets stay opaque
   KelpFork/kelp-fork-background.png, KelpFork/kelp-fork-connections.png   the two layers, byte for byte
   KelpFork/Routes/route-<from>-<to>.png   one link's own dashes, cut from the connector layer: white, the connector's alpha,
                                     cropped; tinted in the game, so a selected or travelled link lights along its own dashes
@@ -35,6 +38,15 @@ MAP_OUT = OUT / "KelpFork"
 ROUTES_OUT = MAP_OUT / "Routes"
 MAP_SIZE = (2000, 7675)
 HOUSING_SIZE = (1739, 904)
+HOUSING_SOURCE = "Navigate Machine - Recessed Interior v2.png"
+# The recess floor is bounded by a dark painted edge line, beyond which the frame's raised inner wall rises. Pixels at or below
+# EDGE_LUMINANCE (closed by one pixel) wall the floor off; the floor then grows downhill into its own inner shadow until it
+# meets the edge line's darkest pixels, so the wall above the line stays part of the housing.
+EDGE_LUMINANCE = 16
+EDGE_GROWTH = 16
+# How far in from the recess edge (housing pixels) its painted inner shadow is kept, fading out over the last FADE pixels.
+SHADOW_BAND = 40
+SHADOW_FADE = 15
 # How far (image pixels) a dash may sit from where its chain predicts the next dash.
 MAX_DASH_OFFSET = 14.0
 PAD = 2
@@ -58,12 +70,50 @@ def segment_distance(points, a, b):
     return np.linalg.norm(points - nearest, axis=1), t
 
 
+def open_recess(housing):
+    """Cuts the painted recess out of the housing; returns the opened housing and the recess mask.
+
+    The recess floor is the region around the centre walled off by the dark edge line, grown downhill (never into a brighter
+    pixel) through its inner shadow up to the line, so the frame's raised inner wall is never cut (the floor's painted
+    scratches are enclosed, so they go too). The floor becomes transparent; within SHADOW_BAND of the frame each pixel keeps an alpha equal to how much darker it is than the
+    recess floor, so the painted inner shadow darkens the map's edge the way it darkened the empty recess. The outermost
+    pixel ring of the recess stays opaque so the frame edge stays crisp.
+    """
+    pixels = np.asarray(housing.convert("RGBA")).copy()
+    luminance = pixels[..., :3].astype(float) @ [0.299, 0.587, 0.114]
+    opaque = pixels[..., 3] == 255
+    walls = ndimage.binary_dilation((luminance <= EDGE_LUMINANCE) | ~opaque)
+    labels, _ = ndimage.label(~walls)
+    centre = labels[HOUSING_SIZE[1] // 2, HOUSING_SIZE[0] // 2]
+    if centre == 0:
+        fail("the housing's centre is not inside the recess")
+    recess = ndimage.binary_fill_holes(labels == centre)
+    for _ in range(EDGE_GROWTH):
+        brightest_neighbour = ndimage.maximum_filter(np.where(recess, luminance, -1.0), size=3)
+        downhill = ~recess & opaque & (luminance <= brightest_neighbour)
+        if not downhill.any():
+            break
+        recess |= downhill
+    # Painted noise leaves single-pixel pits along the line; closing fills them without reaching past a straight edge.
+    recess = ndimage.binary_fill_holes(ndimage.binary_closing(recess, iterations=2)) & opaque
+    ys, xs = np.nonzero(recess)
+    if xs.min() == 0 or ys.min() == 0 or xs.max() == HOUSING_SIZE[0] - 1 or ys.max() == HOUSING_SIZE[1] - 1:
+        fail("the recess leaks to the housing's edge")
+    inner = ndimage.distance_transform_edt(recess)
+    floor = float(np.median(luminance[recess & (inner > SHADOW_BAND)]))
+    darkness = np.clip((floor - luminance) / floor, 0, 1)
+    fade = np.clip((SHADOW_BAND - inner) / SHADOW_FADE, 0, 1)
+    alpha = np.where(inner <= 1, 1.0, darkness * fade)
+    pixels[..., 3] = np.where(recess, np.round(alpha * 255), pixels[..., 3]).astype(np.uint8)
+    return Image.fromarray(pixels, "RGBA"), recess
+
+
 def main():
     layout = json.loads((SOURCES / "Kelp Fork - Layout.json").read_text(encoding="utf-8"))
     background = Image.open(SOURCES / "Kelp Fork - Background.png")
     connections = Image.open(SOURCES / "Kelp Fork - Connections.png")
     composite = Image.open(SOURCES / "Kelp Fork - With Connections.png")
-    housing = Image.open(SOURCES / "Navigate Machine - Open Housing.png")
+    housing = Image.open(SOURCES / HOUSING_SOURCE)
     for image, name in ((background, "background"), (connections, "connections"), (composite, "composite")):
         check_size(image, MAP_SIZE, name)
     check_size(housing, HOUSING_SIZE, "housing")
@@ -135,7 +185,8 @@ def main():
         for old in ROUTES_OUT.glob("route-*.png"):
             old.unlink()
     ROUTES_OUT.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(SOURCES / "Navigate Machine - Open Housing.png", OUT / "navigate-machine.png")
+    opened, recess = open_recess(housing)
+    opened.save(OUT / "navigate-machine.png", optimize=True)
     shutil.copyfile(SOURCES / "Kelp Fork - Background.png", MAP_OUT / "kelp-fork-background.png")
     shutil.copyfile(SOURCES / "Kelp Fork - Connections.png", MAP_OUT / "kelp-fork-connections.png")
 
@@ -155,10 +206,8 @@ def main():
         Image.fromarray(crop, "RGBA").save(ROUTES_OUT / (name + ".png"), optimize=True)
         routes.append({"from": a, "to": b, "sprite": name, "rect": [int(x0), int(y0), int(x1 - x0), int(y1 - y0)], "dashes": int(len(members))})
 
-    hole = np.asarray(housing)[..., 3] == 0
-    holes, _ = ndimage.label(hole)
-    window = holes == holes[HOUSING_SIZE[1] // 2, HOUSING_SIZE[0] // 2]
-    wy, wx = np.nonzero(window)
+    # The map window is the whole recess: the map fills it and the frame covers what lies beyond its edge.
+    wy, wx = np.nonzero(recess)
     out = {
         "name": layout["name"], "biome": layout["biome"], "imageSize": list(MAP_SIZE),
         "contentScale": 1 / layout["coordinates"]["scaleFromLayout"],
