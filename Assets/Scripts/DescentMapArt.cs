@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The painted art of one handcrafted Branching Descent layout: the biome painting, the quiet layer of its fixed dashed routes,
-/// where each node's encounter icon sits, and each link's own dashes as a separate highlight layer. Geometry is in map content
+/// The painted art of one handcrafted Branching Descent layout: the biome painting, the quiet layer of its fixed routes (bubble
+/// trails), where each node's encounter icon sits, and each link's own lit trail as a separate highlight layer. Geometry is in map content
 /// units (top-left origin, y down) of a fixed content size, so the background, routes and icons scroll and scale together.
 /// Presentation data only: the template's graph still decides which nodes connect and which are reachable.
 /// </summary>
@@ -28,7 +28,7 @@ public sealed class DescentMapArt : ScriptableObject
         public NodeSpot(string id, Vector2 center) { this.id = id; this.center = center; }
     }
 
-    /// <summary>One link's own dashes, cut from the route layer: white with the layer's alpha, tinted when lit.</summary>
+    /// <summary>One link's lit bubble trail, drawn over the same bubbles in the quiet route layer when the link lights.</summary>
     [Serializable]
     public sealed class Route
     {

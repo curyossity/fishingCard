@@ -347,11 +347,14 @@ public static class DescentMapChecks
         var apex = map.Nodes.Single(n => n.Guarantee.Kind == DescentEncounterKind.Apex);
         var parent = map.Nodes.First(n => n.Row == apex.Row - 1 && n.Next.Contains(apex.Index));
         MoveToward(map, parent); yield return Ready(owner); yield return null;
-        // Deeper: every travelled link stays lit along its own dashes, plus the selected link.
+        // Deeper: every travelled link stays lit along its own bubble trail, dimmed, plus the selected link at full strength.
         int visited = map.Nodes.Count(n => n.Visited);
         Check(mapView.LitRouteCount == visited - 1 + (mapView.SelectedNode >= 0 ? 1 : 0)
             && map.Nodes.Where(n => n.Visited && n.Row > 0).All(n => mapView.LitRoute(map.Nodes.Single(p => p.Visited && p.Row == n.Row - 1).Index, n.Index) != null),
             "The travelled links are not lit.");
+        Check(map.Nodes.Where(n => n.Visited && n.Row > 0).All(n => mapView.LitRoute(map.Nodes.Single(p => p.Visited && p.Row == n.Row - 1).Index, n.Index).color.a < 1)
+            && (mapView.SelectedNode < 0 || mapView.LitRoute(map.CurrentIndex, mapView.SelectedNode).color == Color.white),
+            "A travelled link is as bright as the selected one, or the selected link is tinted.");
         yield return new WaitForEndOfFrame(); Capture("Deeper");
         Check(owner.TryChooseDescentNode(map.Revision, apex.Index) && owner.CurrentEncounter.CardType == CardType.ApexEncounter, "The Apex node did not reveal the biome's Apex.");
         var settings = typeof(FishingRunController).GetField("landingSettings", Private).GetValue(owner);

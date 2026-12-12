@@ -9,9 +9,9 @@ using UnityEngine.UI;
 /// <summary>
 /// The Navigate phase: the current biome's Branching Descent painted inside the Tackle machine, beside the rig cabinet. The
 /// template's painted map (DescentMapArt) fills the machine's window as one scrolling content: the biome painting, its quiet
-/// layer of fixed dashed routes, a highlight layer holding each link's own dashes, and a layer of encounter icons at their
-/// authored positions. The visited path's links and the link to the selected node light along their own dashes; the whole route
-/// layer never lights. Selecting a reachable node (click, or moving keyboard or gamepad focus onto it) shows what it promises;
+/// layer of every route drawn as a trail of pale bubbles, a layer of lit links (each link's own trail with yellowish rims), and a
+/// layer of encounter icons at their authored positions. The visited path's links (dimmed) and the link to the selected node
+/// light; the whole route layer never lights. Selecting a reachable node (click, or moving keyboard or gamepad focus onto it) shows what it promises;
 /// Descend (or Space) sends the choice to the controller with the map revision it was drawn from. It renders the controller's
 /// DescentMapRuntime and never decides guarantees, reachability or creatures.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class DescentMapView : MonoBehaviour
     [SerializeField] private Image mapBackground, mapConnections;
     [Tooltip("Runtime layers above the route layer: lit links, then encounter icons.")]
     [SerializeField] private RectTransform routeLayer, nodeLayer;
-    [Tooltip("Inactive highlight template: an Image given one link's dashes.")]
+    [Tooltip("Inactive highlight template: an Image given one link's lit bubble trail.")]
     [SerializeField] private Image routeTemplate;
     [Tooltip("Inactive node template: a Button with 'Selection', 'Ring', 'Marker' and 'Icon' Images and a 'Label' TMP_Text.")]
     [SerializeField] private Button nodeTemplate;
@@ -55,9 +55,10 @@ public sealed class DescentMapView : MonoBehaviour
     /// <summary>Content-unit size of a painted icon, and how much a selected one grows (it has no ring or halo).</summary>
     public const float IconSize = 64, SelectedIconScale = 1.15f;
 
-    /// <summary>Ring, halo and lit-link colours.</summary>
+    /// <summary>Ring and halo colours, and the lit-link tints: a lit trail's rims are painted yellow, so the link to the selected node
+    /// shows it as painted and a travelled link is dimmed and partly transparent, so the choice ahead stays the brightest.</summary>
     private static readonly Color Cream = new Color32(233, 220, 177, 255), Gold = new Color32(238, 196, 102, 255);
-    private static readonly Color Selected = new Color32(250, 214, 120, 255), Travelled = new Color32(214, 170, 90, 215);
+    private static readonly Color Selected = Color.white, Travelled = new Color32(205, 190, 165, 165);
 
     private readonly List<Button> nodeButtons = new List<Button>();
     private readonly Dictionary<(int from, int to), Image> routes = new Dictionary<(int, int), Image>();
@@ -183,7 +184,7 @@ public sealed class DescentMapView : MonoBehaviour
 
     /// <summary>
     /// The selected icon's halo, and the lit links: every link already travelled, and the one link from the current position to
-    /// the selected node. Each lights along its own dashes; every other link stays the quiet route layer.
+    /// the selected node. Each lights along its own bubble trail; every other link stays the quiet route layer.
     /// </summary>
     private void ShowSelection(DescentMapRuntime map)
     {

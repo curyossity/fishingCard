@@ -1,8 +1,9 @@
-"""Navigate (Branching Descent) art: the supplied Kelp Fork map layers, the Navigate housing opened along its recess, and one highlight layer per route.
+"""Navigate (Branching Descent) art: the supplied Kelp Fork map painting, the Navigate housing opened along its recess, and the
+routes drawn as bubble trails: one quiet layer of every route, and one lit layer per route.
 
 Sources (supplied by the project owner, Docs/UIThemes/TackleApparatusConcept/NavigateKelpFork/Sources):
   Kelp Fork - Background.png        the biome painting, 2000 x 7675, the map's bottom layer
-  Kelp Fork - Connections.png       the fixed dashed routes, transparent, the same size and placement
+  Kelp Fork - Connections.png       the fixed dashed routes, transparent, the same size and placement; only their path is used
   Kelp Fork - With Connections.png  the two together, the alignment reference
   Kelp Fork - Layout.json           each node's authored centre (image pixels, top-left origin) and the 42 links
   Navigate Machine - Recessed Interior v3.png  the Navigate machine housing with a painted, opaque recessed interior
@@ -12,14 +13,16 @@ Outputs (Assets/UIThemes/TackleApparatus/Art/Navigate/):
   navigate-machine.png              the housing with its recess opened: the flat recess floor is cut away so the map shows
                                     through, the recess's painted inner shadow is kept as a translucent darkening over the map's
                                     edge, and the frame, clamps and rivets stay opaque
-  KelpFork/kelp-fork-background.png, KelpFork/kelp-fork-connections.png   the two layers, byte for byte
-  KelpFork/Routes/route-<from>-<to>.png   one link's own dashes, cut from the connector layer: white, the connector's alpha,
-                                    cropped; tinted in the game, so a selected or travelled link lights along its own dashes
+  KelpFork/kelp-fork-background.png the painting, byte for byte
+  KelpFork/kelp-fork-connections.png   the quiet route layer: every link as a trail of small pale bubbles, drawn along a smooth
+                                    curve through the painted dashes' centres
+  KelpFork/Routes/route-<from>-<to>.png   one link's lit trail: a yellowish rim with a subtle glow on each of its bubbles, cropped; laid over the quiet
+                                    layer when the link is travelled or leads to the selected node (the game only dims a travelled one)
   KelpFork/kelp-fork-layout.json    node centres and each route's crop rectangle (image pixels), read by DescentMapSetup
 
 Checks before writing: every image has the expected size; the background under the connector layer reproduces the composite
 (the layers line up); the layout's links are exactly the game's Kelp Fork template (the setup re-checks against the asset);
-and every dash belongs to exactly one link's evenly spaced chain of dashes.
+every dash belongs to exactly one link's evenly spaced chain of dashes; and every lit rim covers its quiet one.
 Deterministic. Run: .local-tools/earshot/venv/Scripts/python.exe -I Tools/Art/make_navigate_art.py
 """
 import json
@@ -28,7 +31,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,7 +55,18 @@ SHADOW_BAND = 40
 SHADOW_FADE = 15
 # How far (image pixels) a dash may sit from where its chain predicts the next dash.
 MAX_DASH_OFFSET = 14.0
+# Bubble trails, in image pixels (the map shows at about 0.53 of them). Bubbles sit BUBBLE_SPACING apart along each link, their
+# radii cycling through a fixed pattern so a trail reads as rising bubbles rather than a dotted line.
+BUBBLE_SPACING = 47.0
+BUBBLE_RADIUS = 9.9
+BUBBLE_SIZES = (1.25, 0.85, 1.0, 0.7, 1.1, 0.9, 1.4, 0.75)
+QUIET_FILL, QUIET_RIM, QUIET_RIM_WIDTH = (170, 230, 225, 55), (200, 240, 235, 215), 2.9
+LIT_RIM, LIT_RIM_WIDTH = (255, 220, 110, 255), 3.4
+LIT_GLOW, GLOW_BLUR = (255, 214, 120, 70), 3.0
+SHINE = (255, 255, 255, 200)
+SUPERSAMPLE = 3
 PAD = 2
+GLOW_PAD = 26
 
 
 def fail(message):
@@ -112,28 +126,60 @@ def open_recess(housing):
     return Image.fromarray(pixels, "RGBA"), recess
 
 
-def main():
-    layout = json.loads((SOURCES / "Kelp Fork - Layout.json").read_text(encoding="utf-8"))
-    background = Image.open(SOURCES / "Kelp Fork - Background.png")
-    connections = Image.open(SOURCES / "Kelp Fork - Connections.png")
-    composite = Image.open(SOURCES / "Kelp Fork - With Connections.png")
-    housing = Image.open(SOURCES / HOUSING_SOURCE)
-    for image, name in ((background, "background"), (connections, "connections"), (composite, "composite")):
-        check_size(image, MAP_SIZE, name)
-    check_size(housing, HOUSING_SIZE, "housing")
-    if connections.mode != "RGBA" or housing.mode != "RGBA":
-        fail("the connector layer and the housing need an alpha channel")
-    if (layout["images"]["width"], layout["images"]["height"]) != MAP_SIZE:
-        fail("the layout describes a different image size")
+def catmull_rom(points, steps=12):
+    """A smooth curve through the points (centripetal ends mirrored), sampled STEPS times per span."""
+    points = np.asarray(points, float)
+    p = np.vstack([2 * points[0] - points[1], points, 2 * points[-1] - points[-2]])
+    out = []
+    for i in range(1, len(p) - 2):
+        p0, p1, p2, p3 = p[i - 1], p[i], p[i + 1], p[i + 2]
+        for t in np.linspace(0, 1, steps, endpoint=False):
+            out.append(.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+    out.append(points[-1])
+    return np.array(out)
 
-    # The layers line up: the background under the connectors reproduces the supplied composite.
-    stacked = background.convert("RGBA"); stacked.alpha_composite(connections)
-    difference = np.abs(np.asarray(stacked.convert("RGB"), np.int16) - np.asarray(composite.convert("RGB"), np.int16))
-    mean, off = float(difference.mean()), float((difference.max(axis=2) > 24).mean())
-    print(f"layer alignment: mean difference {mean:.3f}, pixels off by more than 24: {off:.5%}")
-    if mean > 1.0 or off > 0.001:
-        fail("the background and connector layers do not reproduce the composite")
 
+def bubble_trail(chain_points):
+    """Evenly spaced bubble centres along the smooth curve through a link's dash centres, from its first dash to its last, and
+    each bubble's radius."""
+    curve = catmull_rom(chain_points)
+    along = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(curve, axis=0), axis=1))])
+    count = max(2, int(round(along[-1] / BUBBLE_SPACING)) + 1)
+    s = np.linspace(0, along[-1], count)
+    centres = np.stack([np.interp(s, along, curve[:, 0]), np.interp(s, along, curve[:, 1])], axis=1)
+    radii = np.array([BUBBLE_RADIUS * BUBBLE_SIZES[k % len(BUBBLE_SIZES)] for k in range(count)])
+    return centres, radii
+
+
+def draw_bubbles(centres, radii, lit, origin, size):
+    """Renders a bubble trail into a transparent image of SIZE whose top-left sits at ORIGIN (image pixels), supersampled and
+    reduced with premultiplied alpha. A quiet bubble is a faint pale disc with a rim and a shine; a lit one is only a yellowish
+    rim, a little wider than the quiet rim it covers, with a subtle glow around it, so the quiet bubble's body and shine show
+    through unchanged."""
+    k = SUPERSAMPLE
+    w, h = size[0] * k, size[1] * k
+    body = Image.new("RGBA", (w, h), (0, 0, 0, 0)); draw = ImageDraw.Draw(body)
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0)); glow_draw = ImageDraw.Draw(glow)
+    for (x, y), r in zip(centres, radii):
+        x, y, r = (x - origin[0]) * k, (y - origin[1]) * k, r * k
+        if lit:
+            glow_draw.ellipse([x - 1.35 * r, y - 1.35 * r, x + 1.35 * r, y + 1.35 * r], outline=LIT_GLOW, width=round(.7 * r))
+            draw.ellipse([x - r, y - r, x + r, y + r], outline=LIT_RIM, width=round(LIT_RIM_WIDTH * k))
+        else:
+            draw.ellipse([x - r, y - r, x + r, y + r], fill=QUIET_FILL, outline=QUIET_RIM, width=round(QUIET_RIM_WIDTH * k))
+            draw.ellipse([x - .55 * r, y - .6 * r, x - .1 * r, y - .15 * r], fill=SHINE)
+    if lit:
+        glow = glow.filter(ImageFilter.GaussianBlur(GLOW_BLUR * k))
+        glow.alpha_composite(body); body = glow
+    return body.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+
+
+def trace_links(connections, layout):
+    """Follows every painted link's chain of dashes in the connector layer.
+
+    Returns (links, centres, labels, dots, owners, chains): the layout's links, node centres, the dash label image, each dash's
+    centre, each dash's link index, and each link's dashes in order from its first node to its second.
+    """
     centres = {node["id"]: node["center"] for node in layout["nodes"]}
     links = [tuple(link) for link in layout["connections"]]
     if len(set(links)) != len(links) or any(a not in centres or b not in centres for a, b in links):
@@ -182,7 +228,32 @@ def main():
     print(f"{count} dashes in {len(links)} link chains; most uneven step {worst:.2f}x the chain's median")
     if worst > 1.35:
         fail("a link's dash chain is unevenly spaced")
-    owners = np.concatenate([[-1], owners])
+    return links, centres, labels, dots, owners, {li: chain(li) for li in range(len(links))}
+
+
+def main():
+    layout = json.loads((SOURCES / "Kelp Fork - Layout.json").read_text(encoding="utf-8"))
+    background = Image.open(SOURCES / "Kelp Fork - Background.png")
+    connections = Image.open(SOURCES / "Kelp Fork - Connections.png")
+    composite = Image.open(SOURCES / "Kelp Fork - With Connections.png")
+    housing = Image.open(SOURCES / HOUSING_SOURCE)
+    for image, name in ((background, "background"), (connections, "connections"), (composite, "composite")):
+        check_size(image, MAP_SIZE, name)
+    check_size(housing, HOUSING_SIZE, "housing")
+    if connections.mode != "RGBA" or housing.mode != "RGBA":
+        fail("the connector layer and the housing need an alpha channel")
+    if (layout["images"]["width"], layout["images"]["height"]) != MAP_SIZE:
+        fail("the layout describes a different image size")
+
+    # The layers line up: the background under the connectors reproduces the supplied composite.
+    stacked = background.convert("RGBA"); stacked.alpha_composite(connections)
+    difference = np.abs(np.asarray(stacked.convert("RGB"), np.int16) - np.asarray(composite.convert("RGB"), np.int16))
+    mean, off = float(difference.mean()), float((difference.max(axis=2) > 24).mean())
+    print(f"layer alignment: mean difference {mean:.3f}, pixels off by more than 24: {off:.5%}")
+    if mean > 1.0 or off > 0.001:
+        fail("the background and connector layers do not reproduce the composite")
+
+    links, _, _, dots, _, chains = trace_links(connections, layout)
 
     OUT.mkdir(parents=True, exist_ok=True); MAP_OUT.mkdir(parents=True, exist_ok=True)
     if ROUTES_OUT.exists():
@@ -192,23 +263,31 @@ def main():
     opened, recess = open_recess(housing)
     opened.save(OUT / "navigate-machine.png", optimize=True)
     shutil.copyfile(SOURCES / "Kelp Fork - Background.png", MAP_OUT / "kelp-fork-background.png")
-    shutil.copyfile(SOURCES / "Kelp Fork - Connections.png", MAP_OUT / "kelp-fork-connections.png")
 
+    # Every link becomes a bubble trail: quiet on the shared route layer, lit on its own sprite at the same bubbles.
+    quiet_layer = Image.new("RGBA", MAP_SIZE, (0, 0, 0, 0))
     routes = []
     for li, (a, b) in enumerate(links):
-        members = np.nonzero(owners == li)[0]
-        if len(members) < 3:
-            fail(f"link {a}-{b} has {len(members)} dashes")
-        mask = np.isin(labels, members)
-        ys, xs = np.nonzero(mask)
-        x0, x1 = max(0, xs.min() - PAD), min(MAP_SIZE[0], xs.max() + 1 + PAD)
-        y0, y1 = max(0, ys.min() - PAD), min(MAP_SIZE[1], ys.max() + 1 + PAD)
-        crop = np.zeros((y1 - y0, x1 - x0, 4), np.uint8)
-        crop[..., :3] = 255
-        crop[..., 3] = np.where(mask[y0:y1, x0:x1], alpha[y0:y1, x0:x1], 0)
-        name = f"route-{a}-{b}"
-        Image.fromarray(crop, "RGBA").save(ROUTES_OUT / (name + ".png"), optimize=True)
-        routes.append({"from": a, "to": b, "sprite": name, "rect": [int(x0), int(y0), int(x1 - x0), int(y1 - y0)], "dashes": int(len(members))})
+        if len(chains[li]) < 3:
+            fail(f"link {a}-{b} has {len(chains[li])} dashes")
+        bubbles, radii = bubble_trail(dots[chains[li]])
+        reach = radii.max()
+        for pad, lit in ((PAD, False), (GLOW_PAD, True)):
+            x0 = max(0, int(np.floor((bubbles[:, 0] - reach).min())) - pad); x1 = min(MAP_SIZE[0], int(np.ceil((bubbles[:, 0] + reach).max())) + pad)
+            y0 = max(0, int(np.floor((bubbles[:, 1] - reach).min())) - pad); y1 = min(MAP_SIZE[1], int(np.ceil((bubbles[:, 1] + reach).max())) + pad)
+            trail = draw_bubbles(bubbles, radii, lit, (x0, y0), (x1 - x0, y1 - y0))
+            if not lit:
+                quiet_layer.alpha_composite(trail, (x0, y0))
+                continue
+            # Each lit rim hides the quiet rim beneath it: across the middle of the rim the lit sprite is nearly opaque.
+            rim_x = (bubbles[:, 0] + radii - QUIET_RIM_WIDTH / 2 - x0).astype(int)
+            rim_alpha = np.asarray(trail)[(bubbles[:, 1] - y0).astype(int), rim_x, 3]
+            if rim_alpha.min() < 200:
+                fail(f"link {a}-{b}'s lit rims would not cover its quiet ones")
+            name = f"route-{a}-{b}"
+            trail.save(ROUTES_OUT / (name + ".png"), optimize=True)
+            routes.append({"from": a, "to": b, "sprite": name, "rect": [x0, y0, x1 - x0, y1 - y0], "bubbles": int(len(bubbles))})
+    quiet_layer.save(MAP_OUT / "kelp-fork-connections.png", optimize=True)
 
     # The map window is the whole recess: the map fills it and the frame covers what lies beyond its edge.
     wy, wx = np.nonzero(recess)
@@ -220,7 +299,7 @@ def main():
         "routes": routes,
     }
     (MAP_OUT / "kelp-fork-layout.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {len(routes)} routes; housing window {out['housingWindow']}")
+    print(f"wrote {len(routes)} bubble routes ({sum(r['bubbles'] for r in routes)} bubbles); housing window {out['housingWindow']}")
 
 
 if __name__ == "__main__":
