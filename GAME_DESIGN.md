@@ -2,11 +2,11 @@
 
 Working title. Agreed direction as of 6 November 2026, subject to refinement and playtesting.
 
-Deepwater is a skill-based fishing roguelike in Unity 2D. Players influence encounters, land creatures through a short skill challenge, and build an ordered rig through irreversible placement decisions. Illustrated cards remain the world, with a tactile physical-card presentation.
+Deepwater is a skill-based fishing roguelike in Unity 2D. Players choose their encounters on a branching map, land creatures through a short skill challenge, and build an ordered rig through irreversible placement decisions. Illustrated cards remain the world, with a tactile physical-card presentation.
 
-The core loop is **Discover → Land → Build**:
+The core loop is **Navigate → Land → Build**:
 
-1. Use three reels, matching tags and optional lock/respin to influence the next creature.
+1. Choose a route through a branching underwater map whose nodes guarantee a characteristic of the next creature.
 2. Generate Landing Points through accurate actions amplified by the existing rig. Reach the creature's Resistance within limited attempts.
 3. On success, choose Catch or Bait and insert the creature at any permitted rig position. Existing creatures keep their relative order and cannot be manually rearranged. Continue automatically.
 

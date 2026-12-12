@@ -97,7 +97,7 @@ public sealed class BiomeDefinition : ScriptableObject
         return tier?.EncounterPool ?? Array.Empty<CardDefinition>();
     }
 
-    /// <summary>Collects normal creatures across every biome tier; depth intervals do not restrict standard Discover.</summary>
+    /// <summary>Collects normal creatures across every biome tier; depth intervals do not restrict the Navigate map's pool.</summary>
     public CardDefinition[] GetStandardCreaturePool()
     {
         var cards = new System.Collections.Generic.List<CardDefinition>();

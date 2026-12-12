@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>Authors the shared native tooltip and preserves it through all Tackle phase regeneration paths.</summary>
 public static class TackleCardTooltipSetup
 {
-    public const string OverlayPath = TackleDiscoverArtSetup.Root + "Prefabs/CardTooltipOverlay.prefab";
+    public const string OverlayPath = TackleArtSetup.Root + "Prefabs/CardTooltipOverlay.prefab";
 
     /// <summary>Installs inspection in existing prefabs without regenerating their approved artwork.</summary>
     [MenuItem("Fishing Cards/Card Tooltips/Install")]
@@ -14,20 +14,20 @@ public static class TackleCardTooltipSetup
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Install tooltips outside Play Mode.");
         BuildOverlay();
-        foreach (string path in new[] { TackleDiscoverArtSetup.RigPrefabPath, RigBuildingSetup.CabinetCardPath, RigBuildingSetup.RailCardPath })
+        foreach (string path in new[] { TackleArtSetup.RigPrefabPath, RigBuildingSetup.CabinetCardPath, RigBuildingSetup.RailCardPath })
         {
             var root = PrefabUtility.LoadPrefabContents(path);
             try { ConfigureCard(root, path == RigBuildingSetup.RailCardPath); PrefabUtility.SaveAsPrefabAsset(root, path); }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }
-        foreach (string path in new[] { TackleDiscoverArtSetup.PrefabPath, LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath })
+        foreach (string path in new[] { LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath })
         {
             var root = PrefabUtility.LoadPrefabContents(path);
             try { ConfigurePhase(root); PrefabUtility.SaveAsPrefabAsset(root, path); }
             finally { PrefabUtility.UnloadPrefabContents(root); }
         }
         AssetDatabase.SaveAssets();
-        Debug.Log("Creature tooltips installed in Discover, Landing and Build, including both rig card masters.");
+        Debug.Log("Creature tooltips installed in Landing and Build, including both rig card masters.");
     }
 
     /// <summary>Serializes the face as its inspection target; no artwork or gameplay button is replaced.</summary>
@@ -84,7 +84,7 @@ public static class TackleCardTooltipSetup
             {
                 var text = Rect(panel, name, new Vector2(412, 40)).gameObject.AddComponent<TextMeshProUGUI>();
                 bool heading = name == "title";
-                text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/" + (heading ? "PressStart2P" : "VT323") + ".asset");
+                text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/" + (heading ? "PressStart2P" : "VT323") + ".asset");
                 if (text.font == null) throw new InvalidOperationException("Missing supplied tooltip font.");
                 text.fontSize = heading ? 16 : name == "rarity" || name == "context" ? 25 : 28;
                 text.enableAutoSizing = false; text.textWrappingMode = TextWrappingModes.Normal;

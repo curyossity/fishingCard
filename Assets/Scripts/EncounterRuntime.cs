@@ -490,7 +490,7 @@ public sealed partial class EncounterRuntime
     /// </summary>
     public void Reset(bool preservePendingConcealments = false)
     {
-        ResetSlotMachine();
+        AwaitingLandingChallenge = false;
         RarityTiming.Reset(); timingChains = null; timingChainFollowUp = false;
         if (preservePendingConcealments) TagTiming.Reset(); else TagTiming.ResetRun();
         Trail.Reset();
@@ -622,7 +622,7 @@ public sealed partial class EncounterRuntime
     /// <summary>Rejects new reveals before selection, history, or chain state can change during active consequences.</summary>
     private void EnsureEncounterCanBeRevealed()
     {
-        if (SlotMachine.Active || AwaitingLandingChallenge) throw new InvalidOperationException("Finish Discover and landing before revealing another encounter.");
+        if (AwaitingLandingChallenge) throw new InvalidOperationException("Finish the landing before revealing another encounter.");
         if (Timing.Active) throw new InvalidOperationException("Stop the timing marker before revealing another encounter.");
         if (currentEventOccurrence?.State == EventOccurrenceState.Resolving)
             throw new InvalidOperationException("Cannot reveal a new encounter while event consequences are resolving.");

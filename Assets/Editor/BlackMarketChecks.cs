@@ -10,7 +10,7 @@ using UnityEngine;
 /// <summary>
 /// Validates the Black Market: unique-species counting, tiers, the rounded-up bonus, eligibility and seeded offers (rules);
 /// the contract pool, screen, phase tabs and scene bindings (assets); and a real expedition in a fresh comparison Play session
-/// (persistence disabled) from Prepare the Reels through signing, the rig tab, a failed Landing and the paid bonus (live).
+/// (persistence disabled) from setting out through signing, the rig tab, a failed Landing and the paid bonus (live).
 /// Also provides the helper other live checks use to set sail through the Black Market.
 /// </summary>
 public static class BlackMarketChecks
@@ -21,7 +21,7 @@ public static class BlackMarketChecks
     private static int checks;
 
     /// <summary>
-    /// For live checks that start an expedition by confirming Prepare the Reels: when the Black Market opened, chooses its first
+    /// For live checks that start an expedition by setting out from the Harbor: when the Black Market opened, chooses its first
     /// offer and sets sail as a player would, fast-forwarding the signing stamp's wait (players cannot; validation only). Does nothing
     /// when no Black Market is shown.
     /// </summary>
@@ -164,7 +164,7 @@ public static class BlackMarketChecks
             Check(importer.filterMode == (soft ? FilterMode.Bilinear : FilterMode.Point) && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed,
                 "Black Market art is filtered or compressed: " + path);
         }
-        foreach (string path in new[] { LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath, TackleDiscoverArtSetup.PrefabPath })
+        foreach (string path in new[] { LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath })
         {
             var root = AssetDatabase.LoadAssetAtPath<GameObject>(path); var stage = root.transform.Find("1920x1080 Stage");
             var tracker = stage.Find(TackleBlackMarketSetup.TrackerName)?.GetComponent<BlackMarketTracker>();
@@ -172,7 +172,7 @@ public static class BlackMarketChecks
             var ear = data != null ? (UnityEngine.UI.Button)data.FindProperty("ear").objectReferenceValue : null;
             var card = data != null ? (RectTransform)data.FindProperty("cardRect").objectReferenceValue : null;
             var drawer = data != null ? (RectTransform)data.FindProperty("drawer").objectReferenceValue : null;
-            var host = (MonoBehaviour)root.GetComponentInChildren<SlotMachineView>(true) ?? (MonoBehaviour)root.GetComponentInChildren<LandingChallengeView>(true) ?? root.GetComponentInChildren<RigBuildingView>(true);
+            var host = (MonoBehaviour)root.GetComponentInChildren<LandingChallengeView>(true) ?? root.GetComponentInChildren<RigBuildingView>(true);
             var earRect = ear != null ? (RectTransform)ear.transform : null;
             Check(tracker != null && tracker.transform.GetSiblingIndex() == stage.childCount - 1 && stage.Find("Contract Tracker") == null && drawer != null && !drawer.gameObject.activeSelf
                 && ear != null && ear.transform.parent == drawer && card != null && card.parent == drawer && card.GetSiblingIndex() > ear.transform.GetSiblingIndex()
@@ -210,27 +210,26 @@ public static class BlackMarketChecks
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result = "Running"; checks = 0; var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
         Directory.CreateDirectory(Output); File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":false,\"running\":true}");
-        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation(); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
+        owner.SetDebugSaveResetPending(true); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
     }
 
     private static IEnumerator Run()
     {
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller; var market = harbor.BlackMarket;
-        var prep = new SerializedObject(harbor.SlotPreparation); var confirmReels = (UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue;
-        owner.TryPrepareSlotTags(new[] { "Schooling", "Predator", "Anchored", "Elusive" });
-        Check(!harbor.TryStartNewRun() && harbor.SlotPreparation.gameObject.activeSelf, "Set Sail did not open Prepare the Reels.");
-        confirmReels.onClick.Invoke(); yield return null;
-        Check(market.IsOpen && !harbor.SlotPreparation.gameObject.activeSelf && !owner.RunActive, "Confirming the reels did not open the Black Market.");
+
+        Check(!harbor.TryStartNewRun() && !owner.RunActive, "Setting out started the expedition before the Black Market.");
+        yield return null;
+        Check(market.IsOpen && !owner.RunActive, "Setting out did not open the Black Market.");
         var offers = owner.BlackMarketOffers.ToArray(); long revision = owner.BlackMarketOfferRevision;
         Check(offers.Length == 3 && offers.Distinct().Count() == 3 && offers.All(c => BlackMarketRuntime.IsEligible(c, owner.BlackMarketAvailableSpecies())),
             "The Black Market did not offer three distinct achievable contracts.");
         Check(!market.Confirm.interactable && owner.SignedContract == null, "Set Sail is available before a contract is signed.");
         market.Confirm.onClick.Invoke(); Check(!owner.RunActive, "An expedition started without a signed contract.");
         yield return new WaitForEndOfFrame(); Capture("Offers");
-        // Back returns to the reels; confirming again draws fresh offers.
+        // Back returns to the Harbor's shop; setting out again draws fresh offers.
         ((UnityEngine.UI.Button)new SerializedObject(market).FindProperty("back").objectReferenceValue).onClick.Invoke(); yield return null;
-        Check(!market.IsOpen && harbor.SlotPreparation.gameObject.activeSelf && !owner.RunActive, "Back did not return to Prepare the Reels.");
-        confirmReels.onClick.Invoke(); yield return null;
+        Check(!market.IsOpen && harbor.HubVisible && !owner.RunActive, "Back did not return to the Harbor.");
+        harbor.TryStartNewRun(); yield return null;
         Check(market.IsOpen && owner.BlackMarketOfferRevision != revision, "Reopening the Black Market did not draw fresh offers.");
         Check(!owner.TrySignBlackMarketContract(revision, 0), "A stale offer could be signed.");
         market.Sign(1);
@@ -292,8 +291,8 @@ public static class BlackMarketChecks
         while (Time.realtimeSinceStartupAsDouble < settled) yield return null;
         Check(!tracker.IsOpen && tracker.Openness == 0 && drawer.anchoredPosition == closed && !group.blocksRaycasts, "Pressing the contract did not slide the drawer back out.");
         // End the expedition with a failed Landing: the contract is settled on the rig as it stands and paid with the haul.
-        typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature", Hidden).Invoke(null, new object[] { owner, Card("Cod") });
-        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Accept", Hidden).Invoke(null, new object[] { owner });
+        RigBuildingSceneChecks.ForceNextCreature(owner, Card("Cod"));
+        yield return RigBuildingSceneChecks.Enter(owner);
         owner.CompleteLandingReveal(); TacklePhaseTransitionChecks.Settle(); yield return null; yield return null;
         // The Landing screen has its own drawer: slide it in and out during the challenge.
         var landingDrawer = UnityEngine.Object.FindObjectsByType<BlackMarketTracker>(FindObjectsSortMode.None).FirstOrDefault(t => t.isActiveAndEnabled && t.Showing
@@ -355,10 +354,10 @@ public static class BlackMarketChecks
     {
         switch (contract.Requirement)
         {
-            case BlackMarketRequirement.SpeciesWithTag: return available.Where(c => SlotCreatureSelector.HasTag(c, contract.Tags[0])).Take(contract.FullThreshold).ToArray();
+            case BlackMarketRequirement.SpeciesWithTag: return available.Where(c => CreaturePool.HasTag(c, contract.Tags[0])).Take(contract.FullThreshold).ToArray();
             case BlackMarketRequirement.DistinctTags:
-                return CreatureTagVocabulary.All.Select(t => available.FirstOrDefault(c => SlotCreatureSelector.HasTag(c, t))).Where(c => c != null).Take(contract.FullThreshold).ToArray();
-            default: return contract.Tags.Select(t => available.First(c => SlotCreatureSelector.HasTag(c, t))).ToArray();
+                return CreatureTagVocabulary.All.Select(t => available.FirstOrDefault(c => CreaturePool.HasTag(c, t))).Where(c => c != null).Take(contract.FullThreshold).ToArray();
+            default: return contract.Tags.Select(t => available.First(c => CreaturePool.HasTag(c, t))).ToArray();
         }
     }
 
@@ -366,7 +365,7 @@ public static class BlackMarketChecks
     {
         var biome = AssetDatabase.FindAssets("t:BiomeDefinition").Select(id => AssetDatabase.LoadAssetAtPath<BiomeDefinition>(AssetDatabase.GUIDToAssetPath(id)))
             .First(b => b.BiomeId == "Coastal");
-        return SlotCreatureSelector.EligiblePool(biome.GetStandardCreaturePool(), biome.BiomeId, null);
+        return CreaturePool.EligiblePool(biome.GetStandardCreaturePool(), biome.BiomeId, null);
     }
 
     private static BlackMarketContractDefinition Make(string id, BlackMarketRequirement kind, string[] tags, int partial, int partialPercent, int full, int fullPercent)

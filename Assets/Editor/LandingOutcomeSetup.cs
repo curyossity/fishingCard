@@ -63,7 +63,7 @@ public static class LandingOutcomeSetup
         rect.sizeDelta = new Vector2(card.rect.width * card.localScale.x, card.rect.height * card.localScale.y);
         rect.anchoredPosition = card.anchoredPosition; rect.localScale = Vector3.one; rect.localRotation = Quaternion.identity;
         var group = rect.GetComponent<CanvasGroup>(); group.alpha = 0; group.blocksRaycasts = false; group.interactable = false;
-        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/PressStart2P.asset");
+        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/PressStart2P.asset");
         Label(rect, "Caption", font, "HAUL PAID", 22, new Color32(233, 220, 177, 255), new Vector2(0, 44), new Vector2(360, 34));
         Label(rect, "Value", font, "0", 64, new Color32(255, 214, 102, 255), new Vector2(0, -22), new Vector2(380, 82));
         return group;
@@ -84,7 +84,7 @@ public static class LandingOutcomeSetup
         seal.rectTransform.SetParent(line, false); seal.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(TackleBlackMarketSetup.ArtRoot + "wax-seal.png"); seal.raycastTarget = false;
         seal.rectTransform.anchorMin = seal.rectTransform.anchorMax = seal.rectTransform.pivot = new Vector2(.5f, .5f);
         seal.rectTransform.sizeDelta = new Vector2(48, 48); seal.rectTransform.anchoredPosition = new Vector2(-168, 0); seal.rectTransform.localScale = Vector3.one;
-        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/PressStart2P.asset");
+        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/PressStart2P.asset");
         Label(line, "Label", font, "BLACK MARKET", 13, new Color32(150, 226, 196, 255), new Vector2(28, 0), new Vector2(330, 48));
         return group;
     }

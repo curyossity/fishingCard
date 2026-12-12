@@ -115,7 +115,7 @@ public static class RigBuildingArtChecks
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Enter fresh comparison Play mode.");
         var controller=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        controller.SetDebugSaveResetPending(true); controller.UseSlotMachineDiscoverForValidation(); Application.runInBackground=true; checks=0; Result="Running";
+        controller.SetDebugSaveResetPending(true); Application.runInBackground=true; checks=0; Result="Running";
         controller.StartCoroutine(Run());
     }
 
@@ -138,7 +138,7 @@ public static class RigBuildingArtChecks
         effect.FindPropertyRelative("perPosition").boolValue=true;authored.ApplyModifiedPropertiesWithoutUndo();
         CardDefinition mackerel=Load("Mackerel"),glass=Load("Glass Minnow"),bass=Load("Sea Bass");
         Start(harbor);yield return null;
-        Force(owner,sardine);yield return Accept(owner);yield return Land(owner,true);
+        Force(owner,sardine);yield return Enter(owner);yield return Land(owner,true);
         var empty=UnityEngine.Object.FindAnyObjectByType<RigBuildingView>();
         Check(owner.Rig.Members.Length==0&&empty!=null,"First landed species did not open an empty insertion tray.");
         Capture(empty,"EmptyRig-1920x1080.png");
@@ -147,11 +147,11 @@ public static class RigBuildingArtChecks
         var emptyButtons=emptyRail.GetComponentsInChildren<UnityEngine.UI.Button>().Where(b=>b.gameObject.activeSelf).ToArray();
         Check(emptyButtons.Length==1,"Empty rig must have one insertion target.");CheckHit(emptyButtons[0]);
         ((UnityEngine.UI.Button)emptyData.FindProperty("commit").objectReferenceValue).onClick.Invoke();yield return null;
-        yield return Accept(owner);yield return Land(owner,false);yield return null;
+        yield return Enter(owner);yield return Land(owner,false);yield return null;
         owner.DismissLandingResult();harbor.ReturnToHarbor();
         Start(harbor);yield return null;
         Acquire(owner,mackerel,0);Acquire(owner,glass,1);Acquire(owner,bass,2);
-        Force(owner,sardine);yield return Accept(owner);yield return Land(owner,true);
+        Force(owner,sardine);yield return Enter(owner);yield return Land(owner,true);
         var view=UnityEngine.Object.FindAnyObjectByType<RigBuildingView>();var data=new SerializedObject(view);
         Check(view!=null&&view.gameObject.activeInHierarchy&&owner.Rig.Members.Length==3,"New-species screen did not reserve placement.");
         Check(Text(data,"levelLabel")=="LV 1"&&Text(data,"saleLabel")=="7"&&Text(data,"details").Contains("+0.2x"),"Level 1 fields do not use live values.");
@@ -167,11 +167,11 @@ public static class RigBuildingArtChecks
         long occurrence=owner.BuildOccurrence,revision=owner.Rig.Revision;
         ((UnityEngine.UI.Button)data.FindProperty("commit").objectReferenceValue).onClick.Invoke();yield return null;
         Check(!owner.TryCommitRigPlacement(occurrence,revision,3)&&owner.Rig.Members.Length==4,"A stale placement acquired twice.");
-        yield return Accept(owner);yield return Land(owner,false);yield return null;
+        yield return Enter(owner);yield return Land(owner,false);yield return null;
         owner.DismissLandingResult();harbor.ReturnToHarbor();
         Start(harbor);yield return null;
         Acquire(owner,sardine,0);Acquire(owner,sardine,-1);Acquire(owner,mackerel,1);Acquire(owner,glass,2);
-        Force(owner,sardine);yield return Accept(owner);yield return Land(owner,true);
+        Force(owner,sardine);yield return Enter(owner);yield return Land(owner,true);
         view=UnityEngine.Object.FindAnyObjectByType<RigBuildingView>();data=new SerializedObject(view);
         yield return null;
         Check(owner.RigUpgradeFeedbackVisible&&view!=null,"Automatic upgrade feedback is missing.");
@@ -179,40 +179,33 @@ public static class RigBuildingArtChecks
         Check(Text(data,"levelLabel")=="LV 2 > 3"&&Text(data,"levelDelta")=="+1"&&Text(data,"saleLabel")=="21"&&Text(data,"details").Contains("+0.6x"),"Upgrade fields do not show the resulting level/effect/value.");
         Check(!((UnityEngine.UI.Button)data.FindProperty("commit").objectReferenceValue).gameObject.activeSelf,"Upgrade requires an extra confirmation.");
         Check(!rail.gameObject.activeInHierarchy||!view.GetComponentsInChildren<UnityEngine.UI.Button>().Any(b=>b.gameObject.activeInHierarchy),"Insertion controls remain during an upgrade.");
-        Check(!UnityEngine.Object.FindAnyObjectByType<SlotMachineView>(FindObjectsInactive.Include).gameObject.activeInHierarchy&&!UnityEngine.Object.FindAnyObjectByType<LandingChallengeView>(FindObjectsInactive.Include).gameObject.activeInHierarchy,"Phases overlap during upgrade feedback.");
-        Check(!owner.TryAcceptSlotMachine(owner.SlotMachine.Revision)&&!owner.CompleteRigUpgradeFeedback(-1),"Commands bypassed upgrade feedback identity.");
+        Check(!UnityEngine.Object.FindAnyObjectByType<DescentMapView>(FindObjectsInactive.Include).gameObject.activeInHierarchy&&!UnityEngine.Object.FindAnyObjectByType<LandingChallengeView>(FindObjectsInactive.Include).gameObject.activeInHierarchy,"Phases overlap during upgrade feedback.");
+        Check(!RigBuildingSceneChecks.TryChooseFirstNode(owner)&&!owner.CompleteRigUpgradeFeedback(-1),"Commands bypassed upgrade feedback identity.");
         Capture(view,"Level3-1920x1080.png");
         foreach(var size in new[]{new Vector2Int(1280,800),new Vector2Int(2560,1080)})
             Capture(view,"Level3-"+size.x+"x"+size.y+".png",size.x,size.y);
         double deadline=Time.realtimeSinceStartupAsDouble+8;
         while(owner.RigUpgradeFeedbackVisible&&Time.realtimeSinceStartupAsDouble<deadline)yield return null;
-        Check(!owner.RigUpgradeFeedbackVisible&&owner.SlotMachine.Active&&!view.gameObject.activeInHierarchy,"Upgrade did not continue automatically.");
+        Check(!owner.RigUpgradeFeedbackVisible&&owner.AwaitingRouteChoice&&!view.gameObject.activeInHierarchy,"Upgrade did not continue automatically.");
         Check(!owner.CompleteRigUpgradeFeedback(owner.LastRigAcquisition.Occurrence),"Completed feedback was processed twice.");
         UnityEngine.Object.Destroy(sardine);
         Result="Passed "+checks+" Build art/live checks";
         File.WriteAllText(Output+"LiveVerification.json","{\"passed\":true,\"assertions\":"+checks+",\"level1Coefficient\":0.2,\"level3Coefficient\":0.6,\"level3Value\":21,\"automaticUpgrade\":true}");Debug.Log(Result);
     }
-    /// <summary>Uses the real Harbor preparation and confirmation controls.</summary>
+    /// <summary>Sets sail through the real Harbor and Black Market controls.</summary>
     private static void Start(JournalHarborFlow harbor)
     {
-        harbor.Controller.TryPrepareSlotTags(new[]{"Armored","Predator","Schooling","Anchored"});harbor.TryStartNewRun();
-        var prep=new SerializedObject(harbor.SlotPreparation);((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
+        harbor.TryStartNewRun();
+        BlackMarketChecks.SetSailThroughMarket();
     }
     /// <summary>Reads the real named species definition without changing authoring.</summary>
     private static CardDefinition Load(string name)=>AssetDatabase.FindAssets("t:CardDefinition",new[]{"Assets/Cards"}).Select(g=>AssetDatabase.LoadAssetAtPath<CardDefinition>(AssetDatabase.GUIDToAssetPath(g))).Single(c=>c.DisplayName==name);
     /// <summary>Seeds only a runtime fixture's prior haul and checks each mutation.</summary>
     private static void Acquire(FishingRunController owner,CardDefinition card,int position)=>Check(owner.Rig.TryAcquire(owner.Rig.Revision,card,position,out _,out _),"Could not seed "+card?.DisplayName);
     /// <summary>Uses the existing deterministic selector fixture while preserving ordinary controller commands.</summary>
-    private static void Force(FishingRunController owner,CardDefinition card)=>typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{owner,card});
-    /// <summary>Waits for actual phase input readiness before accepting the current resolved slots.</summary>
-    private static IEnumerator Accept(FishingRunController owner)
-    {
-        var ready=typeof(FishingRunController).GetProperty("CoreActionInputReady",Private);double deadline=Time.realtimeSinceStartupAsDouble+20;
-        while(!(bool)ready.GetValue(owner)&&Time.realtimeSinceStartupAsDouble<deadline)yield return null;
-        SlotReelAnimationChecks.SettleForControlFixture(UnityEngine.Object.FindAnyObjectByType<SlotMachineView>(),owner);yield return null;
-        Check(owner.TryAcceptSlotMachine(owner.SlotMachine.Revision),"Could not accept Discover.");
-        owner.CompleteLandingReveal(); // Entrance covered by LandingCreatureRevealChecks.
-    }
+    private static void Force(FishingRunController owner,CardDefinition card)=>RigBuildingSceneChecks.ForceNextCreature(owner, card);
+    /// <summary>Chooses a node through the real map command once input is ready (entrance covered by LandingCreatureRevealChecks).</summary>
+    private static IEnumerator Enter(FishingRunController owner)=>RigBuildingSceneChecks.Enter(owner);
     /// <summary>Performs real perfectly timed or deliberately missed strikes, rather than substituting an outcome.</summary>
     private static IEnumerator Land(FishingRunController owner,bool succeed)
     {
@@ -246,7 +239,7 @@ public static class RigBuildingArtChecks
             copy.name="Build capture fixture";copy.GetComponent<RigBuildingView>().enabled=false;
             foreach(var image in copy.GetComponentsInChildren<UnityEngine.UI.MaskableGraphic>()) { image.RecalculateClipping();image.RecalculateMasking();image.SetAllDirty(); }
             Canvas.ForceUpdateCanvases();
-            SlotMachineSceneChecks.Capture(copy.GetComponent<Canvas>(),file,width,height,output);
+            CanvasCapture.Capture(copy.GetComponent<Canvas>(),file,width,height,output);
         }
         finally { UnityEngine.Object.DestroyImmediate(copy); }
     }

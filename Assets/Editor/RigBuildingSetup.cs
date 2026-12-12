@@ -10,17 +10,17 @@ using UnityEngine.SceneManagement;
 /// <summary>Installs the Tackle Build/Upgrade composition with a unified housing, live data and native controls.</summary>
 public static class RigBuildingSetup
 {
-    public const string PrefabPath = TackleDiscoverArtSetup.Root + "Prefabs/BuildCanvas.prefab";
-    public const string CabinetCardPath = TackleDiscoverArtSetup.Root + "Prefabs/BuildRigCard.prefab";
-    public const string RailCardPath = TackleDiscoverArtSetup.Root + "Prefabs/BuildRailCard.prefab";
-    public const string ArtPath = TackleDiscoverArtSetup.Root + "Art/RigBuilding/";
+    public const string PrefabPath = TackleArtSetup.Root + "Prefabs/BuildCanvas.prefab";
+    public const string CabinetCardPath = TackleArtSetup.Root + "Prefabs/BuildRigCard.prefab";
+    public const string RailCardPath = TackleArtSetup.Root + "Prefabs/BuildRailCard.prefab";
+    public const string ArtPath = TackleArtSetup.Root + "Art/RigBuilding/";
     public const string Source = "Docs/UIThemes/TackleApparatusConcept/BuildUpgradeRevision/Refinement/RuntimeAssets/";
-    private const string Root = TackleDiscoverArtSetup.Root;
+    private const string Root = TackleArtSetup.Root;
     private static readonly Color Cream = new Color32(222,211,165,255), Gold = new Color32(233,188,99,255), Ink = new Color32(55,59,44,255);
     [Serializable] private sealed class Manifest { public Entry[] assets; }
     [Serializable] private sealed class Entry { public string name; public int width, height; }
 
-    /// <summary>Updates only Build in the saved comparison scene, retaining Harbor, reels, Landing and gameplay tuning.</summary>
+    /// <summary>Updates only Build in the saved comparison scene, retaining Harbor, Navigate, Landing and gameplay tuning.</summary>
     [MenuItem("Fishing Cards/Rig Building/Install Build Phase")]
     public static void InstallCurrentScene()
     {
@@ -45,7 +45,7 @@ public static class RigBuildingSetup
     /// <summary>Imports approved decorative exports without resampling and authors reusable live-data prefabs.</summary>
     public static void BuildAssets()
     {
-        if (AssetDatabase.LoadAssetAtPath<GameObject>(TackleDiscoverArtSetup.RigPrefabPath) == null) TackleDiscoverArtSetup.BuildAssets();
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(TackleArtSetup.RigPrefabPath) == null) TackleArtSetup.BuildAssets();
         Directory.CreateDirectory(ArtPath);
         foreach (var entry in JsonUtility.FromJson<Manifest>(File.ReadAllText(Source+"Manifest.json")).assets)
         {

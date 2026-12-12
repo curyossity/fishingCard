@@ -10,15 +10,15 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Authors the Black Market: imports its pixel art (Tools/Art/make_black_market_art.py), creates the prototype contract
-/// content and pool, builds the contract screen shown between Prepare the Reels and Set Sail, adds the contract tab to the
+/// content and pool, builds the contract screen shown between the Harbor and Set Sail, adds the contract tab to the
 /// YOUR RIG cabinet of every Tackle phase, and binds the Harbor and controller in the comparison scene. Idempotent; the
 /// phase tab is chained from TackleCardTooltipSetup.ConfigurePhase so phase regeneration keeps it.
 /// </summary>
 public static class TackleBlackMarketSetup
 {
-    public const string ArtRoot = TackleDiscoverArtSetup.Root + "Art/BlackMarket/";
-    private const string CommonRoot = TackleDiscoverArtSetup.Root + "Art/Common/";
-    public const string PrefabPath = TackleDiscoverArtSetup.Root + "Prefabs/BlackMarket.prefab";
+    public const string ArtRoot = TackleArtSetup.Root + "Art/BlackMarket/";
+    private const string CommonRoot = TackleArtSetup.Root + "Art/Common/";
+    public const string PrefabPath = TackleArtSetup.Root + "Prefabs/BlackMarket.prefab";
     public const string ContentRoot = "Assets/BlackMarket/";
     public const string PoolPath = ContentRoot + "BlackMarketContractPool.asset";
     public const string TrackerName = "Contract Bookmark";
@@ -57,8 +57,7 @@ public static class TackleBlackMarketSetup
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Author the Black Market outside Play Mode.");
         ImportArt(); AuthorContent(); BuildPrefab();
-        foreach (string path in new[] { LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath, TackleDiscoverArtSetup.PrefabPath,
-                     TackleDiscoverArtSetup.Root + "Prefabs/DiscoverCanvas-Compact.prefab", TackleDiscoverArtSetup.Root + "Prefabs/DiscoverCanvas-Original.prefab" })
+        foreach (string path in new[] { LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath })
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) continue;
             var root = PrefabUtility.LoadPrefabContents(path);
@@ -146,7 +145,7 @@ public static class TackleBlackMarketSetup
     }
 
     // ------------------------------------------------------------------------------------------------------------- screen
-    /// <summary>Builds the 1920 x 1080 contract screen as a standalone canvas above the Harbor, like Prepare the Reels.</summary>
+    /// <summary>Builds the 1920 x 1080 contract screen as a standalone canvas above the Harbor.</summary>
     public static void BuildPrefab()
     {
         var root = new GameObject("Tackle Black Market", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(TackleBlackMarketView));
@@ -368,7 +367,7 @@ public static class TackleBlackMarketSetup
         Bind(data, "progress", progress); Bind(data, "emblem", emblem); Bind(data, "partialRow", partialRow); Bind(data, "noPartial", noPartial);
         Bind(data, "partialMark", partialMark); Bind(data, "fullMark", fullMark);
         data.ApplyModifiedPropertiesWithoutUndo();
-        foreach (var view in new MonoBehaviour[] { root.GetComponentInChildren<SlotMachineView>(true), root.GetComponentInChildren<LandingChallengeView>(true), root.GetComponentInChildren<RigBuildingView>(true), root.GetComponentInChildren<DescentMapView>(true) })
+        foreach (var view in new MonoBehaviour[] { root.GetComponentInChildren<LandingChallengeView>(true), root.GetComponentInChildren<RigBuildingView>(true), root.GetComponentInChildren<DescentMapView>(true) })
         {
             if (view == null) continue;
             var viewData = new SerializedObject(view); var field = viewData.FindProperty("contractTracker");
@@ -431,7 +430,7 @@ public static class TackleBlackMarketSetup
     private static TMP_Text Text(Transform parent, string name, string content, Rect bounds, float size, bool display, Color color)
     {
         var text = Rect(parent, name, bounds).gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/" + (display ? "PressStart2P" : "VT323") + ".asset");
+        text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/" + (display ? "PressStart2P" : "VT323") + ".asset");
         text.text = content; text.fontSize = size; text.color = color; text.raycastTarget = false; text.alignment = TextAlignmentOptions.Center;
         text.textWrappingMode = TextWrappingModes.Normal; return text;
     }

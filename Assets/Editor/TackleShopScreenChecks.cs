@@ -162,7 +162,7 @@ public static class TackleShopScreenChecks
     {
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller; var shop = harbor.Shop;
         // The shop is the first screen: open over the Harbor, before anything else, with the controller's wallet.
-        Check(shop != null && shop.IsOpen && harbor.HubVisible && !owner.RunActive && !harbor.SlotPreparation.gameObject.activeSelf,
+        Check(shop != null && shop.IsOpen && harbor.HubVisible && !owner.RunActive,
             "The shop is not the first screen of the Harbor.");
         var view = new SerializedObject(shop);
         Check(((TMPro.TMP_Text)view.FindProperty("goldLabel").objectReferenceValue).text == owner.TotalGold.ToString(), "The shop does not show the wallet.");
@@ -304,16 +304,16 @@ public static class TackleShopScreenChecks
             }
             yield return new WaitForEndOfFrame(); Capture("Purchase");
         }
-        // Space opens the Black Market over the shop (the Branching Descent has no tag preparation); pressing it again stacks nothing.
+        // Space opens the Black Market over the shop; pressing it again stacks nothing.
         var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
         yield return Press(keyboard, Key.Space);
-        Check(harbor.BlackMarket.IsOpen && shop.IsOpen && !owner.RunActive && !harbor.SlotPreparation.gameObject.activeSelf, "Space did not open the Black Market.");
+        Check(harbor.BlackMarket.IsOpen && shop.IsOpen && !owner.RunActive, "Space did not open the Black Market.");
         yield return Press(keyboard, Key.Space);
-        Check(harbor.BlackMarket.IsOpen && !harbor.SlotPreparation.gameObject.activeSelf && !owner.RunActive, "A second Space stacked another step.");
+        Check(harbor.BlackMarket.IsOpen && !owner.RunActive, "A second Space stacked another step.");
         yield return new WaitForEndOfFrame(); Capture("BlackMarket");
         // Back returns to the shop; the shop's prompt opens the Black Market again.
         ((UnityEngine.UI.Button)new SerializedObject(harbor.BlackMarket).FindProperty("back").objectReferenceValue).onClick.Invoke(); yield return null;
-        Check(!harbor.BlackMarket.IsOpen && !harbor.SlotPreparation.gameObject.activeSelf && shop.IsOpen, "Backing out of the Black Market did not return to the shop.");
+        Check(!harbor.BlackMarket.IsOpen && shop.IsOpen, "Backing out of the Black Market did not return to the shop.");
         ((UnityEngine.UI.Button)view.FindProperty("setOut").objectReferenceValue).onClick.Invoke(); yield return null;
         Check(harbor.BlackMarket.IsOpen, "The Set Out prompt did not open the Black Market.");
         // Setting sail closes the shop and opens the first biome's map.

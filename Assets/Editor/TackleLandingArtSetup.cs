@@ -9,7 +9,7 @@ using UnityEngine;
 /// <summary>Imports the integrated Landing variant and authors live controls inside its shared machine silhouette.</summary>
 public static class TackleLandingArtSetup
 {
-    private const string Root = TackleDiscoverArtSetup.Root;
+    private const string Root = TackleArtSetup.Root;
     private const string Source = "Docs/UIThemes/TackleApparatusConcept/AssetLibrary/";
     public const string HousingPath = Root + "Art/Landing/Integrated/landing-machine.png";
     public const string HousingSource = "Docs/UIThemes/TackleApparatusConcept/LandingIntegrated/landing-machine.png";
@@ -46,7 +46,7 @@ public static class TackleLandingArtSetup
         ImportHousing();
         displayFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Root + "Fonts/PressStart2P.asset");
         bodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Root + "Fonts/VT323.asset");
-        if (displayFont == null || bodyFont == null || AssetDatabase.LoadAssetAtPath<GameObject>(TackleDiscoverArtSetup.RigPrefabPath) == null)
+        if (displayFont == null || bodyFont == null || AssetDatabase.LoadAssetAtPath<GameObject>(TackleArtSetup.RigPrefabPath) == null)
             throw new InvalidOperationException("Install the shared Tackle Apparatus art and fonts before Landing.");
         BuildCanvas(); AssetDatabase.SaveAssets();
     }
@@ -114,7 +114,7 @@ public static class TackleLandingArtSetup
             feedback.GetArrayElementAtIndex(0).objectReferenceValue = strike.GetComponent<TackleButtonFeedback>(); feedback.GetArrayElementAtIndex(1).objectReferenceValue = back.GetComponent<TackleButtonFeedback>();
             var rigScroll = Scroll(stage, "Rig Scroll", new Rect(62, 189, 315, 825), out RectTransform rigContent);
             Bind(data, "rigScroll", rigScroll); Bind(data, "rigContent", rigContent);
-            Bind(data, "rigCardPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(TackleDiscoverArtSetup.RigPrefabPath).GetComponent<TackleRigCardView>());
+            Bind(data, "rigCardPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(TackleArtSetup.RigPrefabPath).GetComponent<TackleRigCardView>());
             Bind(data, "emptyRig", Text(stage, "EmptyRig", "", new Rect(80, 225, 280, 150), 21, Cream, 15, true));
             input.ApplyModifiedPropertiesWithoutUndo(); data.ApplyModifiedPropertiesWithoutUndo();
             TackleCardTooltipSetup.ConfigurePhase(root);
@@ -161,7 +161,7 @@ public static class TackleLandingArtSetup
         content = Rect("Content", viewport, new Rect(0, 0, bounds.width, bounds.height)); scroll.viewport = viewport; scroll.content = content;
         scroll.horizontal = false; scroll.vertical = true; scroll.movementType = UnityEngine.UI.ScrollRect.MovementType.Clamped; return scroll;
     }
-    /// <summary>Authors the same independent press/focus/disabled feedback used by the approved Discover controls.</summary>
+    /// <summary>Authors the same independent press/focus/disabled feedback used by the other Tackle controls.</summary>
     private static UnityEngine.UI.Button Button(Transform parent, string name, string label, Rect bounds, float size)
     {
         var root = Rect(name, parent, bounds); var hit = root.gameObject.AddComponent<UnityEngine.UI.Image>(); hit.color = Color.clear;

@@ -23,7 +23,7 @@ Its goals:
 
 Before every expedition, the player receives three contracts drawn at random from the eligible contract pool (see [section 11](#11-contract-availability-and-balancing)) and chooses one.
 
-Selection takes place in the Harbor just before setting sail. Since 1 December 2026 the [Branching Descent](Branching%20Descent%20Mechanic.md) replaces the Slot Machine, so there is no tag preparation step: from the shop, Space opens the Black Market, and the expedition starts after the contract is chosen. With the retired slot machine backup, selection followed the four tag choices (Prepare the Reels).
+Selection takes place in the Harbor just before setting sail: from the shop, Space opens the Black Market, and the expedition starts on the [Branching Descent](Branching%20Descent%20Mechanic.md) map after the contract is chosen.
 
 Once selected:
 
@@ -142,21 +142,20 @@ The implemented prototype pool. All counts are unique species; values are balanc
 
 Deep Sea Research (creatures from three biomes) was removed with the biome category. Ocean's Extremes uses Anchored and Elusive as a placeholder pair.
 
-## 9. Interaction with the Slot Machine (retired backup)
+## 9. Interaction with the Navigate map
 
-The map's guarantees now give the player the means to pursue a contract: tag, new-species and duplicate nodes steer the rig toward its requirements. The rest of this section describes the retired slot machine. The Black Market and Slot Machine complement each other. The four active tags decide which symbols the reels show; the contract adds a reason to pursue particular tags.
+The map's guarantees give the player the means to pursue a contract: tag, new-species and duplicate nodes steer the rig toward its requirements, and the contract adds a reason to pursue particular tags.
 
-**Example.** The player chooses Schooling, Predator, Anchored and Elusive. The Black Market offers Predator's Feast, Schooling Shipment and Armored Collection. The player may choose Predator's Feast because Predator is already on the reels, or Armored Collection for a less predictable objective (Armored creatures can still appear without their symbol, because active symbols never restrict the whole biome pool).
+**Example.** The Black Market offers Predator's Feast, Schooling Shipment and Armored Collection. The player may choose Predator's Feast and favour Predator nodes, or Armored Collection and favour Armored nodes. Other nodes can still reveal a creature that advances the contract, because node guarantees never restrict the whole biome pool.
 
 A contract never modifies:
 
-- Reel probabilities.
-- Available symbols.
+- The map layout or node guarantees.
 - Creature rarity probabilities.
 - Creature eligibility.
 - Landing Challenge difficulty.
 
-The player influences completion through the existing encounter selection and rig-building systems. Further Slot Machine interactions may be considered later; they are not part of the baseline.
+The player influences completion through the existing encounter selection and rig-building systems. Further map interactions may be considered later; they are not part of the baseline.
 
 ## 10. Interaction with rig building
 
@@ -241,7 +240,7 @@ Not required initially:
 - Contracts that change during an expedition.
 - Separate Black Market currencies.
 - Permanent buyer reputation.
-- Direct modifications to the Slot Machine or Landing Challenge.
+- Direct modifications to the Navigate map or Landing Challenge.
 
 These may be considered later if the baseline proves valuable.
 
@@ -262,7 +261,7 @@ The contract influences decisions without dictating them. The player remains fre
 
 It is not a mandatory challenge, a failure condition or a separate progression currency. It is an optional economic objective connecting expedition preparation, encounter selection, creature collection and rig development.
 
-- The Slot Machine influences what the player encounters.
+- The Navigate map influences what the player encounters.
 - The Landing Challenge determines what the player acquires.
 - The rig determines how powerful the player becomes.
 - The Black Market gives an additional reason to pursue particular creatures and build strategies.
@@ -271,12 +270,12 @@ It is not a mandatory challenge, a failure condition or a separate progression c
 
 The supplied text was adapted in these places; the intent is unchanged.
 
-- **Retired tags.** The supplied examples named Fish, Small and Heavy, which are retired; the current tags are Schooling, Predator, Anchored, Armored and Elusive. The Slot Machine example now uses four current tags, and Ocean's Extremes keeps its "two contrasting tags" intent with an open tag pair.
+- **Retired tags.** The supplied examples named Fish, Small and Heavy, which are retired; the current tags are Schooling, Predator, Anchored, Armored and Elusive. Ocean's Extremes keeps its "two contrasting tags" intent with an open tag pair.
 - **One tag per species.** Every species has exactly one tag, so combination contracts are satisfied by the rig as a whole, never by a creature carrying several tags.
 - **Counting.** For ability conditions, the GDD counts an upgraded member as one position; contracts count unique species, which gives the same result because a species occupies one position.
 - **Removal.** Creatures leave the rig only through an explicit ability; there is no manual removal.
 - **Upgrade contracts.** The supplied scope list called them evolution-based contracts; they are the same possible extension.
-- **Flow.** Contract choice follows the shop in the Harbor and precedes setting sail (with the retired slot machine backup, it followed Prepare the Reels).
+- **Flow.** Contract choice follows the shop in the Harbor and precedes setting sail.
 - **Decisions (28 November 2026).** Biome contracts are removed; every contract counts unique species; the bonus is rounded up.
 
 ## 18. Implementation
@@ -285,7 +284,7 @@ The supplied text was adapted in these places; the intent is unchanged.
 - **Rules:** `BlackMarketRuntime` counts unique species, picks the tier (not cumulative), rounds the bonus up, checks eligibility against the available species and draws seeded offers from a dedicated random stream, never the expedition's.
 - **Controller:** `FishingRunController` (Black Market partial) draws offers in the Harbor, signs one with the offer revision (stale offers are rejected), carries it into the expedition, exposes live progress, and settles it on the rig as it stands on both expedition endings before the payout. `FishingRunResult` records the contract, percentage and bonus; the Gold payout is the haul plus the bonus; the normal haul value is unchanged.
 - **Screens:**
-  - The Black Market screen opens from the shop: Back returns to the shop, and the offers are redrawn next time (with the retired slot machine backup, Back returned to Prepare the Reels).
+  - The Black Market screen opens from the shop: Back returns to the shop, and the offers are redrawn next time.
   - **Choosing and signing:** choosing a contract lifts it and outlines it in the shop's selection yellow. It is stamped SIGNED only when the player sets sail. The stamp falls, thuds and jolts the card, the stamped contract holds for a moment, and then the expedition starts. The stamp cannot be skipped (pressing Set Sail again does nothing), and under reduced motion the stamp simply appears.
   - During the expedition, a teal leather bookmark ear on the right edge of the screen (every phase) carries the wax seal and the progress (the secured share, or the count toward the full threshold). The ear is attached to the contract's left edge, with the contract waiting just off-screen behind it, like a drawer. Pressing the ear slides the ear and the whole contract in together, until the contract sits against the right edge of the screen with its right border just past it, showing its requirements, the reached tiers and its progress. Pressing the ear or the contract slides them back out. Reduced motion snaps open and closed.
   - The Escaped beat stamps the Black Market line under HAUL PAID and rolls the bonus into the total.

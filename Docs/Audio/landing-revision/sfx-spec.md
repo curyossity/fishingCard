@@ -20,11 +20,11 @@
 | LANDED slam | **Landed** (new), replaces Attach | Peak meets `LandAt` (0.38 s); the swell overlaps the drop | Score / 70 | −8 dB |
 | LANDED / ESCAPED stamp | **Stamp** (new) | Stamp moment | Score / 120 | −11 dB |
 | ESCAPED sink | Failure (approved) | Unchanged | — | — |
-| Haul cash-out ticks | Preview takes (approved card handling), replacing SlotTick | Each card's cash-out, pitch rising 4% per card, at most one every 50 ms | Interface | as now |
+| Haul cash-out ticks | Preview takes (approved card handling) | Each card's cash-out, pitch rising 4% per card, at most one every 50 ms | Interface | as now |
 | HAUL PAID | PayoutSmall (approved), pitch 0.94, −5 dB | Unchanged | — | — |
 | Phase shutter close | **ShutterClose** (new) | Transition start; peak meets the landing at 0.18 s | Motion / 210 | −13 dB |
 | Phase shutter open | **ShutterOpen** (new) | 0.26 s (roll back up) | Motion / 210 | −17 dB |
-| Build haul count-up | Preview (approved), replacing SlotTick | As the cash-out ticks | Interface | as now |
+| Build haul count-up | Preview (approved) | As the cash-out ticks | Interface | as now |
 
 ## Rules
 

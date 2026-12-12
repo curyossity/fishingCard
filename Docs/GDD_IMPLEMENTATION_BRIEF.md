@@ -7,8 +7,6 @@ Working title; agreed direction dated 6 November 2026, with the five-tag design 
 **Navigate → Land → Build**, in Unity 2D with illustrated cards as the world.
 
 1. **Navigate:** each biome is a branching map read top to bottom; at each depth choose one of 1–3 connected nodes, each guaranteeing a characteristic (tag, rarity, duplicate or new species, high value, unknown, or the optional Apex near the end) while the creature stays unknown. Every route has at least 10 encounters, no backtracking; guarantees are fixed once the map is generated. The bottom leads to the next biome, or ends the expedition successfully when there is none. See [Branching Descent](Branching%20Descent%20Mechanic.md).
-
-   *Retired backup, kept disabled:* the slot machine. Choose four of five tags in the Harbor; keep those equally likely symbols for the expedition. Three independent reels initially spin, then accept or lock exactly one and respin the other two once. Keep the fixed respin result visible until explicit Accept Tags; no further lock/respin or timed continuation is allowed. Different symbols allow any eligible biome creature; a pair guarantees its repeated tag, with no preference from the unmatched symbol; a triple guarantees its tag. Pair/triple rarity chances progressively improve. Roll rarity separately and fall back to the nearest suitable tier, breaking ties toward the lower tier without abandoning the guaranteed tag. Normal creatures are biome-wide, not depth-limited; preserve unlocks and exclude separately gated Apex. Rarity probabilities remain tunable. See [slot specification](Slot%20Machine%20Mechanic.md).
 2. **Land:** generate Landing Points to reach the creature's Resistance within limited attempts. Skill determines action quality; the existing rig, creature abilities, Techniques and equipment may enhance it. Every creature encounter can be won or lost.
 3. **Build / Upgrade:** a new species is previewed and inserted into a permitted gap at Level 1; a duplicate automatically upgrades the existing position. Every landed copy adds full base sale value. Recalculate primary abilities and continue automatically. No Catch/Bait choice or manual rearrangement. See [Rig Building](Rig%20Building%20Mechanic.md).
 
@@ -45,7 +43,7 @@ The approved Penpot Build/Upgrade artwork is integrated as a separate live-data 
 
 Tags describe build identity: **Schooling** — cooperation and shared strength; **Predator** — exploitation and decisive payoff; **Anchored** — structure and foundations; **Armored** — dependability and resilience; **Elusive** — finesse and mastery. Each may affect multiple outcomes; support same-tag, cross-tag and independent abilities. Tags grant no automatic powers. Fish, Small and Heavy are retired gameplay tags. Weight remains undecided and does not imply Resistance or capacity.
 
-The five-tag vocabulary, one-tag content and revised Discover pair rule were implemented on 19 November 2026. [Current validation](Validation/FiveTagAbilities/README.md) covers the installed definitions and live phase flow; earlier artwork and tests remain historical evidence. Content tuning is provisional, and new creature portraits still require supplied artwork.
+The five-tag vocabulary and one-tag content were implemented on 19 November 2026. [Current validation](Validation/FiveTagAbilities/README.md) covers the installed definitions and live phase flow; earlier artwork and tests remain historical evidence. Content tuning is provisional, and new creature portraits still require supplied artwork.
 
 ## Expedition and progression
 
@@ -63,4 +61,4 @@ Voluntary surfacing, Line Capacity, overload and line-break failure are excluded
 
 Validate repetition, skill/build balance, Resistance scaling, creature variety, readable rig complexity, earlier-biome replay, completion rewards and powerful combinations. Consult the GDD's open decision register before implementing unresolved rules.
 
-Navigate (branching descent, with mockup map visuals), Landing and Build/Upgrade have runtime implementations; the slot machine Discover remains as a disabled backup; completion predicates, permanent reward grants and the finalized species catalog remain separate design work. [Architecture](Architecture.md) defines intended ownership; [README](README.md) identifies historical records.
+Navigate (branching descent, with mockup map visuals), Landing and Build/Upgrade have runtime implementations; completion predicates, permanent reward grants and the finalized species catalog remain separate design work. [Architecture](Architecture.md) defines intended ownership; [README](README.md) identifies historical records.

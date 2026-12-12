@@ -31,12 +31,6 @@ Reference layout: 1920 × 1080. Initial sprite dimensions and original artwork a
 | TA-033 | [lamp-on](Exports/Common/lamp-on.png) | common | 277 × 280 | 277 × 280 | Preserve aspect |
 | TA-034 | [lamp-off](Exports/Common/lamp-off.png) | common | 276 × 280 | 276 × 280 | Preserve aspect |
 | TA-036 | [readout-glass-small](Exports/Common/readout-glass-small.png) | common | 508 × 181 | 508 × 181 | 9-slice |
-| TA-025 | [reel-drum](Exports/Discover/reel-drum.png) | discover | 412 × 490 | 412 × 490 | Preserve aspect |
-| TA-026 | [reel-bezel](Exports/Discover/reel-bezel.png) | discover | 526 × 487 | 526 × 487 | Preserve aspect |
-| TA-027 | [lock-lever-locked](Exports/Discover/lock-lever-locked.png) | discover | 259 × 313 | 259 × 313 | Preserve aspect |
-| TA-028 | [lock-lever-open](Exports/Discover/lock-lever-open.png) | discover | 262 × 233 | 262 × 233 | Preserve aspect |
-| TA-029 | [match-lamps-on](Exports/Discover/match-lamps-on.png) | discover | 457 × 116 | 457 × 116 | Preserve aspect |
-| TA-030 | [match-lamps-off](Exports/Discover/match-lamps-off.png) | discover | 496 × 112 | 496 × 112 | Preserve aspect |
 | TA-031 | [timing-track](Exports/Landing/timing-track.png) | landing | 607 × 152 | 607 × 152 | 9-slice |
 | TA-032 | [score-readout](Exports/Landing/score-readout.png) | landing | 552 × 232 | 552 × 232 | 9-slice |
 | TA-035 | [progress-trough](Exports/Landing/progress-trough.png) | landing | 605 × 85 | 605 × 85 | 9-slice |

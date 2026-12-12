@@ -8,8 +8,10 @@ public sealed class DeepwaterSoundPlayer : MonoBehaviour
     [SerializeField] private DeepwaterSoundLibrary library;
     [SerializeField] private AudioSource[] voices = Array.Empty<AudioSource>();
     [SerializeField] private AudioMixerGroup[] buses = Array.Empty<AudioMixerGroup>();
-    private readonly int[] takes = new int[Enum.GetValues(typeof(DeepwaterSoundCue)).Length];
-    private readonly double[] allowedAt = new double[Enum.GetValues(typeof(DeepwaterSoundCue)).Length];
+    // Indexed by cue value: the enum keeps explicit serialized numbers, so the arrays span the highest one rather than the count.
+    private static readonly int CueSlots = System.Linq.Enumerable.Max(System.Linq.Enumerable.Cast<int>(Enum.GetValues(typeof(DeepwaterSoundCue)))) + 1;
+    private readonly int[] takes = new int[CueSlots];
+    private readonly double[] allowedAt = new double[CueSlots];
     private double[] ends = Array.Empty<double>();
     private int[] priorities = Array.Empty<int>();
     public int PlayedCount { get; private set; }

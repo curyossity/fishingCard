@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Branching Descent: the Navigate phase that replaces the slot machine (kept as a disabled backup). Each biome is a map read top
+/// Branching Descent: the Navigate phase of every expedition. Each biome is a map read top
 /// to bottom; between encounters the run waits for the player to choose one reachable node, whose fixed guarantee decides the
 /// next creature before the usual Landing Challenge and Build. The bottom of a biome leads straight into the next biome's map, or
 /// ends the expedition successfully when there is none. See Docs/Branching Descent Mechanic.md.
@@ -11,22 +11,23 @@ using UnityEngine;
 public sealed partial class FishingRunController
 {
     [Header("Branching Descent")]
-    [Tooltip("Assigning a profile replaces the slot machine with the Branching Descent map; the slot machine stays as a backup.")]
+    [Tooltip("The Branching Descent tuning; assigning it runs expeditions on the Navigate map with Landing and Build.")]
     [SerializeField] private DescentMapProfile descentMapProfile;
     private DescentSettings descentSettings;
     private DescentMapRuntime descentMap;
     private bool awaitingRouteChoice, descentBiomeEndPending, descentApexEncounter, descentCommandInProgress;
     private int descentBiomeStartDepth;
-#if UNITY_EDITOR
-    private bool descentDisabledForValidation;
-#endif
+    private string expeditionFailure;
 
-    /// <summary>True when Navigate (the map) supplies encounters instead of the slot machine.</summary>
-    public bool UsesDescentMap => UsesSlotMachine && descentMapProfile != null
-#if UNITY_EDITOR
-        && !descentDisabledForValidation
-#endif
-        ;
+    /// <summary>True when expeditions run on the Branching Descent map (Navigate, Land, Build).</summary>
+    public bool UsesDescentMap => descentMapProfile != null;
+    public bool AwaitingLandingChallenge => encounterRuntime.AwaitingLandingChallenge;
+    /// <summary>Why the expedition or its map could not be prepared (also a Landing configuration error), or null.</summary>
+    public string ExpeditionFailure => expeditionFailure ?? landingConfigurationError;
+    /// <summary>Raised once a node's creature is revealed and ready for its Landing Challenge.</summary>
+    public event Action<CardDefinition, int> CreatureReadyForLanding;
+    // Progression supplies unlock evidence; an authored requirement is never granted by default.
+    public Func<string, bool> CreatureUnlockIsGranted { get; set; }
     public DescentMapRuntime DescentMap => descentMap;
     /// <summary>True while the run waits on the map for the player's next node.</summary>
     public bool AwaitingRouteChoice => runActive && UsesDescentMap && awaitingRouteChoice;
@@ -36,14 +37,15 @@ public sealed partial class FishingRunController
     public event Action<DescentMapRuntime.Node> DescentNodeChosen;
 
 #if UNITY_EDITOR
-    /// <summary>
-    /// Editor validation only: runs this Play session with the slot machine backup instead of the map, so the slot machine's own
-    /// checks (and the Landing/Build checks that reach those phases through it) keep validating the backup. Call before a run starts.
-    /// </summary>
-    public void UseSlotMachineDiscoverForValidation() { if (!runActive) descentDisabledForValidation = true; }
-
     /// <summary>Editor validation only: the tuning frozen for the current expedition.</summary>
     public DescentSettings DescentSettingsForValidation() => descentSettings;
+
+    private CardDefinition forcedCreatureForValidation;
+    /// <summary>
+    /// Editor validation only: the next ordinary node chosen reveals this creature instead of drawing one from its guarantee, so live
+    /// checks can land a known species. It is used once; Apex nodes ignore it.
+    /// </summary>
+    public void ForceNextCreatureForValidation(CardDefinition creature) { forcedCreatureForValidation = creature; }
 #endif
 
     /// <summary>Freezes the tuning and checks every biome's templates before any run state is cleared.</summary>
@@ -51,20 +53,27 @@ public sealed partial class FishingRunController
     {
         if (runActive) return false;
         try { descentSettings = descentMapProfile.CreateSettings(); }
-        catch (ArgumentException error) { slotPreparationFailure = error.Message; return false; }
-        catch (OverflowException error) { slotPreparationFailure = error.Message; return false; }
+        catch (ArgumentException error) { expeditionFailure = error.Message; return false; }
+        catch (OverflowException error) { expeditionFailure = error.Message; return false; }
         for (var biome = startingBiome; biome != null; biome = biome.NextBiome == startingBiome ? null : biome.NextBiome)
         {
-            if (biome.DescentMaps.Length == 0) { slotPreparationFailure = biome.DisplayName + " has no descent maps."; return false; }
+            if (biome.DescentMaps.Length == 0) { expeditionFailure = biome.DisplayName + " has no descent maps."; return false; }
             foreach (var template in biome.DescentMaps)
             {
                 string error = template == null ? biome.DisplayName + " has an empty descent map entry." : template.Validate(descentSettings.MinimumEncounters);
-                if (error != null) { slotPreparationFailure = error; return false; }
+                if (error != null) { expeditionFailure = error; return false; }
             }
         }
         descentMap = null; awaitingRouteChoice = descentBiomeEndPending = descentApexEncounter = false; DescentNotice = null;
-        slotPreparationFailure = null;
+        expeditionFailure = null;
         return true;
+    }
+
+    /// <summary>Preserves explicit creature unlock requirements: an authored requirement is never granted by default.</summary>
+    private bool IsCreatureUnlocked(CardDefinition card)
+    {
+        return string.IsNullOrWhiteSpace(card.RequiredCreatureUnlockId)
+            || CreatureUnlockIsGranted?.Invoke(card.RequiredCreatureUnlockId) == true;
     }
 
     /// <summary>
@@ -89,22 +98,22 @@ public sealed partial class FishingRunController
     private void GenerateDescentMap()
     {
         var templates = currentBiome?.DescentMaps ?? Array.Empty<DescentMapTemplate>();
-        if (templates.Length == 0) { slotPreparationFailure = (currentBiome?.DisplayName ?? "This biome") + " has no descent maps."; descentMap = null; return; }
-        CardDefinition[] eligible = SlotCreatureSelector.EligiblePool(currentBiome.GetStandardCreaturePool(), CurrentBiomeId, IsSlotCreatureUnlocked);
+        if (templates.Length == 0) { expeditionFailure = (currentBiome?.DisplayName ?? "This biome") + " has no descent maps."; descentMap = null; return; }
+        CardDefinition[] eligible = CreaturePool.EligiblePool(currentBiome.GetStandardCreaturePool(), CurrentBiomeId, IsCreatureUnlocked);
         var tags = new List<string>();
         var rarities = new bool[4];
         foreach (var card in eligible)
         {
             rarities[(int)card.Rarity] = true;
-            foreach (string tag in CreatureTagVocabulary.All) if (SlotCreatureSelector.HasTag(card, tag) && !tags.Contains(tag)) tags.Add(tag);
+            foreach (string tag in CreatureTagVocabulary.All) if (CreaturePool.HasTag(card, tag) && !tags.Contains(tag)) tags.Add(tag);
         }
         try
         {
             descentMap = DescentMapRuntime.Generate(templates[random.Next(templates.Length)], CurrentBiomeId, descentSettings, tags, rarities, random);
             descentBiomeStartDepth = currentDepth;
-            slotPreparationFailure = null;
+            expeditionFailure = null;
         }
-        catch (ArgumentException error) { slotPreparationFailure = error.Message; descentMap = null; }
+        catch (ArgumentException error) { expeditionFailure = error.Message; descentMap = null; }
     }
 
     /// <summary>
@@ -128,19 +137,24 @@ public sealed partial class FishingRunController
             if (node.Guarantee.Kind == DescentEncounterKind.Apex)
             {
                 var candidates = Array.FindAll(currentBiome.ApexEncounters ?? Array.Empty<CardDefinition>(),
-                    card => card != null && card.CardType == CardType.ApexEncounter && IsSlotCreatureUnlocked(card));
+                    card => card != null && card.CardType == CardType.ApexEncounter && IsCreatureUnlocked(card));
                 if (candidates.Length == 0) { DescentNotice = "No Apex lives in these waters."; return false; }
                 revealed = encounterRuntime.RevealApex(candidates[random.Next(candidates.Length)])
                     && UsesLandingChallenge && encounterRuntime.BeginSpecialLanding(CurrentEncounterRevision);
             }
             else
             {
-                CardDefinition[] eligible = SlotCreatureSelector.EligiblePool(currentBiome?.GetStandardCreaturePool(), CurrentBiomeId, IsSlotCreatureUnlocked);
+                CardDefinition[] eligible = CreaturePool.EligiblePool(currentBiome?.GetStandardCreaturePool(), CurrentBiomeId, IsCreatureUnlocked);
                 var rigSpecies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var member in rig.Members) if (member?.Definition != null) rigSpecies.Add(member.Definition.UniqueId);
-                CardDefinition[] trophies = SlotCreatureSelector.TrophyPool(currentBiome?.TrophyCreatures, CurrentBiomeId, IsSlotCreatureUnlocked);
+                CardDefinition[] trophies = CreaturePool.TrophyPool(currentBiome?.TrophyCreatures, CurrentBiomeId, IsCreatureUnlocked);
+                CardDefinition creature;
+#if UNITY_EDITOR
+                if (forcedCreatureForValidation != null) { creature = forcedCreatureForValidation; forcedCreatureForValidation = null; }
+                else
+#endif
                 if (!DescentCreatureSelector.TrySelect(eligible, node.Guarantee, rigSpecies, descentSettings, random,
-                    out CardDefinition creature, out notice, out string failure, trophies))
+                    out creature, out notice, out string failure, trophies))
                 { DescentNotice = failure; return false; }
                 revealed = encounterRuntime.BeginDescentEncounter(creature, "Descent " + node.Guarantee.Label + ": " + creature.DisplayName);
             }

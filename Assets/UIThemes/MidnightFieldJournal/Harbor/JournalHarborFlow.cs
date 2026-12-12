@@ -12,14 +12,12 @@ public sealed class JournalHarborFlow : MonoBehaviour
     [SerializeField] private FishingRunController controller;
     [SerializeField] private GameObject runCanvas;
     [SerializeField] private JournalResultModal resultModal;
-    [SerializeField] private SlotTagPreparationView slotPreparation;
     [SerializeField] private TackleBlackMarketView blackMarket;
     [SerializeField] private TackleShopView shop;
 
     public bool HubVisible => hubContent != null && hubContent.activeSelf;
     public int CurrentPage { get; private set; }
     public FishingRunController Controller => controller;
-    public SlotTagPreparationView SlotPreparation => slotPreparation;
     public TackleBlackMarketView BlackMarket => blackMarket;
     public TackleShopView Shop => shop;
 
@@ -75,13 +73,12 @@ public sealed class JournalHarborFlow : MonoBehaviour
     }
 
     /// <summary>
-    /// The shop's Set Out: opens the Black Market and through it Set Sail (with the slot machine backup, Prepare the Reels comes
-    /// first). Ignored while preparation or the Black Market is already open, so a repeated key press cannot stack steps. The
-    /// shop stays beneath them, so backing out returns to it.
+    /// The shop's Set Out: opens the Black Market and through it Set Sail. Ignored while the Black Market is already open, so a
+    /// repeated key press cannot stack steps. The shop stays beneath it, so backing out returns to it.
     /// </summary>
     private bool SetOutFromShop()
     {
-        if ((slotPreparation != null && slotPreparation.gameObject.activeInHierarchy) || (blackMarket != null && blackMarket.IsOpen)) return false;
+        if (blackMarket != null && blackMarket.IsOpen) return false;
         TryStartNewRun();
         return true;
     }
@@ -93,34 +90,27 @@ public sealed class JournalHarborFlow : MonoBehaviour
     public bool TryStartNewRun()
     {
         if (!HubVisible || controller == null || controller.RunActive) return false;
-        // With the Branching Descent there are no reel tags to prepare (Prepare the Reels stays as the slot machine's backup).
-        if (controller.UsesDescentMap) { ContinueAfterPreparation(); return controller.RunActive; }
-        if (controller.UsesSlotMachine && slotPreparation != null)
-        {
-            slotPreparation.Open(controller, ContinueAfterPreparation);
-            return false;
-        }
-        return TryStartPreparedRun();
+        if (controller.UsesDescentMap) { OpenBlackMarketOrSail(); return controller.RunActive; }
+        return TrySail();
     }
 
     /// <summary>
-    /// After the reels are prepared: opens the Black Market when it has offers (its Set Sail starts the expedition, its Back
-    /// returns to the reels), otherwise sets sail directly. Returns true when it took over.
+    /// Opens the Black Market when it has offers (its Set Sail starts the expedition, its Back returns to the shop), otherwise
+    /// sets sail directly. Returns true when it took over.
     /// </summary>
-    private bool ContinueAfterPreparation()
+    private bool OpenBlackMarketOrSail()
     {
         if (!HubVisible || controller == null || controller.RunActive) return false;
         if (blackMarket != null && controller.TryOpenBlackMarket())
         {
-            // Back returns to the step before: the shop with the Branching Descent, Prepare the Reels with the slot machine backup.
-            blackMarket.Open(controller, TryStartPreparedRun, () => { if (!controller.UsesDescentMap) slotPreparation.Open(controller, ContinueAfterPreparation); });
+            blackMarket.Open(controller, TrySail, null);
             return true;
         }
-        return TryStartPreparedRun();
+        return TrySail();
     }
 
-    /// <summary>Starts after an explicit Harbor tag-preparation confirmation, without reopening the preparation panel.</summary>
-    private bool TryStartPreparedRun()
+    /// <summary>Starts the expedition and hands the screen to the run canvas; a failed start leaves the Harbor as it was.</summary>
+    private bool TrySail()
     {
         if (!HubVisible || controller == null || controller.RunActive) return false;
         runCanvas.SetActive(true);

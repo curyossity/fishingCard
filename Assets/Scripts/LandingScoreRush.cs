@@ -78,7 +78,7 @@ public sealed class LandingScoreRush : MonoBehaviour
         reducedMotionToggle.SetIsOnWithoutNotify(PlayerPrefs.GetInt(MotionKey, 0) != 0);
         soundToggle.onValueChanged.AddListener(SetSound); reducedMotionToggle.onValueChanged.AddListener(SetReducedMotion);
     }
-    /// <summary>Reflects a sound preference changed in Discover since Landing last appeared.</summary>
+    /// <summary>Reflects a sound preference changed elsewhere since Landing last appeared.</summary>
     private void OnEnable() { if (soundToggle != null) soundToggle.SetIsOnWithoutNotify(GameAudioPreferences.SoundEnabled); }
     /// <summary>Persists a deliberate sound choice, stopping tails immediately when muted.</summary>
     private void SetSound(bool active) { GameAudioPreferences.SetSoundEnabled(active); if (!active) StopVoices(); }

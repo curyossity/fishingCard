@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// </summary>
 public static class LandingWinchSetup
 {
-    public const string WinchName = "Landing winch", Folder = TackleDiscoverArtSetup.Root + "Art/Landing/Winch/";
+    public const string WinchName = "Landing winch", Folder = TackleArtSetup.Root + "Art/Landing/Winch/";
     /// <summary>The removed lower-row captions, deleted from older prefabs.</summary>
     private static readonly string[] RemovedCaptions = { "Attempts", "Behavior" };
     /// <summary>Lamp centres in the bank: the first lamp's centre, the spacing, and the row's centre line (stage pixels, y down).</summary>

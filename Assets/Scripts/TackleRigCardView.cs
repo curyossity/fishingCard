@@ -18,7 +18,7 @@ public sealed class TackleRigCardView : MonoBehaviour, IPointerClickHandler
     [SerializeField] private GameObject railClip;
     [SerializeField] private TackleCardTooltipSource tooltipSource;
     [SerializeField] private GameObject columnClip, columnConnector;
-    /// <summary>Distance between consecutive cards in the vertical rig columns (Discover, Landing, Build cabinet): the 244-high
+    /// <summary>Distance between consecutive cards in the vertical rig columns (Navigate, Landing, Build cabinet): the 244-high
     /// face plus the gap the brass connector spans, keeping three cards inside the column.</summary>
     public const float ColumnPitch = 280;
     public CardInstance BoundInstance { get; private set; }

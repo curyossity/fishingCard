@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Changes the Tackle Apparatus between Discover, Landing and Build with a roller shutter. The outgoing phase canvas is rendered once
+/// Changes the Tackle Apparatus between Navigate, Landing and Build with a roller shutter. The outgoing phase canvas is rendered once
 /// into a texture just before the views switch and held on screen; a slatted shutter drops over the machine window, lands with a small
 /// bounce and jolt, the held frame is removed while the window is covered, and the shutter rolls back up over the new phase. The three
 /// phases share a pixel-identical outer shell, so only the interior appears to change. Presentation only: nothing waits on it.

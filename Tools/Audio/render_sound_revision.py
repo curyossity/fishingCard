@@ -127,10 +127,7 @@ def render_bank(direction, folder):
         return layers
 
     for i in range(3):
-        cue("TagSelect", .105, [contact(i, -6), part(f"card_{i + 1}", .10, gain=-12)], "Interface", -14, 180, .07, i)
-        cue("TagDeselect", .10, [part(f"card_{i + 1}", .09, pitch=-2, gain=-6)], "Interface", -15, 180, .07, i)
         cue("Preview", .10, [part(f"card_{i + 1}", .095, gain=-4), contact(i, -18)], "Interface", -16, 180, .075, i)
-        cue("SlotTick", .045, [part(f"button_{i + 1}", .043, gain=-9, low=3000, high=500)], "Motion", -23, 220, .045, i)
         cue("Addition", .18, [contact(i, -14), glint(.135, gain=-4), part("pulse", .10, 0, -19, low=750)], "Score", -10, 90, 0, i)
         multiplier = [part("pinball", .10, -3, -11, start=1.32), body(-12), glint(.18, 5 if brighter else -5, -7), part("flare", .12, gain=-13, low=3800)]
         if brighter:
@@ -140,14 +137,6 @@ def render_bank(direction, folder):
         cue("Multiplier", .25, multiplier, "Score", -8, 65, 0, i)
         cue("Attach", .21, [part(f"card_{i + 1}", .15, gain=-8), contact(i, -6), part("spring", .085, -12, -17, at=.025, low=2100)], "Score", -10, 70, 0, i)
 
-    cue("SlotStart", .23, [part("pinball", .135, -5, -7, start=1.32), part("travel", .15, -7, -17, low=2300), body(-11)], "Motion", -9, 110)
-    cue("SlotRoll", .935, [part("travel", .935, -5, -5, low=1800, high=250, stretch=True), part("spring", .935, -12, -22, low=1000, stretch=True)], "Motion", -26, 240, loop=True)
-    for i in range(3):
-        cue(f"SlotStop{i + 1}", .15, [part("pinball", .13, -3 + i * 2, -7, start=1.32), body(-16), glint(.08, i * 2, -20 if not brighter else -13)], "Motion", -10, 100)
-    cue("SlotLock", .12, [contact(0, -5), part("pinball", .055, -7, -15, at=.035, start=1.32)], "Interface", -13, 160)
-    cue("SlotUnlock", .11, [contact(1, -9), part("card_2", .075, -2, -10)], "Interface", -15, 160)
-    cue("Pair", .23, [glint(.17, 0, -6), glint(.12, 7, -12, .055), contact(1, -18)], "Score", -13, 80)
-    cue("Triple", .44, release(), "Score", -9, 60)
     cue("Reveal", .20, [part("card_3", .15, gain=-5), part("travel", .12, -5, -15, low=2500)], "Interface", -15, 160)
     cue("Strike", .08, [contact(0, -6), body(-15, duration=.07)], "Motion", -12, 100)
     cue("Good", .16, [part("pinball", .08, -4, -9, start=1.32), body(-15), glint(.12, -5, -11)], "Score", -10, 80)

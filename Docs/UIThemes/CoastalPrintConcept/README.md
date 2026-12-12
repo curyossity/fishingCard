@@ -6,7 +6,7 @@
 
 File: **Fishing Roguelike - Coastal Print Concept**. Board: `38e9e9ec-a6d5-8050-8008-e7a44c4e0f84`. The [1920 × 1080 preview](Landing.png) is exported from editable Penpot shapes and original vector creature illustrations.
 
-The screen shows the Landing Challenge alone. It contains no game logo/title, slot machine, surfacing control, capacity or overload system. Catch/Bait and rig insertion follow successful landing on a separate screen. The current rig supplies the illustrated bonus; the encountered Garfish is not attached.
+The screen shows the Landing Challenge alone. It contains no game logo/title, surfacing control, capacity or overload system. Catch/Bait and rig insertion follow successful landing on a separate screen. The current rig supplies the illustrated bonus; the encountered Garfish is not attached.
 
 Visual direction: a flat ink playmat, warm card stock, cut-print fish silhouettes, simple hard shadows, condensed score typography and quiet current contours. Seafoam identifies landing progress and rig support; orange identifies the primary action. Catch/Bait is distinguished by text as well as color. Existing game art is preserved.
 

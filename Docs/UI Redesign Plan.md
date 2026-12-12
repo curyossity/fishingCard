@@ -10,9 +10,9 @@ Keep illustrated cards as the world and the ordered rig as the main build displa
 
 Preserve supplied artwork. Keep runtime text, counters, controls and feedback separate. Record missing inputs rather than inventing final artwork or relabeling baked Weight fields. The [card contract](Card%20Visual%20Specification.md) governs faces and rarity hooks.
 
-## Discover
+## Navigate
 
-Provide Harbor preparation for four active tags. Present three reels and clearly distinguish unrestricted discovery, a guaranteed pair tag with a secondary preference, and a triple with a stronger rarity opportunity. Offer Accept or exactly one locked reel plus one respin; the respun result is fixed, remains visible, and reveals a creature only after explicit Accept Tags. Disable locks/respin after that one respin. Follow the [slot specification](Slot%20Machine%20Mechanic.md). Exact rarity odds and preference strength remain balancing inputs. The slot machine influences selection; do not add landing bonuses or another tag-timing instrument. The comparison scene now uses the approved Tackle Apparatus Discover artwork, separate native labels, focus/pressed/disabled feedback and a scrollable rig. All eight tag illustrations are mapped, with native captions; the rotating paper/dividers/plaques share their cylindrical motion.
+The branching descent map, its node guarantees and its presentation follow the [Branching Descent specification](Branching%20Descent%20Mechanic.md).
 
 ## Land
 
@@ -24,7 +24,7 @@ The [Landing specification](Landing%20Challenge%20Mechanic.md) defines Space/UI 
 
 After successful landing of a new species, present its primary ability and every permitted insertion gap. Preview supported consequences without applying effects. One explicit placement commits a Level 1 member while preserving existing relative order. Explain restrictions outside card faces; no manual reorder control. The installed Tackle Build canvas uses native gap buttons, a projected haul readout, a horizontally scrolling rail and the shared vertical rig cabinet.
 
-A duplicate automatically upgrades its existing member, adds the copy's base sale value and returns to Discover with a notice. It requires no placement or extra confirmation. New/updated abilities contribute to future Landing Challenges. Finish effects/reactions before automatic continuation; no repeated Descend commitment is required. Resolve no-legal-position gameplay before assigning content that can create it.
+A duplicate automatically upgrades its existing member, adds the copy's base sale value and returns to the Navigate map with a notice. It requires no placement or extra confirmation. New/updated abilities contribute to future Landing Challenges. Finish effects/reactions before automatic continuation; no repeated Descend commitment is required. Resolve no-legal-position gameplay before assigning content that can create it.
 
 ## Rig inspection
 

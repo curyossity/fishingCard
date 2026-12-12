@@ -105,6 +105,6 @@ The shop is the Harbor's first screen in the comparison scene (see [Architecture
 
 **Building the screen.** **Fishing Cards → UI → Tackle Apparatus → Install Tackle Shop** (`TackleShopSetup`) imports the art point-filtered. It then builds the board at 4× from `layout.json` and the scene, smoothly scaled, from `Scene/scene.json` and binds the shop to `JournalHarborFlow`. Text is native TMP in PressStart2P and VT323.
 
-**Behaviour.** The shop shows the real catalogue, Gold, ownership and loadout, and purchases and equips go through the controller. Space, gamepad Start or the prompt on the counter opens Prepare the Reels.
+**Behaviour.** The shop shows the real catalogue, Gold, ownership and loadout, and purchases and equips go through the controller. Space, gamepad Start or the prompt on the counter opens the Black Market.
 
 **Not decided.** The equipment effects and prices are still the review inventory in `Docs/Equipment Passive Rules.md`. No shop-specific sounds are assigned yet.

@@ -8,7 +8,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Validates the Landing outcome beat (Landed / Escaped with haul cash-out) and the Build haul count-up through real Discover,
+/// Validates the Landing outcome beat (Landed / Escaped with haul cash-out) and the Build haul count-up through the real map,
 /// Landing and Build commands with persistence disabled, and films review frames.
 /// </summary>
 public static class LandingOutcomeChecks
@@ -65,14 +65,14 @@ public static class LandingOutcomeChecks
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result = "Running"; checks = 0; var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
         Directory.CreateDirectory(Output); File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":false,\"running\":true}");
-        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation(); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
+        owner.SetDebugSaveResetPending(true); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
     }
 
     private static IEnumerator Run()
     {
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller;
-        owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
-        ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
+        harbor.TryStartNewRun();
+        BlackMarketChecks.SetSailThroughMarket();
         yield return null;
         var landingView = UnityEngine.Object.FindAnyObjectByType<LandingChallengeView>(FindObjectsInactive.Include);
         var viewData = new SerializedObject(landingView);
@@ -110,7 +110,7 @@ public static class LandingOutcomeChecks
         var haulLabel = (TMPro.TMP_Text)buildData.FindProperty("haul").objectReferenceValue;
         ((UnityEngine.UI.Button)buildData.FindProperty("commit").objectReferenceValue).onClick.Invoke();
         yield return SampleHaul(owner, haulLabel, "Placement");
-        yield return WaitForDiscover(owner);
+        yield return WaitForMap(owner);
 
         // 3. Second species, landed straight through (deadline path, no skip).
         yield return Encounter(owner, "Cod", true);
@@ -120,7 +120,7 @@ public static class LandingOutcomeChecks
         TacklePhaseTransitionChecks.Settle(); yield return null;
         build = UnityEngine.Object.FindAnyObjectByType<RigBuildingView>(); buildData = new SerializedObject(build);
         ((UnityEngine.UI.Button)buildData.FindProperty("commit").objectReferenceValue).onClick.Invoke();
-        yield return WaitForDiscover(owner);
+        yield return WaitForMap(owner);
 
         // 4. Duplicate: the automatic upgrade waits for the Landed beat, then its haul counts up.
         var sardine = Card("Sardine"); int level = owner.Rig.FindSpecies(sardine.UniqueId).Level;
@@ -131,7 +131,7 @@ public static class LandingOutcomeChecks
         TacklePhaseTransitionChecks.Settle();
         build = UnityEngine.Object.FindAnyObjectByType<RigBuildingView>();
         yield return SampleHaul(owner, (TMPro.TMP_Text)new SerializedObject(build).FindProperty("haul").objectReferenceValue, "Upgrade");
-        yield return WaitForDiscover(owner);
+        yield return WaitForMap(owner);
 
         // 5. Escape: the expedition is lost, the haul is paid once, then cashed out card by card.
         int gold = owner.TotalGold, haul = owner.Rig.HaulValue, members = owner.Rig.Members.Length;
@@ -166,7 +166,7 @@ public static class LandingOutcomeChecks
         Check(!owner.LandingOutcomePending && returnButton.gameObject.activeSelf && returnButton.interactable, "Return to Harbor did not appear after the payout.");
         Check(outcome.DisplayedPayout == haul + owner.LastBlackMarketSettlement.Bonus && payout.alpha == 1 && fade.alpha == 0 && owner.TotalGold == gold + haul + owner.LastBlackMarketSettlement.Bonus, "The ended payout did not land on the paid total exactly once.");
         Check(presentation.GetComponentsInChildren<TackleRigCardView>().All(c => !c.gameObject.activeSelf), "Rig column was not cleared after the cash-out.");
-        SlotMachineSceneChecks.Capture(presentation.GetComponent<Canvas>(), "Escaped-Final.png", 1920, 1080, Output);
+        CanvasCapture.Capture(presentation.GetComponent<Canvas>(), "Escaped-Final.png", 1920, 1080, Output);
         returnButton.onClick.Invoke(); yield return null;
         Check(harbor.HubVisible && !landingView.gameObject.activeInHierarchy && fade.alpha == 1 && payout.alpha == 0, "Returning to Harbor left the escape visuals behind.");
 
@@ -175,11 +175,11 @@ public static class LandingOutcomeChecks
         Debug.Log(Result);
     }
 
-    /// <summary>Forces one creature through real Discover acceptance and real strikes, leaving the outcome beat running.</summary>
+    /// <summary>Forces one creature through a real node choice and real strikes, leaving the outcome beat running.</summary>
     private static IEnumerator Encounter(FishingRunController owner, string creature, bool succeed)
     {
-        typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature", Hidden).Invoke(null, new object[] { owner, Card(creature) });
-        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Accept", Hidden).Invoke(null, new object[] { owner });
+        RigBuildingSceneChecks.ForceNextCreature(owner, Card(creature));
+        yield return RigBuildingSceneChecks.Enter(owner);
         var model = owner.Landing; double deadline = Time.realtimeSinceStartupAsDouble + 90;
         while (model.State == LandingChallengeState.Active && Time.realtimeSinceStartupAsDouble < deadline)
         {
@@ -202,18 +202,18 @@ public static class LandingOutcomeChecks
         {
             if (int.TryParse(label.text.Replace("HAUL", "").Trim(), out int value) && (seen.Count == 0 || seen[seen.Count - 1] != value)) seen.Add(value);
             if (!captured && seen.Count >= 3 && value != receipt.Haul)
-            { captured = true; SlotMachineSceneChecks.Capture(label.canvas.rootCanvas, "Build-" + name + "-Counting.png", 1920, 1080, Output); }
+            { captured = true; CanvasCapture.Capture(label.canvas.rootCanvas, "Build-" + name + "-Counting.png", 1920, 1080, Output); }
             yield return null;
         }
         Check(seen.Count > 0 && seen[0] == receipt.PreviousHaul && seen[seen.Count - 1] == receipt.Haul, name + " haul did not count from " + receipt.PreviousHaul + " to " + receipt.Haul + ".");
         Check(seen.Zip(seen.Skip(1), (a, b) => b > a).All(up => up) && (receipt.Haul - receipt.PreviousHaul < 3 || seen.Count >= 3), name + " haul jumped instead of rolling: " + string.Join(",", seen));
     }
 
-    private static IEnumerator WaitForDiscover(FishingRunController owner)
+    private static IEnumerator WaitForMap(FishingRunController owner)
     {
         double deadline = Time.realtimeSinceStartupAsDouble + 5;
-        while ((owner.RigAcquisitionFeedbackVisible || !owner.SlotMachine.Active) && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
-        Check(owner.SlotMachine.Active, "Build did not hand back to Discover.");
+        while ((owner.RigAcquisitionFeedbackVisible || !owner.AwaitingRouteChoice) && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
+        Check(owner.AwaitingRouteChoice, "Build did not hand back to the map.");
         TacklePhaseTransitionChecks.Settle(); yield return null;
     }
 

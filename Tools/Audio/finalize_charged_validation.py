@@ -7,8 +7,7 @@ OUTPUT = ROOT / "Docs/Validation/ChargedCabinet"
 
 
 def main():
-    paths = {"slotFlow": "Docs/Validation/SlotAudio/LiveVerification.json",
-             "scoreFlow": "Docs/Validation/LandingScoreRush/LiveVerification.json",
+    paths = {"scoreFlow": "Docs/Validation/LandingScoreRush/LiveVerification.json",
              "buildFlow": "Docs/Validation/BuildPolish/LiveVerification.json"}
     results = {name: json.loads((ROOT / path).read_text(encoding="utf-8-sig")) for name, path in paths.items()}
     assert all(row["passed"] for row in results.values())

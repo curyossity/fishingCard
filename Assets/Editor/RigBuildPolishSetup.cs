@@ -46,7 +46,7 @@ public static class RigBuildPolishSetup
         var rect=parent.Find(name) as RectTransform;if(rect==null){rect=(RectTransform)new GameObject(name,typeof(RectTransform)).transform;rect.SetParent(parent,false);}
         rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(0,1);rect.anchoredPosition=new Vector2(bounds.x,-bounds.y);rect.sizeDelta=bounds.size;
         var text=rect.GetComponent<TMP_Text>();if(text==null)text=rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root+"Fonts/VT323.asset");text.fontSize=23;text.richText=false;text.raycastTarget=false;text.textWrappingMode=TextWrappingModes.NoWrap;text.alignment=TextAlignmentOptions.Center;text.color=new Color32(233,188,99,255);return text;
+        text.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root+"Fonts/VT323.asset");text.fontSize=23;text.richText=false;text.raycastTarget=false;text.textWrappingMode=TextWrappingModes.NoWrap;text.alignment=TextAlignmentOptions.Center;text.color=new Color32(233,188,99,255);return text;
     }
     /// <summary>Stores explicit references so runtime code needs no scene searches.</summary>
     private static void Bind(SerializedObject data,string name,UnityEngine.Object value)=>data.FindProperty(name).objectReferenceValue=value;

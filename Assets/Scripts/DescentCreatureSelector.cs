@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 
 /// <summary>
-/// Chooses the creature behind a Branching Descent node from the biome's eligible pool (SlotCreatureSelector.EligiblePool: normal
+/// Chooses the creature behind a Branching Descent node from the biome's eligible pool (CreaturePool.EligiblePool: normal
 /// biome creatures, unlocks preserved, Apex excluded). Tag and rarity guarantees resolve rarity to the nearest available tier,
-/// ties toward the lower tier, like the slot machine. Duplicate and new-species guarantees read the rig's species; when the rig
+/// ties toward the lower tier. Duplicate and new-species guarantees read the rig's species; when the rig
 /// makes them impossible the node yields an unknown creature and reports why, so the player is never left without an encounter.
 /// A Big Haul (High value) node offers only the biome's Trophies (CardDefinition.IsTrophy), never an ordinary creature with an ability;
 /// waters without an eligible Trophy fail the node like an Apex node without an Apex.
@@ -30,7 +30,7 @@ public static class DescentCreatureSelector
         {
             case DescentEncounterKind.Tag:
             {
-                var matching = pool.FindAll(card => SlotCreatureSelector.HasTag(card, guarantee.Tag));
+                var matching = pool.FindAll(card => CreaturePool.HasTag(card, guarantee.Tag));
                 if (matching.Count == 0) { failure = "No eligible " + guarantee.Tag + " creature in these waters."; return false; }
                 creature = NearestRarity(matching, settings.RollRarity(random), random);
                 return true;

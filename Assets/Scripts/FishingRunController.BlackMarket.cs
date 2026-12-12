@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// Black Market: before an expedition the Harbor draws three eligible contract offers (a dedicated random stream, never the
 /// expedition's), the player signs one, and it stays active for the whole expedition. At expedition end, on success or
-/// failure, it is settled on the rig as it stands and its rounded-up bonus is added to the payout. It never changes reels,
+/// failure, it is settled on the rig as it stands and its rounded-up bonus is added to the payout. It never changes the map,
 /// rarity, Landing or the expedition's outcome.
 /// </summary>
 public sealed partial class FishingRunController
@@ -37,7 +37,7 @@ public sealed partial class FishingRunController
 
     /// <summary>The species the player can find this expedition: the starting biome's standard pool, honouring unlocks.</summary>
     public CardDefinition[] BlackMarketAvailableSpecies() =>
-        SlotCreatureSelector.EligiblePool(startingBiome?.GetStandardCreaturePool(), startingBiome?.BiomeId, IsSlotCreatureUnlocked);
+        CreaturePool.EligiblePool(startingBiome?.GetStandardCreaturePool(), startingBiome?.BiomeId, IsCreatureUnlocked);
 
     /// <summary>
     /// Draws a fresh set of offers before an expedition and clears any earlier signature. Returns false (and offers nothing)

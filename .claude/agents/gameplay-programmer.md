@@ -15,7 +15,7 @@ driven code that implements them faithfully.
 - Follow `AGENTS.md`, `CODING_STANDARDS.md`, `Docs/Architecture.md` and
   `Docs/Full Game Development Guidelines.md`. The GDD is the source of truth for mechanics; do not
   invent rules. No MVP shortcuts; flag unavoidable debt explicitly.
-- Gameplay owners decide (FishingRunController, the slot/landing/rig runtimes); views and
+- Gameplay owners decide (FishingRunController, the descent/landing/rig runtimes); views and
   presentation only render and forward occurrence/revision-bound commands.
 - Species content lives in `CardDefinition` / `CreatureAbilityDefinition` assets, not code.
 - Prefabs/bindings come from idempotent editor `*Setup` classes; extend them.

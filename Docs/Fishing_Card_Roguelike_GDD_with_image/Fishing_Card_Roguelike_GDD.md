@@ -43,17 +43,7 @@ Every new expedition starts in the first biome, **Shallows**, with an **empty ri
 
 ### Phase 1 — Navigate: branching descent
 
-Decided 1 December 2026; this replaces the slot machine below. Each biome has a branching underwater map, read top (start) to bottom (end). At each depth the player chooses one of 1–3 connected encounter nodes (usually 2–3); each node guarantees one characteristic (a tag, a rarity, a duplicate or new species, a high-value creature, an unknown creature, or the biome's optional Apex near the end) while the creature itself stays unknown until chosen. Every route has at least 10 encounters; there is no backtracking. Guarantees are revealed when the map is generated and stay fixed. Reaching the bottom leads directly to the next biome's map, or ends the expedition successfully when there is no next biome. Treasure nodes are planned but not designed. See the [Branching Descent specification](../Branching%20Descent%20Mechanic.md).
-
-### Retired backup — Discover: slot machine
-
-The slot machine below is no longer part of the loop. It and its Harbor tag preparation remain in the project as a disabled backup.
-
-Before the expedition, select exactly four of the five supported tags in the Harbor: Schooling, Predator, Anchored, Armored and Elusive. These are the three independent reels' equally likely symbols (25% each) throughout the expedition. After the initial spin, accept or lock exactly one reel and respin the other two once. The respun result is fixed and stays visible with further lock/respin input disabled. Only Accept Tags reveals the creature, whenever the player is ready; there is no automatic continuation or timeout. After choosing the tags, the player accepts one of three [Black Market contracts](#black-market-contracts) before setting sail.
-
-Three different symbols permit any eligible biome creature with baseline rarity probabilities. A pair guarantees the repeated tag and improves higher-rarity chances modestly; the unmatched symbol supplies no species preference. A triple guarantees its tag and supplies a stronger rarity improvement, without guaranteeing Rare or Legendary. Roll rarity separately, then choose a suitable species. Missing rarity tiers fall back to the nearest available tier while preserving the guaranteed tag; equal-distance ties use the lower tier.
-
-Normal creatures are eligible throughout their biome rather than by individual depth. Preserve creature unlock requirements and separate Apex conditions; standard slots exclude Apex. Missing guaranteed-tag coverage must be detected before finalizing an encounter, never bypassed with an unrelated creature. Active symbols do not restrict the entire biome pool. Discover does not grant Landing Points or acquire the creature. See the [complete slot specification](../Slot%20Machine%20Mechanic.md) for probabilities, boundaries and future-extension scope. Exact rarity probabilities remain configurable balancing values. Five-tag selection and removal of secondary-tag preference were implemented on 19 November 2026; see [current validation](../Validation/FiveTagAbilities/README.md).
+Decided 1 December 2026. Each biome has a branching underwater map, read top (start) to bottom (end). At each depth the player chooses one of 1–3 connected encounter nodes (usually 2–3); each node guarantees one characteristic (a tag, a rarity, a duplicate or new species, a high-value creature, an unknown creature, or the biome's optional Apex near the end) while the creature itself stays unknown until chosen. Every route has at least 10 encounters; there is no backtracking. Guarantees are revealed when the map is generated and stay fixed. Reaching the bottom leads directly to the next biome's map, or ends the expedition successfully when there is no next biome. Treasure nodes are planned but not designed. See the [Branching Descent specification](../Branching%20Descent%20Mechanic.md).
 
 ### Phase 2 — Land: challenge
 
@@ -257,7 +247,7 @@ A focused playtest can evaluate proposed controls, attempt counts or formulas wi
 
 | Area | Decisions still required |
 | --- | --- |
-| Branching descent | Treasure node rewards, final encounter type distribution and rarity weights, per-biome map artwork. Rules are specified in the Branching Descent supplement. The slot machine is a retired backup. |
+| Branching descent | Treasure node rewards, final encounter type distribution and rarity weights, per-biome map artwork. Rules are specified in the Branching Descent supplement. |
 | Landing | Final gradient range, critical core share and multiplier, zone width, attempts, movement tuning and feedback balance. Space/button strikes, the gradient zone with a hidden critical core, and immediate terminal outcomes are specified. |
 | Scoring | Final base values, numeric precision/rounding/limits and special interactions. Initial flat-before-product model, ordinary Miss-zero rule and source attribution are specified. |
 | Difficulty | Resistance curves, rarity/characteristic influence and skill/build balance. |

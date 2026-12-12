@@ -1,6 +1,6 @@
 # Deepwater — Branching Descent System
 
-Decided 1 December 2026. The Branching Descent System replaces the Slot Machine as the first phase of the encounter loop. The slot machine and its Harbor tag preparation ("Prepare the Reels") stay in the project as a disabled backup; see [Slot Machine Mechanic](Slot%20Machine%20Mechanic.md).
+Decided 1 December 2026. The Branching Descent System is the first phase of the encounter loop.
 
 The core loop is **NAVIGATE → LAND → BUILD / UPGRADE**. The path determines the opportunity, the Landing Challenge tests the player's skill and rig strength, and rig building prepares the player for future encounters.
 
@@ -60,7 +60,7 @@ The exact visuals will be decided later. The current implementation uses a mocku
 
 ## Harbor
 
-With the map active, the Harbor no longer asks for four reel tags. From the shop, Space opens the Black Market; Set Sail starts the expedition on the first biome's map.
+From the shop, Space opens the Black Market; Set Sail starts the expedition on the first biome's map.
 
 ## Tuning (editable data)
 

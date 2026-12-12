@@ -138,11 +138,11 @@ public sealed partial class FishingRunController : MonoBehaviour
         && !encounterRuntime.IsRevealReactionInProgress && !techniqueCompletionPending
         && !HasPendingCreatureChoice && !descendCompletionPending && !biomeEntryRevealPending;
 
-    public bool CanDescend => !Timing.Active && !SlotMachine.Active && !AwaitingLandingChallenge && !LandingBlocksLegacyActions && CoreActionInputReady
+    public bool CanDescend => !Timing.Active && !AwaitingLandingChallenge && !LandingBlocksLegacyActions && CoreActionInputReady
         && (HookedEncounter == null || !HookedEncounter.RequiresAttachmentChoice || SelectedEncounterChoice != EncounterEffectChoice.None)
         && (!biomeApexRuntime.NextWatersPresented
         || currentBiome?.NextBiome?.GetDepthTier(currentBiome.NextBiome.StartingDepth) != null);
-    public bool CanSurface => !UsesSlotMachine && CoreActionInputReady;
+    public bool CanSurface => !UsesDescentMap && CoreActionInputReady;
     public bool CanReleaseSelectedCatch => CanReleaseCatch(selectedCatchIndex);
 
     /// <summary>Reports legal Release availability without mutating an attached card or resolving reactions.</summary>
@@ -323,7 +323,7 @@ public sealed partial class FishingRunController : MonoBehaviour
     /// <summary>Records an explicit role for this encounter occurrence; stale or locked choices cannot authorize Descend.</summary>
     public bool TryChooseEncounterRole(EncounterEffectChoice choice, int expectedEncounterRevision = -1)
     {
-        if (!CoreActionInputReady || SlotMachine.Active || AwaitingLandingChallenge || LandingBlocksLegacyActions || HookedEncounter == null
+        if (!CoreActionInputReady || AwaitingLandingChallenge || LandingBlocksLegacyActions || HookedEncounter == null
             || (choice != EncounterEffectChoice.Catch && choice != EncounterEffectChoice.Bait)
             || (expectedEncounterRevision >= 0 && expectedEncounterRevision != encounterRuntime.EncounterRevision)) return false;
         selectedEncounterChoice = choice;
@@ -349,7 +349,7 @@ public sealed partial class FishingRunController : MonoBehaviour
     public void StartRun()
     {
         if (eventActionConfirmationInProgress || eventActionAdvanceInProgress || techniqueEffectInProgress) return;
-        if (!PrepareSlotExpedition()) return;
+        if (UsesDescentMap && !PrepareDescentExpedition()) return;
         if (!PrepareLandingSettings()) return;
         EnsureRuntimeObjects();
         ResetEventActionState();
@@ -528,7 +528,7 @@ public sealed partial class FishingRunController : MonoBehaviour
     public bool CanUseTechniqueCard(int handIndex, out string restrictionReason)
     {
         restrictionReason = string.Empty;
-        if (SlotMachine.Active || AwaitingLandingChallenge || LandingBlocksLegacyActions) { restrictionReason = "Complete Discover, landing and rig placement first"; return false; }
+        if (AwaitingLandingChallenge || LandingBlocksLegacyActions) { restrictionReason = "Complete the landing and rig placement first"; return false; }
         if (Timing.Active) { restrictionReason = "Stop the timing marker first"; return false; }
 
         if (fishingRunView != null && fishingRunView.IsEncounterTransitionPlaying)
@@ -1923,11 +1923,6 @@ public sealed partial class FishingRunController : MonoBehaviour
             PresentRouteChoice();
             return;
         }
-        if (UsesSlotMachine)
-        {
-            PrepareSlotEncounterAtCurrentDepth();
-            return;
-        }
         encounterRuntime.TimingProfile = rarityTimingProfile;
         encounterRuntime.TagTimingProfile = tagTimingProfile;
         try { PrepareEncounterAtCurrentDepth(); }
@@ -2303,7 +2298,6 @@ public sealed partial class FishingRunController : MonoBehaviour
                 hideCurrentHaulValue ? (int?)null : currentHaulValue,
                 CoreActionInputReady && !AwaitingLandingChallenge && !LandingBlocksLegacyActions && HookedEncounter != null);
             fishingRunView.SetTiming(runActive ? Timing : null, TryStopEncounterTiming, CurrentBiome, currentDepth);
-            fishingRunView.SetSlotMachine(this);
             fishingRunView.SetDescentMap(this);
             fishingRunView.SetEncounterRoleSelection(currentEncounter != null && currentEncounter.RequiresAttachmentChoice
                 ? SelectedEncounterChoice : SelectedEncounterChoice == EncounterEffectChoice.None ? EncounterEffectChoice.Catch : SelectedEncounterChoice);

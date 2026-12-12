@@ -4,8 +4,8 @@ Design baseline: 6 November 2026. Event integration is under review. The [GDD](F
 
 ## Design decisions required
 
-- Whether and where non-creature events occur between Discover, Land and Build.
-- Event pacing, eligible pools and interaction with slot-machine selection.
+- Whether and where non-creature events occur between Navigate, Land and Build.
+- Event pacing, eligible pools and interaction with the Navigate map's node guarantees.
 - Technique windows, reveal reactions, cancellation/replacement and confirmation timing.
 - Effect targets, durations and removal interactions in an ordered rig.
 - Compatibility of concealment with learnable movement, challenge information and post-landing role choice.

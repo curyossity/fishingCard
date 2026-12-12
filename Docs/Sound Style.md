@@ -1,10 +1,10 @@
 # Deepwater sound style — Charged Cabinet
 
-21 November 2026. The user selected **A — Charged Cabinet** after reviewing the native-animation comparison. This is the active effects direction for Discover → Land → Build. The GDD owns mechanics; sound follows accepted actions, visible contacts and frozen score receipts.
+21 November 2026. The user selected **A — Charged Cabinet** after reviewing the native-animation comparison. This is the active effects direction for Navigate → Land → Build. The GDD owns mechanics; sound follows accepted actions, visible contacts and frozen score receipts.
 
 ## Identity
 
-**A substantial, worn tackle machine that releases compact bursts of power when the rig works.** Controls acknowledge contact, reel motion carries tension, contributing creatures strike the readout with weight, and a powerful result releases that pressure. Routine inspection remains quiet.
+**A substantial, worn tackle machine that releases compact bursts of power when the rig works.** Controls acknowledge contact, moving machinery carries tension, contributing creatures strike the readout with weight, and a powerful result releases that pressure. Routine inspection remains quiet.
 
 The palette combines short sprung button/flipper contacts, dry card handling, damped electrical pulses, low impact support, filtered approaches and small metallic/glassy sparks. It is deliberately stylized sound design. Recorded or synthesized origin does not determine whether a sound fits the game.
 
@@ -20,14 +20,7 @@ Times below are file durations, not gameplay delays. Immediate cues are requeste
 
 | Event | Character and timing |
 | --- | --- |
-| Tag select / deselect | 105 / 100 ms damped contact or card acknowledgment for an actual draft change. Three takes; 70 ms retrigger guard. |
 | Insertion preview | 100 ms paper/contact when the chosen legal insertion position changes. Three takes; 75 ms guard. Hover and repeated layout stay silent. |
-| Spin start | 230 ms sprung contact with low support, once per spin revision; no second generic click. |
-| Reel motion | Quiet 900 ms circular pressure/friction texture. Pitch and gain follow actual forward-velocity fraction, with a 40 ms gain slew; the bed ends during elastic recovery. |
-| Symbol crossing | 45 ms muted contact at a real boundary. Three takes, global 45 ms cooldown and per-reel throttling; no catch-up burst. |
-| Reel stops | 150 ms cabinet contact at the visible brake/catch that begins recoil, varied slightly by reel. DSP scheduling looks up to 60 ms ahead. A locked reel stays silent; elastic rebound creates no extra ticks. |
-| Lock / unlock | 120 / 110 ms contact for an accepted change. Initial synchronization and stale commands stay silent. |
-| Pair / triple | 230 / 440 ms acknowledgment or fuller release at final settlement, aligned with the result lamps. No artificial post-settlement delay and no match cue for three different symbols. |
 | Encounter reveal | 200 ms card/air transition, once per new Landing occurrence. |
 | Accepted strike | 80 ms firm contact at time zero. Rejected input is silent: no strike cue, no rejection sound and no label. |
 | Good / Perfect | The Strike card's rams (card body-check family): "Good" is the plain slap at the accuracy-base impact; "Perfect" is the slap with a charged accent on a critical hit's final ×1.5 ram. The cue names predate the gradient zone. |
@@ -53,7 +46,7 @@ Addition and multiplier pitch is `1 + (scheduledPitch − 1) × 0.28`, with a ma
 
 Score playback uses Unity's DSP clock with 100 ms look-ahead. Cues over 80 ms late are dropped. Mute immediately cancels sounding and future voices, including unmute/remute within one frame. Skip, phase exit and interruption leave no pending celebration. Sound never quantizes or delays authoritative scoring, or changes an outcome.
 
-Interface, Motion and Score groups retain the existing mixer GUID. Keep motion beneath decisions, impacts in the foreground, and the large release as the strongest accent. Priority prevents incidental feedback stealing a pending score impact. Pools remain bounded: Discover eight one-shots plus its loop, Landing eight, Build six, preparation four. All are 2D, preloaded/decompressed mono PCM at 48 kHz, without play-on-load.
+Interface, Motion and Score groups retain the existing mixer GUID. Keep motion beneath decisions, impacts in the foreground, and the large release as the strongest accent. Priority prevents incidental feedback stealing a pending score impact. Pools remain bounded: Landing eight, Build six, Black Market two, phase transition two. All are 2D, preloaded/decompressed mono PCM at 48 kHz, without play-on-load.
 
 Preserve ordinary-to-exceptional dynamics; do not normalize each interaction independently. Program meters use BS.1770 with dual-mono compensation for mono effects delivered to stereo. Keep representative true peaks below −1 dBTP and check complete interactions.
 

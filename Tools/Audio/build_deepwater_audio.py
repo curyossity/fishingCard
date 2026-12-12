@@ -106,25 +106,11 @@ def build():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     REVIEW.mkdir(parents=True, exist_ok=True)
     for i in range(3):
-        card, rim, shaker = f"card_{i + 1}", f"rim_{i + 1}", f"shaker_{i + 1}"
-        cue("TagSelect", .15, [layer(card, .13, gain=-4), layer("pizzicato", .13, 12, -15)], "Interface", -13, 180, .07, i)
-        cue("TagDeselect", .13, [layer(card, .10, -2, -6)], "Interface", -15, 180, .07, i)
+        card, rim = f"card_{i + 1}", f"rim_{i + 1}"
         cue("Preview", .13, [layer(card, .12, gain=-5)], "Interface", -16, 180, .075, i)
-        cue("SlotTick", .055, [layer(shaker, .05, lowpass=4200, highpass=900)], "Motion", -25, 220, .045, i)
         cue("Addition", .23, [layer("harp", .22, 0, -3), layer(rim, .04, gain=-13)], "Score", -10, 90, 0, i)
         cue("Multiplier", .32, [layer("harp", .31, 7, -3), layer("pizzicato", .25, 12, -5), layer("kick", .11, gain=-13), layer(card, .055, gain=-20)], "Score", -8, 65, 0, i)
         cue("Attach", .26, [layer(card, .17, gain=-4), layer(rim, .10, -4, -10), layer("pizzicato", .23, 0, -11)], "Score", -9, 70, 0, i)
-    cue("SlotStart", .25, [layer("shuffle", .17, gain=-8), layer("pizzicato", .24, gain=-6), layer("kick", .1, gain=-10)], "Motion", -9, 110)
-    roll = []
-    for i in range(12):
-        roll.append(layer(f"shaker_{i % 3 + 1}", .09, gain=-8 - (i % 2) * 4, at=i * .075, lowpass=2900, highpass=700))
-    cue("SlotRoll", .935, roll, "Motion", -27, 240, loop=True)
-    for i, note in enumerate([0, 5, 7]):
-        cue(f"SlotStop{i + 1}", .20, [layer(f"rim_{i + 1}", .08, gain=-8), layer("harp", .19, note, -7), layer("kick", .09, gain=-18)], "Motion", -10, 100)
-    cue("SlotLock", .16, [layer("rim_1", .07, gain=-9), layer("pizzicato", .15, 12, -7)], "Interface", -13, 160)
-    cue("SlotUnlock", .15, [layer("card_2", .10, gain=-9), layer("pizzicato", .13, 7, -10)], "Interface", -15, 160)
-    cue("Pair", .29, [layer("harp", .20, 7, -5), layer("harp", .20, 12, -6, .075)], "Score", -13, 80)
-    cue("Triple", .55, [layer("pizzicato", .30, 0, -7), layer("harp", .28, 7, -7), layer("harp", .31, 12, -5, .09), layer("harp", .30, 19, -10, .20)], "Score", -9, 60)
     cue("Reveal", .30, [layer("card_3", .22, gain=-8), layer("harp", .28, -5, -10)], "Interface", -15, 160)
     cue("Strike", .10, [layer("rim_1", .06, -5, -9), layer("card_1", .08, gain=-14)], "Motion", -12, 100)
     cue("Good", .22, [layer("pizzicato", .20, 12, -3), layer("harp", .20, 0, -10)], "Score", -10, 80)
@@ -150,9 +136,6 @@ def audition():
         for at, name_, pitch, gain, pan in events:
             meta = next(x for x in MANIFEST if x["cue"] == name_)
             clip, _ = sf.read(ROOT / meta["file"])
-            if name_ == "SlotRoll":
-                frames = round((1.35 - at) * RATE)
-                clip = fade(np.tile(clip, int(np.ceil(frames / len(clip))))[:frames], .04, .04)
             if pitch != 1:
                 clip = signal.resample(clip, round(len(clip) / pitch))
             clip *= db(meta["gainDb"] + gain)
@@ -163,11 +146,6 @@ def audition():
         sf.write(REVIEW / (name + ".wav"), audio, RATE, subtype="PCM_16")
         (REVIEW / (name + ".json")).write_text(json.dumps(dict(note="Authored sound storyboard; actual runtime schedules are exported separately by Unity checks.", events=frozen), indent=2) + "\n", encoding="utf-8")
 
-    launch = [(0, "SlotStart", 1, 0, 0), (.02, "SlotRoll", 1, 0, 0)]
-    launch += [(i * .14 + .12, "SlotTick", 1, 0, (-.12 if i % 2 else .12)) for i in range(5)]
-    launch += [(t, f"SlotStop{i + 1}", 1, 0, (i - 1) * .16) for i, t in enumerate([1.05, 1.20, 1.35])]
-    render("DiscoverTriple", launch + [(1.44, "Triple", 1, 0, 0)], 2.1)
-    render("DiscoverOrdinary", launch, 1.95)
     e = [(0, "Strike", 1, 0, 0), (.076, "Perfect", 1, 0, 0)]
     for i in range(3):
         e += [(.18 + i * .29 + .29 * .3, "Travel", 1, 0, -.1), (.18 + i * .29 + .29 * .76, "Addition", 2 ** ([0, 3, 5][i] / 12), 0, 0)]

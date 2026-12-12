@@ -14,16 +14,14 @@ public static class DeepwaterAudioSetup
     [Serializable] private sealed class Manifest { public int version; public Cue[] cues; }
     [Serializable] private sealed class Cue { public string cue, file, category; public float gainDb, cooldown, pitchGrowth, intensityGainDb, impactAt; public int priority; }
 
-    /// <summary>Updates only audio assets/components in the four existing phase prefabs; source artwork and scene routes stay intact.</summary>
+    /// <summary>Updates only audio assets/components in the phase prefabs; source artwork and scene routes stay intact.</summary>
     [MenuItem("Fishing Cards/Audio/Install Deepwater Sound Direction")]
     public static void Install()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Install audio outside Play mode.");
         ImportLibrary(); EnsureBuses();
-        Edit(TackleDiscoverArtSetup.PrefabPath, ConfigureDiscover);
         Edit(LandingChallengeSetup.PrefabPath, ConfigureLanding);
         Edit(RigBuildingSetup.PrefabPath, ConfigureBuild);
-        Edit(SlotMachineSetup.PreparationPath, ConfigurePreparation);
         if (AssetDatabase.LoadAssetAtPath<GameObject>(TacklePhaseTransitionSetup.PrefabPath) != null) Edit(TacklePhaseTransitionSetup.PrefabPath, ConfigureTransition);
         AssetDatabase.SaveAssets();
     }
@@ -49,7 +47,7 @@ public static class DeepwaterAudioSetup
         for (int i = 0; i < groups.Length; i++)
         {
             var row = entries.GetArrayElementAtIndex(i); var first = groups[i].First();
-            row.FindPropertyRelative("Cue").enumValueIndex = (int)Enum.Parse(typeof(DeepwaterSoundCue), first.cue);
+            row.FindPropertyRelative("Cue").intValue = (int)Enum.Parse(typeof(DeepwaterSoundCue), first.cue);
             row.FindPropertyRelative("Bus").enumValueIndex = (int)Enum.Parse(typeof(DeepwaterSoundBus), first.category);
             row.FindPropertyRelative("GainDb").floatValue = first.gainDb;
             row.FindPropertyRelative("Priority").intValue = first.priority;
@@ -61,21 +59,6 @@ public static class DeepwaterAudioSetup
             foreach (var take in groups[i]) takes.GetArrayElementAtIndex(index++).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(take.file);
         }
         data.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(library);
-    }
-
-    /// <summary>Keeps the existing reel loop and revision owner, with all one-shots routed through the shared cue player.</summary>
-    public static void ConfigureDiscover(GameObject root)
-    {
-        var host = root.GetComponent<TackleSlotAudio>(); if (host == null) return;
-        var player = ConfigurePlayer(root, 8); var data = new SerializedObject(host); Bind(data, "sound", player);
-        string[] fields = { "start", "roll", "tick", "stop", "latch", "unlatch", "pair", "triple" };
-        var cues = new[] { DeepwaterSoundCue.SlotStart, DeepwaterSoundCue.SlotRoll, DeepwaterSoundCue.SlotTick, DeepwaterSoundCue.SlotStop1,
-            DeepwaterSoundCue.SlotLock, DeepwaterSoundCue.SlotUnlock, DeepwaterSoundCue.Pair, DeepwaterSoundCue.Triple };
-        for (int i = 0; i < fields.Length; i++) Bind(data, fields[i], player.Library.Find(cues[i]).Takes[0]);
-        var loop = (AudioSource)data.FindProperty("rolling").objectReferenceValue;
-        loop.outputAudioMixerGroup = Buses()[(int)DeepwaterSoundBus.Motion]; loop.priority = 240;
-        loop.clip = player.Library.Find(DeepwaterSoundCue.SlotRoll).Takes[0]; loop.playOnAwake = false; loop.spatialBlend = 0; loop.loop = true;
-        data.ApplyModifiedPropertiesWithoutUndo();
     }
 
     /// <summary>Binds score scheduling and encounter/failure acknowledgments to the same authored acoustic palette.</summary>
@@ -119,13 +102,6 @@ public static class DeepwaterAudioSetup
         Bind(data, "voice", root.GetComponentsInChildren<AudioSource>(true).First(s => !s.loop));
         Bind(data, "clipSnap", player.Library.Find(DeepwaterSoundCue.Attach).Takes[0]);
         Bind(data, "upgradeSound", player.Library.Find(DeepwaterSoundCue.Upgrade).Takes[0]); data.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    /// <summary>Gives deliberate tag changes a quiet paper acknowledgment; focus and hover stay silent.</summary>
-    public static void ConfigurePreparation(GameObject root)
-    {
-        var host = root.GetComponent<SlotTagPreparationView>(); if (host == null) return;
-        var player = ConfigurePlayer(root, 4); var data = new SerializedObject(host); Bind(data, "sound", player); data.ApplyModifiedPropertiesWithoutUndo();
     }
 
     /// <summary>Gives the Black Market screen a small voice pool for its signing stamp.</summary>

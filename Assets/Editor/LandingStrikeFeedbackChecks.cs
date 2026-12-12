@@ -52,7 +52,7 @@ public static class LandingStrikeFeedbackChecks
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result="Running";checks=0;var owner=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation();Application.runInBackground=true;owner.StartCoroutine(Run());
+        owner.SetDebugSaveResetPending(true);Application.runInBackground=true;owner.StartCoroutine(Run());
     }
 
     /// <summary>Checks direct versus enabling creatures, offscreen sources, assistance, attempts and terminal receipt ownership.</summary>
@@ -60,11 +60,10 @@ public static class LandingStrikeFeedbackChecks
     {
         Directory.CreateDirectory(Output);
         var harbor=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();var owner=harbor.Controller;
-        owner.TryPrepareSlotTags(new[]{"Armored","Predator","Schooling","Anchored"});harbor.TryStartNewRun();
-        var prep=new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();yield return null;
+        harbor.TryStartNewRun();
+        BlackMarketChecks.SetSailThroughMarket();yield return null;
         foreach(string name in new[]{"Sardine","Glass Minnow","Mackerel","Cuttlefish","Peacock Worm","Squid","Cleaner Shrimp","Sea Sponge","Moonlit Ray","Flounder"})Acquire(owner.Rig,Card(name));
-        Force(owner,Card("Cod"));yield return Accept(owner);
+        Force(owner,Card("Cod"));yield return Enter(owner);
         var landing=UnityEngine.Object.FindAnyObjectByType<TackleLandingPresentation>();var feedback=landing.GetComponent<LandingStrikeFeedback>();
         var data=new SerializedObject(feedback);
         var landingStage=landing.transform.Find("1920x1080 Stage");
@@ -102,7 +101,7 @@ public static class LandingStrikeFeedbackChecks
         var recoveryLabel=(TMP_Text)data.FindProperty("attemptFeedback").objectReferenceValue;recoveryLabel.ForceMeshUpdate();
         Check(!recoveryLabel.isTextOverflowing,"Recovery attribution is clipped inside the attempts display.");
         Capture(landing.gameObject,"Attempt-Recovery.png",1920,1080);
-        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Land",Private).Invoke(null,new object[]{owner,true});yield return null;
+        yield return RigBuildingSceneChecks.Land(owner, true);yield return null;
         var build=UnityEngine.Object.FindAnyObjectByType<RigBuildingView>();var buildFeedback=build.GetComponent<LandingStrikeFeedback>();
         var winning=owner.LastLandingStrike;
         Check(buildFeedback.Shown==winning&&winning.Score.Points>0,"Winning hit was lost during Build handoff.");
@@ -110,17 +109,17 @@ public static class LandingStrikeFeedbackChecks
         Capture(build.gameObject,"Winning-Hit-Build.png",1920,1080);
         var commit=(UnityEngine.UI.Button)new SerializedObject(build).FindProperty("commit").objectReferenceValue;CheckButton(commit);commit.onClick.Invoke();yield return null;
         Check(owner.Landing.LastScore==null&&owner.LastLandingStrike==winning,"Following encounter changed the frozen winning receipt.");
-        Force(owner,Card("Sardine"));yield return Accept(owner);
+        Force(owner,Card("Sardine"));yield return Enter(owner);
         Check(feedback.Shown==null&&feedback.ContributorCount==0&&!landing.GetComponentsInChildren<LandingActivationView>().Any(),"A new encounter inherited old hit feedback.");
-        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Land",Private).Invoke(null,new object[]{owner,true});yield return null;
+        yield return RigBuildingSceneChecks.Land(owner, true);yield return null;
         var upgraded=owner.Rig.FindSpecies(Card("Sardine").UniqueId);
         Check(upgraded.Level==2&&owner.RigUpgradeFeedbackVisible,"Duplicate did not use automatic upgrade feedback.");
         Check(owner.LastLandingStrike.Members.Single(m=>m.Definition==Card("Sardine")).Level==1,"Upgrade rewrote pre-hit source level.");
         Check(buildFeedback.Shown==owner.LastLandingStrike,"Duplicate handoff lost its winning hit.");
         Capture(build.gameObject,"Winning-Hit-Upgrade.png",1920,1080);
         double until=Time.realtimeSinceStartupAsDouble+4;while(owner.RigUpgradeFeedbackVisible&&Time.realtimeSinceStartupAsDouble<until)yield return null;
-        yield return Accept(owner);
-        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Land",Private).Invoke(null,new object[]{owner,false});yield return null;
+        yield return Enter(owner);
+        yield return RigBuildingSceneChecks.Land(owner, false);yield return null;
         Check(!owner.RunActive&&owner.Rig.Members.Length==0,"Failure did not clear the temporary rig.");
         Check(owner.LastLandingStrike!=null&&owner.LastLandingStrike.Members.Count>0,"Failure cleanup lost source identities.");
         Result="Passed "+checks+" live strike-feedback checks";
@@ -128,7 +127,7 @@ public static class LandingStrikeFeedbackChecks
     }
     /// <summary>Captures authored phase geometry and all native feedback layers.</summary>
     private static void Capture(GameObject phase,string name,int width,int height)
-    { Canvas.ForceUpdateCanvases();SlotMachineSceneChecks.Capture(phase.GetComponent<Canvas>(),name,width,height,Output); }
+    { Canvas.ForceUpdateCanvases();CanvasCapture.Capture(phase.GetComponent<Canvas>(),name,width,height,Output); }
     /// <summary>Checks the real raycast destination while the overlay is visible.</summary>
     private static void CheckButton(UnityEngine.UI.Button button)
     {
@@ -150,9 +149,9 @@ public static class LandingStrikeFeedbackChecks
         Check(model.Revision>revision,"Timed out waiting for strike.");
     }
     /// <summary>Uses the existing deterministic selector fixture without editing creature definitions.</summary>
-    private static void Force(FishingRunController owner,CardDefinition card)=>typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature",Private).Invoke(null,new object[]{owner,card});
-    /// <summary>Uses real Discover acceptance after its presentation has settled.</summary>
-    private static IEnumerator Accept(FishingRunController owner)=>(IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Accept",Private).Invoke(null,new object[]{owner});
+    private static void Force(FishingRunController owner,CardDefinition card)=>RigBuildingSceneChecks.ForceNextCreature(owner, card);
+    /// <summary>Chooses a node through the real map command once input is ready.</summary>
+    private static IEnumerator Enter(FishingRunController owner)=>RigBuildingSceneChecks.Enter(owner);
     /// <summary>Loads installed species content without altering authoring.</summary>
     private static CardDefinition Card(string name)=>AssetDatabase.FindAssets("t:CardDefinition",new[]{"Assets/Cards"}).Select(g=>AssetDatabase.LoadAssetAtPath<CardDefinition>(AssetDatabase.GUIDToAssetPath(g))).Single(c=>c.DisplayName==name);
     /// <summary>Seeds only the disposable test rig through its transactional owner.</summary>

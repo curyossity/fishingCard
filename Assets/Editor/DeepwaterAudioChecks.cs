@@ -31,12 +31,12 @@ public static class DeepwaterAudioChecks
                 Check(clip != null && clip.channels == 1 && clip.frequency == 48000 && clip.loadState == AudioDataLoadState.Loaded, "Cue not ready for immediate 2D playback: " + cue);
                 var pcm = new float[clip.samples]; Check(clip.GetData(pcm, 0), "PCM unavailable: " + cue);
                 Check(pcm.Any(v => Math.Abs(v) > .01) && pcm.All(v => Math.Abs(v) <= .65), "Silent or clipped cue: " + cue);
-                Check(cue == DeepwaterSoundCue.SlotRoll || cue == DeepwaterSoundCue.BubbleStream ? Math.Abs(pcm[0] - pcm.Last()) < .001 : Math.Abs(pcm[0]) < .001 && Math.Abs(pcm.Last()) < .001, "Non-seamless cue edge: " + cue);
+                Check(cue == DeepwaterSoundCue.BubbleStream ? Math.Abs(pcm[0] - pcm.Last()) < .001 : Math.Abs(pcm[0]) < .001 && Math.Abs(pcm.Last()) < .001, "Non-seamless cue edge: " + cue);
                 var importer = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(clip));
                 Check(importer.defaultSampleSettings.compressionFormat == AudioCompressionFormat.PCM && importer.defaultSampleSettings.loadType == AudioClipLoadType.DecompressOnLoad && importer.defaultSampleSettings.preloadAudioData, "Lossy or deferred short cue: " + cue);
             }
         }
-        foreach (string path in new[] { TackleDiscoverArtSetup.PrefabPath, LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath, SlotMachineSetup.PreparationPath })
+        foreach (string path in new[] { LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath })
         {
             var root = AssetDatabase.LoadAssetAtPath<GameObject>(path); var player = root.GetComponent<DeepwaterSoundPlayer>();
             Check(player != null && player.Library == library, "Phase uses another palette: " + path);
@@ -182,7 +182,7 @@ public static class DeepwaterAudioChecks
             Check(player.PlayedCount == before, "Muted cue was scheduled.");
             GameAudioPreferences.SetSoundEnabled(true); yield return null;
             Check(root.GetComponentsInChildren<AudioSource>(true).All(s => !s.isPlaying), "Unmute replayed a stale celebration.");
-            player.PlayFrozen(DeepwaterSoundCue.Triple, player.Select(DeepwaterSoundCue.Triple), 1, .1f, AudioSettings.dspTime + 4);
+            player.PlayFrozen(DeepwaterSoundCue.PayoutMedium, player.Select(DeepwaterSoundCue.PayoutMedium), 1, .1f, AudioSettings.dspTime + 4);
             root.SetActive(false);
             Check(root.GetComponentsInChildren<AudioSource>(true).All(s => !s.isPlaying), "Phase exit retained future reward audio.");
             Result = "Passed " + checks + " audio schedule/voice checks";

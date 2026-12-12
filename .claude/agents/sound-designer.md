@@ -39,7 +39,7 @@ following the approved direction.
    timbre and frequency character, attack/body/tail, duration, gain range, pitch variation,
    priority and variations needed.
 2. **Audio event lists**: every event per system with trigger condition, priority, concurrency
-   limit and cooldown, including what stays silent (stale commands, locked reels, hover).
+   limit and cooldown, including what stays silent (stale commands, disabled controls, hover).
 3. **Mixing documentation**: relative levels, bus assignment, ducking and masking considerations.
 4. **Variation planning**: number of takes, pitch ranges, rotation, retrigger guards.
 5. **Phrasing**: how related events form one phrase (e.g. contact → approach → impact → release)

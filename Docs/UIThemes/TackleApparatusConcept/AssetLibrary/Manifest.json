@@ -12,10 +12,6 @@
         "id": "38e9e9ec-a6d5-8050-8008-e7b1dd775f52",
         "name": "05 - Common UI Assets"
       },
-      "discover": {
-        "id": "38e9e9ec-a6d5-8050-8008-e7b1dd7a566e",
-        "name": "06 - Discover UI Assets"
-      },
       "landing": {
         "id": "38e9e9ec-a6d5-8050-8008-e7b1dd7c6506",
         "name": "07 - Landing UI Assets"
@@ -30,7 +26,7 @@
       }
     }
   },
-  "assetCount": 50,
+  "assetCount": 44,
   "assets": [
     {
       "id": "TA-013",
@@ -40,7 +36,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5a11b65d6",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5a1250fcf",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -103,7 +98,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d27bb97f",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d2855f0b",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -156,7 +150,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d294124e",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d29cad67",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -209,7 +202,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d2ad4f11",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d2b914a1",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -262,7 +254,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d2c936ba",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d2d232e4",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -325,7 +316,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d2e04ee3",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d2e85c61",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -378,7 +368,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d2f687f2",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d2ff64ca",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -441,7 +430,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d30f1f9f",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d318d6f8",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -504,7 +492,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d3262184",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d32e187d",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -567,7 +554,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d33bec04",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d346f6f3",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -630,7 +616,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d357cedd",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d36217bb",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -693,7 +678,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d3711d5b",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d38a4c2f",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -756,7 +740,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d3c0085e",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d3e0f7c7",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -819,7 +802,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d4149c2a",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d42df4d2",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -882,7 +864,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d45659f7",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d474ed97",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -945,7 +926,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d4afa092",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d4bc2bcf",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -998,7 +978,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d4d0f98b",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d4dfbaeb",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1051,7 +1030,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d4fad11f",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d510eb63",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1104,7 +1082,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d534102c",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d54aff21",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1157,7 +1134,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d568a311",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d57cbc28",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1210,7 +1186,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d5d3754c",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d5f116da",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1263,7 +1238,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d61f5c17",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d63cc96e",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1316,7 +1290,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d669161a",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d6832eda",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1369,7 +1342,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d6a4f343",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d6b7079f",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1422,7 +1394,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d6ccd7cf",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d6db17e0",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1475,7 +1446,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d6f52063",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d702f043",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1528,7 +1498,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b5d71a06ed",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b5d7294c21",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -1582,312 +1551,6 @@
         41,
         40
       ]
-    },
-    {
-      "id": "TA-025",
-      "name": "reel-drum",
-      "page": "discover",
-      "pageId": "38e9e9ec-a6d5-8050-8008-e7b1dd7a566e",
-      "boardId": "38e9e9ec-a6d5-8050-8008-e7b5eb008108",
-      "componentId": "38e9e9ec-a6d5-8050-8008-e7b5eb08956a",
-      "uses": [
-        "discover"
-      ],
-      "alpha": true,
-      "runtimeTextBaked": false,
-      "kind": null,
-      "source": "discover",
-      "sourceIndex": 0,
-      "crop": [
-        126,
-        58,
-        412,
-        490
-      ],
-      "sourceNativeSize": [
-        412,
-        490
-      ],
-      "baseMasterSize": [
-        412,
-        490
-      ],
-      "exportSize": [
-        412,
-        490
-      ],
-      "displaySize": [
-        310,
-        365
-      ],
-      "borderPixels": null,
-      "resolutionMethod": "Original artwork and initial sprite dimensions",
-      "exportPath": "Exports/Discover/reel-drum.png",
-      "verifiedPngSize": [
-        412,
-        490
-      ],
-      "sha256": "7ccc667b60ed30086637625f54ce9aa0e225eb520d89b8e6eafdb33e65b5c8e4",
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "unityBorderLBRT": null
-    },
-    {
-      "id": "TA-026",
-      "name": "reel-bezel",
-      "page": "discover",
-      "pageId": "38e9e9ec-a6d5-8050-8008-e7b1dd7a566e",
-      "boardId": "38e9e9ec-a6d5-8050-8008-e7b5eb138ffd",
-      "componentId": "38e9e9ec-a6d5-8050-8008-e7b5eb1b26f0",
-      "uses": [
-        "discover"
-      ],
-      "alpha": true,
-      "runtimeTextBaked": false,
-      "kind": null,
-      "source": "discover",
-      "sourceIndex": 1,
-      "crop": [
-        654,
-        60,
-        526,
-        487
-      ],
-      "sourceNativeSize": [
-        526,
-        487
-      ],
-      "baseMasterSize": [
-        526,
-        487
-      ],
-      "exportSize": [
-        526,
-        487
-      ],
-      "displaySize": [
-        345,
-        400
-      ],
-      "borderPixels": null,
-      "resolutionMethod": "Original artwork and initial sprite dimensions",
-      "exportPath": "Exports/Discover/reel-bezel.png",
-      "verifiedPngSize": [
-        526,
-        487
-      ],
-      "sha256": "5476860f44fbd16b54499e7fff68bafc66811618974e3fb9e53887dbc724b659",
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "unityBorderLBRT": null
-    },
-    {
-      "id": "TA-027",
-      "name": "lock-lever-locked",
-      "page": "discover",
-      "pageId": "38e9e9ec-a6d5-8050-8008-e7b1dd7a566e",
-      "boardId": "38e9e9ec-a6d5-8050-8008-e7b5eb2643ac",
-      "componentId": "38e9e9ec-a6d5-8050-8008-e7b5eb2d4e50",
-      "uses": [
-        "discover"
-      ],
-      "alpha": true,
-      "runtimeTextBaked": false,
-      "kind": null,
-      "source": "discover",
-      "sourceIndex": 2,
-      "crop": [
-        197,
-        609,
-        259,
-        313
-      ],
-      "sourceNativeSize": [
-        259,
-        313
-      ],
-      "baseMasterSize": [
-        259,
-        313
-      ],
-      "exportSize": [
-        259,
-        313
-      ],
-      "displaySize": [
-        75,
-        90
-      ],
-      "borderPixels": null,
-      "resolutionMethod": "Original artwork and initial sprite dimensions",
-      "exportPath": "Exports/Discover/lock-lever-locked.png",
-      "verifiedPngSize": [
-        259,
-        313
-      ],
-      "sha256": "3333dc5d7a8e8edc9ef3e78d023f55d64014e2a501963c707f97ce6778f73b67",
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "unityBorderLBRT": null
-    },
-    {
-      "id": "TA-028",
-      "name": "lock-lever-open",
-      "page": "discover",
-      "pageId": "38e9e9ec-a6d5-8050-8008-e7b1dd7a566e",
-      "boardId": "38e9e9ec-a6d5-8050-8008-e7b5eb3907f9",
-      "componentId": "38e9e9ec-a6d5-8050-8008-e7b5eb4326b4",
-      "uses": [
-        "discover"
-      ],
-      "alpha": true,
-      "runtimeTextBaked": false,
-      "kind": null,
-      "source": "discover",
-      "sourceIndex": 3,
-      "crop": [
-        787,
-        689,
-        262,
-        233
-      ],
-      "sourceNativeSize": [
-        262,
-        233
-      ],
-      "baseMasterSize": [
-        262,
-        233
-      ],
-      "exportSize": [
-        262,
-        233
-      ],
-      "displaySize": [
-        75,
-        75
-      ],
-      "borderPixels": null,
-      "resolutionMethod": "Original artwork and initial sprite dimensions",
-      "exportPath": "Exports/Discover/lock-lever-open.png",
-      "verifiedPngSize": [
-        262,
-        233
-      ],
-      "sha256": "779d2c3bf12b2493d9db558f844ea7f4d78e278d6975cd1e01c7b60c20816a8f",
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "unityBorderLBRT": null
-    },
-    {
-      "id": "TA-029",
-      "name": "match-lamps-on",
-      "page": "discover",
-      "pageId": "38e9e9ec-a6d5-8050-8008-e7b1dd7a566e",
-      "boardId": "38e9e9ec-a6d5-8050-8008-e7b5eb5b3414",
-      "componentId": "38e9e9ec-a6d5-8050-8008-e7b5eb6c4050",
-      "uses": [
-        "discover"
-      ],
-      "alpha": true,
-      "runtimeTextBaked": false,
-      "kind": null,
-      "source": "discover",
-      "sourceIndex": 4,
-      "crop": [
-        84,
-        1041,
-        457,
-        116
-      ],
-      "sourceNativeSize": [
-        457,
-        116
-      ],
-      "baseMasterSize": [
-        457,
-        116
-      ],
-      "exportSize": [
-        457,
-        116
-      ],
-      "displaySize": [
-        260,
-        65
-      ],
-      "borderPixels": null,
-      "resolutionMethod": "Original artwork and initial sprite dimensions",
-      "exportPath": "Exports/Discover/match-lamps-on.png",
-      "verifiedPngSize": [
-        457,
-        116
-      ],
-      "sha256": "b5958db410fa91761f14fcd0be2b8ffe05804a77082badfedfc69ba040d5f803",
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "unityBorderLBRT": null
-    },
-    {
-      "id": "TA-030",
-      "name": "match-lamps-off",
-      "page": "discover",
-      "pageId": "38e9e9ec-a6d5-8050-8008-e7b1dd7a566e",
-      "boardId": "38e9e9ec-a6d5-8050-8008-e7b5eb8c640e",
-      "componentId": "38e9e9ec-a6d5-8050-8008-e7b5eb9e8056",
-      "uses": [
-        "discover"
-      ],
-      "alpha": true,
-      "runtimeTextBaked": false,
-      "kind": null,
-      "source": "discover",
-      "sourceIndex": 5,
-      "crop": [
-        669,
-        1042,
-        496,
-        112
-      ],
-      "sourceNativeSize": [
-        496,
-        112
-      ],
-      "baseMasterSize": [
-        496,
-        112
-      ],
-      "exportSize": [
-        496,
-        112
-      ],
-      "displaySize": [
-        260,
-        65
-      ],
-      "borderPixels": null,
-      "resolutionMethod": "Original artwork and initial sprite dimensions",
-      "exportPath": "Exports/Discover/match-lamps-off.png",
-      "verifiedPngSize": [
-        496,
-        112
-      ],
-      "sha256": "757e20dc5b6148a9daafe276c9c89f133c8821cdc35212b0a5edcef3c0988cc1",
-      "pivot": [
-        0.5,
-        0.5
-      ],
-      "unityBorderLBRT": null
     },
     {
       "id": "TA-031",
@@ -2365,7 +2028,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b7097e1b5d",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b7098fc831",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -2420,7 +2082,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b7099c9042",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b709add9db",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -2465,7 +2126,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b709ba4899",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b709cba99e",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -2510,7 +2170,6 @@
       "boardId": "38e9e9ec-a6d5-8050-8008-e7b709e54aa9",
       "componentId": "38e9e9ec-a6d5-8050-8008-e7b709fe93d7",
       "uses": [
-        "discover",
         "landing",
         "placement"
       ],
@@ -2858,16 +2517,6 @@
       ]
     },
     {
-      "name": "ReelCell",
-      "id": "38e9e9ec-a6d5-8050-8008-e7c44e4ffa3d",
-      "mainId": "38e9e9ec-a6d5-8050-8008-e7c44e29c45f",
-      "fields": [
-        "SymbolViewport",
-        "CurrentSymbol",
-        "TagLabel"
-      ]
-    },
-    {
       "name": "LandingTrack",
       "id": "38e9e9ec-a6d5-8050-8008-e7c46671bca7",
       "mainId": "38e9e9ec-a6d5-8050-8008-e7c465f55a19",
@@ -2921,10 +2570,6 @@
     {
       "name": "Typography",
       "id": "38e9e9ec-a6d5-8050-8008-e7b7125ab754"
-    },
-    {
-      "name": "Discover",
-      "id": "38e9e9ec-a6d5-8050-8008-e7b7ba6984f3"
     },
     {
       "name": "Landing",
@@ -3009,15 +2654,6 @@
       "key": "creatures",
       "file": "Sources/creatures.png",
       "promptFile": "Sources/creatures-prompt.txt",
-      "width": 1254,
-      "height": 1254,
-      "generator": "Built-in image generation tool",
-      "reference": "Approved Tackle Apparatus concept artwork"
-    },
-    {
-      "key": "discover",
-      "file": "Sources/discover.png",
-      "promptFile": "Sources/discover-prompt.txt",
       "width": 1254,
       "height": 1254,
       "generator": "Built-in image generation tool",

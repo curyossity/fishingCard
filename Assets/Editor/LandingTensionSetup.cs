@@ -30,12 +30,12 @@ public static class LandingTensionSetup
     public const int MeterSegments = 8;
     private const float MeterWidth = 10, MeterGap = 1;
     /// <summary>The strip's own art (Tools/Art/make_overkill_strip.py), painted at twice the strip's size.</summary>
-    public const string StripArtPath = TackleDiscoverArtSetup.Root + "Art/Common/overkill-strip.png";
+    public const string StripArtPath = TackleArtSetup.Root + "Art/Common/overkill-strip.png";
     /// <summary>The strip art's 9-slice: its chamfered ends with their rivets (left, bottom, right, top, in texture pixels).</summary>
     private static readonly Vector4 StripBorder = new Vector4(50, 18, 50, 18);
     /// <summary>Reference size of a lamp spark.</summary>
     private const float SparkSize = 54;
-    private const string CommonRoot = TackleDiscoverArtSetup.Root + "Art/Common/";
+    private const string CommonRoot = TackleArtSetup.Root + "Art/Common/";
     private static readonly Color Cream = new Color32(233, 220, 177, 255), LastCastRed = new Color32(196, 28, 24, 255);
 
     [MenuItem("Fishing Cards/Landing Feedback/Install Landing Tension")]

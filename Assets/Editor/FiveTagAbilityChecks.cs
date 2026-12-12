@@ -27,11 +27,9 @@ public static class FiveTagAbilityChecks
             Check(rig.Members.Length == 1 && rig.Members[0].Level == 2 && card.PrimaryAbility.Snapshot().Effects[0].Amount(1) == ability.Effects[0].Amount(1), "Upgrade changed the shared definition.");
         }
         var biome = AssetDatabase.LoadAssetAtPath<BiomeDefinition>("Assets/Biomes/Coastal Waters.asset");
-        var pool = SlotCreatureSelector.EligiblePool(biome.GetStandardCreaturePool(), biome.BiomeId, c => true);
-        Check(pool.Length == 23, "New creatures missing from the standard coastal pool, or Apex leaked into Discover.");
-        foreach (string tag in CreatureTagVocabulary.All) Check(pool.Any(c => SlotCreatureSelector.HasTag(c, tag)), "Missing tag coverage: " + tag);
-        Check(!EncounterRuntime.TryValidateActiveTags(new[] { "Fish", "Predator", "Armored", "Anchored" }, out _), "Retired tag accepted.");
-        Check(EncounterRuntime.TryValidateActiveTags(new[] { "Schooling", "Predator", "Armored", "Anchored" }, out _), "Four-of-five rejected.");
+        var pool = CreaturePool.EligiblePool(biome.GetStandardCreaturePool(), biome.BiomeId, c => true);
+        Check(pool.Length == 23, "New creatures missing from the standard coastal pool, or Apex leaked into the Navigate pool.");
+        foreach (string tag in CreatureTagVocabulary.All) Check(pool.Any(c => CreaturePool.HasTag(c, tag)), "Missing tag coverage: " + tag);
 
         var sardine = Card("Sardine"); var minnow = Card("Glass Minnow"); var mackerel = Card("Golden Mackerel");
         var rigGroup = Rig(sardine, mackerel, minnow);

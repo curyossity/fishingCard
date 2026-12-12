@@ -67,7 +67,7 @@ public static class LandingCreatureRevealSetup
             var label = rect.Find(name)?.GetComponent<TMP_Text>();
             if (label == null) label = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
             label.rectTransform.SetParent(rect, false);
-            label.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/PressStart2P.asset");
+            label.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/PressStart2P.asset");
             label.enableAutoSizing = true; label.fontSizeMin = 16; label.fontSizeMax = label.fontSize = 28;
             label.alignment = TextAlignmentOptions.Center; label.raycastTarget = false; label.text = "";
             label.rectTransform.anchorMin = label.rectTransform.anchorMax = label.rectTransform.pivot = new Vector2(.5f, .5f);

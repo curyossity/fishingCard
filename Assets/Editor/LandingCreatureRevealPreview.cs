@@ -96,7 +96,7 @@ public static class LandingCreatureRevealPreview
                     stage.Reveal.Finish(); stage.Message.text = instruction; if (stage.StrikeCaption != null) stage.StrikeCaption.text = "STRIKE";
                     var banner = stage.Reveal.Banner; banner.Stamp(rarity, Time.realtimeSinceStartupAsDouble - (t - timing.SettleAt));
                 }
-                SlotMachineSceneChecks.Capture(stage.Canvas, i.ToString("0000") + ".png", 1920, 1080, folder);
+                CanvasCapture.Capture(stage.Canvas, i.ToString("0000") + ".png", 1920, 1080, folder);
             }
         }
         finally
@@ -131,7 +131,7 @@ public static class LandingCreatureRevealPreview
     private static bool LandingReady(FishingRunController owner) => owner.RunActive && owner.UsesLandingChallenge && !owner.LandingFeedbackPending
         && !owner.AwaitingRigPlacement && owner.Landing.State == LandingChallengeState.Active;
 
-    /// <summary>Starts a preview expedition from the Harbor (saves protected) or accepts the current Discover result, forcing the given creature.</summary>
+    /// <summary>Starts a preview expedition from the Harbor (saves protected) or chooses a node on the current map, forcing the given creature.</summary>
     private static IEnumerator OpenLanding(FishingRunController owner, CardDefinition creature)
     {
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();
@@ -139,17 +139,13 @@ public static class LandingCreatureRevealPreview
         {
             if (!harbor.HubVisible) throw new InvalidOperationException("Return to the Harbor or open a Landing first.");
             owner.SetDebugSaveResetPending(true);
-            owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Elusive" }); harbor.TryStartNewRun();
-            ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
+            harbor.TryStartNewRun();
+            BlackMarketChecks.SetSailThroughMarket();
             yield return null;
         }
-        var ready = typeof(FishingRunController).GetProperty("CoreActionInputReady", BindingFlags.Instance | BindingFlags.NonPublic);
-        double deadline = Time.realtimeSinceStartupAsDouble + 15;
-        while (!(bool)ready.GetValue(owner) && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
-        typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature", Hidden).Invoke(null, new object[] { owner, creature });
-        SlotReelAnimationChecks.SettleForControlFixture(UnityEngine.Object.FindAnyObjectByType<SlotMachineView>(), owner);
-        yield return null;
-        if (!owner.TryAcceptSlotMachine(owner.SlotMachine.Revision)) throw new InvalidOperationException("Could not open Landing from the current phase; return to the Harbor or Discover.");
+        yield return RigBuildingSceneChecks.WaitForMap(owner);
+        RigBuildingSceneChecks.ForceNextCreature(owner, creature);
+        if (!RigBuildingSceneChecks.TryChooseFirstNode(owner)) throw new InvalidOperationException("Could not open Landing from the current phase; return to the Harbor or the map.");
         yield return null;
     }
 

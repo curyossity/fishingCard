@@ -42,7 +42,7 @@ public static class TackleCardTooltipChecks
     public static int ValidateAssets()
     {
         checks = 0;
-        foreach (string path in new[] { TackleDiscoverArtSetup.PrefabPath, LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath })
+        foreach (string path in new[] { LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath })
         {
             var root = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var host = root.GetComponent<TackleCardTooltip>(); Check(host != null, "Missing phase host: " + path);
@@ -54,7 +54,7 @@ public static class TackleCardTooltipChecks
             Check(!overlay.GetComponentsInChildren<UnityEngine.UI.Graphic>(true).Any(g => g.raycastTarget), "Tooltip graphic intercepts input.");
             Check(!overlay.GetComponentsInParent<UnityEngine.UI.RectMask2D>(true).Any(), "Tooltip is inside a clipping mask.");
         }
-        foreach (string path in new[] { TackleDiscoverArtSetup.RigPrefabPath, RigBuildingSetup.CabinetCardPath, RigBuildingSetup.RailCardPath })
+        foreach (string path in new[] { TackleArtSetup.RigPrefabPath, RigBuildingSetup.CabinetCardPath, RigBuildingSetup.RailCardPath })
         {
             var root = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var source = root.GetComponent<TackleCardTooltipSource>();
@@ -70,7 +70,7 @@ public static class TackleCardTooltipChecks
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result = "Running"; checks = 0;
         var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation(); Application.runInBackground = true; owner.StartCoroutine(Run());
+        owner.SetDebugSaveResetPending(true); Application.runInBackground = true; owner.StartCoroutine(Run());
     }
 
     /// <summary>Reaches Build through real Landing, then exercises the actual pooled cards and UI event handlers.</summary>
@@ -79,15 +79,14 @@ public static class TackleCardTooltipChecks
         Directory.CreateDirectory(Output);
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller;
         Check(!owner.RunActive, "Expected a fresh Harbor.");
-        owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
-        var prep = new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket(); yield return null;
+        harbor.TryStartNewRun();
+        BlackMarketChecks.SetSailThroughMarket(); yield return null;
         var sardine = Card("Sardine");
         foreach (string name in new[] { "Cleaner Shrimp", "Sardine", "Glass Minnow", "Cod" }) Acquire(owner.Rig, Card(name));
         Acquire(owner.Rig, sardine); Acquire(owner.Rig, sardine);
-        typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature", Private).Invoke(null, new object[] { owner, Card("Mackerel") });
-        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Accept", Private).Invoke(null, new object[] { owner });
-        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Land", Private).Invoke(null, new object[] { owner, true });
+        RigBuildingSceneChecks.ForceNextCreature(owner, Card("Mackerel"));
+        yield return RigBuildingSceneChecks.Enter(owner);
+        yield return RigBuildingSceneChecks.Land(owner, true);
         yield return null;
         var view = UnityEngine.Object.FindAnyObjectByType<RigBuildingView>(); var host = view.GetComponent<TackleCardTooltip>();
         var sources = view.GetComponentsInChildren<TackleCardTooltipSource>().Where(s => s.Member != null).ToArray();
@@ -147,7 +146,7 @@ public static class TackleCardTooltipChecks
     private static void Capture(RigBuildingView view, string file, int width, int height)
     {
         Canvas.ForceUpdateCanvases();
-        SlotMachineSceneChecks.Capture(view.GetComponent<Canvas>(), file, width, height, Output);
+        CanvasCapture.Capture(view.GetComponent<Canvas>(), file, width, height, Output);
         var host = view.GetComponent<TackleCardTooltip>(); var data = new SerializedObject(host);
         var panel = (RectTransform)data.FindProperty("panel").objectReferenceValue;
         Check(panel.rect.width == 460 && panel.rect.height > 100, "Tooltip geometry collapsed.");

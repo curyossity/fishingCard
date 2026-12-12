@@ -73,7 +73,7 @@ public sealed class DescentMapView : MonoBehaviour
     /// <summary>Whether Present would show the map for this state; lets the phase transition act before the switch.</summary>
     public bool WouldShow(FishingRunController owner) => owner != null && owner.UsesDescentMap && owner.RunActive
         && !owner.LandingFeedbackPending && !owner.LandingOutcomePending && !owner.RigAcquisitionFeedbackVisible
-        && (owner.AwaitingRouteChoice || owner.DescentMap == null && owner.SlotFailure != null);
+        && (owner.AwaitingRouteChoice || owner.DescentMap == null && owner.ExpeditionFailure != null);
 
     private void Awake() { descendInput.performed += OnDescendInput; }
     /// <summary>Enables only this phase's keyboard action.</summary>
@@ -94,7 +94,7 @@ public sealed class DescentMapView : MonoBehaviour
         title.text = (owner.CurrentBiome != null ? owner.CurrentBiome.DisplayName.ToUpperInvariant() : "DESCENT") + " / NAVIGATE";
         RefreshRig(owner.Rig.Members);
         haul.text = "HAUL " + owner.Rig.HaulValue;
-        string message = owner.SlotFailure ?? owner.DescentNotice;
+        string message = owner.ExpeditionFailure ?? owner.DescentNotice;
         notice.text = string.IsNullOrEmpty(message) ? "CHOOSE A ROUTE, THEN DESCEND" : message;
         var map = owner.DescentMap;
         if (map == null || map.Art == null)

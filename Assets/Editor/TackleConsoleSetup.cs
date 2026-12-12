@@ -5,19 +5,18 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Installs the Tackle Apparatus control console (the bottom bar under the machine) made by Tools/Art/make_control_console.py.
-/// The texture is exactly twice the 1310 x 165 Discover/Landing placement, so there it draws at one uniform scale; it is sliced
+/// The texture is exactly twice the 1310 x 165 Landing placement, so there it draws at one uniform scale; it is sliced
 /// at its two ends (corners, screws, vent) so any other width only lengthens the plain middle panel. Updates every prefab that
-/// uses the console in place, and is chained from the Discover, Landing, Navigate and Tag Preparation setups so regeneration keeps it.
+/// uses the console in place, and is chained from the Landing and Navigate setups so regeneration keeps it.
 /// </summary>
 public static class TackleConsoleSetup
 {
-    public const string ConsolePath = TackleDiscoverArtSetup.Root + "Art/Common/control-console.png";
+    public const string ConsolePath = TackleArtSetup.Root + "Art/Common/control-console.png";
     /// <summary>Texture size and the end caps kept whole (from make_control_console.py).</summary>
     public const int TextureWidth = 2620, TextureHeight = 330, LeftEnd = 239, RightEnd = 271;
     public static readonly string[] Prefabs =
     {
-        LandingChallengeSetup.PrefabPath, DescentMapSetup.PrefabPath, TackleDiscoverArtSetup.PrefabPath, SlotMachineSetup.PreparationPath,
-        "Assets/UIThemes/TackleApparatus/Prefabs/DiscoverCanvas-Compact.prefab", "Assets/UIThemes/TackleApparatus/Prefabs/DiscoverCanvas-Original.prefab"
+        LandingChallengeSetup.PrefabPath, DescentMapSetup.PrefabPath
     };
 
     /// <summary>Imports the console and re-slices every placement of it.</summary>
@@ -53,7 +52,7 @@ public static class TackleConsoleSetup
 
     /// <summary>
     /// Slices every console image under the root so its ends keep the texture's proportions at the placement's height: at the
-    /// 1310 x 165 Discover/Landing size that is exactly half scale everywhere. Returns how many images it configured.
+    /// 1310 x 165 Navigate/Landing size that is exactly half scale everywhere. Returns how many images it configured.
     /// </summary>
     public static int Configure(GameObject root)
     {

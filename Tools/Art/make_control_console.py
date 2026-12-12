@@ -3,7 +3,7 @@
 Input:  Docs/UIThemes/TackleApparatusConcept/ControlConsole/control-console-source.png
 Output: Assets/UIThemes/TackleApparatus/Art/Common/control-console.png (replaced in place, so its Unity GUID survives).
 
-The bar is drawn at 1310 x 165 on the Discover and Landing screens, a longer shape than the painted source. Instead of
+The bar is drawn at 1310 x 165 on the Navigate and Landing screens, a longer shape than the painted source. Instead of
 stretching it, the source is cropped to its visible bounds and scaled uniformly to twice the display height. Its two ends
 (chamfered corners, screws and the vent) are kept whole, and the middle panel is lengthened by laying the source middle
 followed by its mirror image (so that join is seamless), with a short crossfade into the right end. The result is exactly

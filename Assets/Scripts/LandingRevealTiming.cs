@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Rarity-scaled pacing for the encounter creature's entrance into the Landing machine. Presentation only: rarity is already
-/// resolved by Discover, and the reveal never alters the creature, its Resistance or the challenge's motion.
+/// resolved by the chosen Navigate node, and the reveal never alters the creature, its Resistance or the challenge's motion.
 /// </summary>
 public readonly struct LandingRevealTiming
 {

@@ -48,8 +48,8 @@ public static class DescentMapChecks
 
         // Generation: fixed per seed, Apex where authored, only tags (different ones) on the first depth, no treasure, only offered
         // tags/rarities.
-        var eligible = SlotCreatureSelector.EligiblePool(biome.GetStandardCreaturePool(), biome.BiomeId, null);
-        var tags = CreatureTagVocabulary.All.Where(t => eligible.Any(c => SlotCreatureSelector.HasTag(c, t))).ToList();
+        var eligible = CreaturePool.EligiblePool(biome.GetStandardCreaturePool(), biome.BiomeId, null);
+        var tags = CreatureTagVocabulary.All.Where(t => eligible.Any(c => CreaturePool.HasTag(c, t))).ToList();
         var rarities = new bool[4]; foreach (var card in eligible) rarities[(int)card.Rarity] = true;
         foreach (var template in biome.DescentMaps)
             for (int seed = 0; seed < 200; seed++)
@@ -97,7 +97,7 @@ public static class DescentMapChecks
         foreach (string tag in tags)
         {
             Check(DescentCreatureSelector.TrySelect(eligible, new DescentGuarantee(DescentEncounterKind.Tag, tag), new HashSet<string>(), settings, random, out var c, out _, out _)
-                && SlotCreatureSelector.HasTag(c, tag), "A tag node did not give a " + tag + " creature.");
+                && CreaturePool.HasTag(c, tag), "A tag node did not give a " + tag + " creature.");
         }
         for (int r = 0; r < 4; r++)
         {
@@ -117,7 +117,7 @@ public static class DescentMapChecks
             && newFallback != null && n3 != null, "A new-species node with every species owned did not fall back with a notice.");
         // A Big Haul offers only the biome's Trophies (never an ordinary creature with an ability), and every one of them in turn;
         // ordinary pools never contain a Trophy, and waters without a Trophy fail the node instead of falling back.
-        var trophies = SlotCreatureSelector.TrophyPool(biome.TrophyCreatures, biome.BiomeId, null);
+        var trophies = CreaturePool.TrophyPool(biome.TrophyCreatures, biome.BiomeId, null);
         Check(trophies.Length == 5 && trophies.All(c => c.IsTrophy && c.Artwork != null && c.Artwork == c.EncounterArtwork
             && AssetDatabase.GetAssetPath(c.Artwork).EndsWith("/" + c.UniqueId + ".png"))
             && !eligible.Any(c => c.IsTrophy), "Coastal Waters does not keep its five illustrated Trophies apart from its ordinary creatures.");
@@ -274,12 +274,12 @@ public static class DescentMapChecks
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller;
         var mapView = UnityEngine.Object.FindAnyObjectByType<DescentMapView>(FindObjectsInactive.Include);
         Check(owner.UsesDescentMap && !owner.RunActive, "Expected a fresh Harbor with the descent map.");
-        // The Harbor: no tag preparation, the Black Market, then Set Sail opens the first biome's map.
-        Check(!harbor.TryStartNewRun() && harbor.BlackMarket.IsOpen && !harbor.SlotPreparation.gameObject.activeSelf, "Setting out did not go straight to the Black Market.");
+        // The Harbor: the Black Market, then Set Sail opens the first biome's map.
+        Check(!harbor.TryStartNewRun() && harbor.BlackMarket.IsOpen, "Setting out did not go straight to the Black Market.");
         BlackMarketChecks.SetSailThroughMarket(); yield return null;
         var map = owner.DescentMap;
-        Check(owner.RunActive && owner.AwaitingRouteChoice && map != null && map.Current == null && mapView.gameObject.activeInHierarchy
-            && !UnityEngine.Object.FindAnyObjectByType<SlotMachineView>(FindObjectsInactive.Include).gameObject.activeInHierarchy, "The expedition did not open on the map.");
+        Check(owner.RunActive && owner.AwaitingRouteChoice && map != null && map.Current == null && mapView.gameObject.activeInHierarchy,
+            "The expedition did not open on the map.");
         Check(map.RowCount >= 10 && owner.CurrentBiome.DescentMaps.Any(t => t.TemplateId == map.TemplateId), "The map is not one of the biome's templates.");
         // Each icon sits at its authored centre on the painted map; nothing is lit before the first choice.
         var spots = (List<UnityEngine.UI.Button>)typeof(DescentMapView).GetField("nodeButtons", Private).GetValue(mapView);
@@ -456,7 +456,7 @@ public static class DescentMapChecks
     /// <summary>Whether a creature keeps a node's promise (a fallback is allowed only with a notice).</summary>
     private static bool Keeps(DescentGuarantee g, CardDefinition creature, HashSet<string> rigBefore, string notice) => g.Kind switch
     {
-        DescentEncounterKind.Tag => SlotCreatureSelector.HasTag(creature, g.Tag),
+        DescentEncounterKind.Tag => CreaturePool.HasTag(creature, g.Tag),
         DescentEncounterKind.Rarity => creature.Rarity == g.Rarity,
         DescentEncounterKind.DuplicateSpecies => rigBefore.Contains(creature.UniqueId) || notice != null,
         DescentEncounterKind.NewSpecies => !rigBefore.Contains(creature.UniqueId) || notice != null,
@@ -491,7 +491,7 @@ public static class DescentMapChecks
     }
 
     private static IEnumerator Land(FishingRunController owner, bool success)
-        => (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Land", Fixture).Invoke(null, new object[] { owner, success });
+        => RigBuildingSceneChecks.Land(owner, success);
 
     /// <summary>Commits a landed creature at the first legal gap (a duplicate upgrades automatically), then releases the receipt.</summary>
     private static IEnumerator Place(FishingRunController owner)

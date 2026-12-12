@@ -111,7 +111,7 @@ public static class LandingCreatureRevealChecks
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result = "Running"; checks = 0; var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
         Directory.CreateDirectory(Output); File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":false,\"running\":true}");
-        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation(); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
+        owner.SetDebugSaveResetPending(true); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
     }
 
     /// <summary>Records a failure instead of leaving the result file in its running state.</summary>
@@ -135,12 +135,11 @@ public static class LandingCreatureRevealChecks
     private static IEnumerator Run()
     {
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller;
-        owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
-        var prep = new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket(); yield return null;
+        harbor.TryStartNewRun();
+        BlackMarketChecks.SetSailThroughMarket(); yield return null;
         var squid = Card("Squid"); Check(squid.Rarity == CardRarity.Rare, "Fixture creature is no longer Rare.");
-        typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature", Fixture).Invoke(null, new object[] { owner, squid });
-        yield return AcceptWithoutSkipping(owner);
+        RigBuildingSceneChecks.ForceNextCreature(owner, squid);
+        yield return EnterWithoutSkipping(owner);
 
         var landing = UnityEngine.Object.FindAnyObjectByType<TackleLandingPresentation>();
         var reveal = landing.GetComponent<LandingCreatureReveal>(); var data = new SerializedObject(reveal);
@@ -172,7 +171,7 @@ public static class LandingCreatureRevealChecks
                      ("Settle", legendary.SettleAt + .02f), ("Landed", legendary.Duration - .01f) })
         {
             reveal.Begin(CardRarity.Legendary, Time.realtimeSinceStartupAsDouble - frame.Item2); reveal.Tick();
-            SlotMachineSceneChecks.Capture(landing.GetComponent<Canvas>(), "Legendary-" + frame.Item1 + ".png", 1920, 1080, Output);
+            CanvasCapture.Capture(landing.GetComponent<Canvas>(), "Legendary-" + frame.Item1 + ".png", 1920, 1080, Output);
         }
         // Captures take real seconds; re-arm a fresh Rare entrance so the press below happens before its face lands.
         Check(owner.PreviewLandingReveal(CardRarity.Rare), "Could not re-arm the entrance after captures.");
@@ -212,15 +211,11 @@ public static class LandingCreatureRevealChecks
         Debug.Log(Result);
     }
 
-    /// <summary>Accepts Discover like the shared fixture but leaves the entrance running for inspection.</summary>
-    private static IEnumerator AcceptWithoutSkipping(FishingRunController owner)
+    /// <summary>Chooses a node like the shared fixture but leaves the entrance running for inspection.</summary>
+    private static IEnumerator EnterWithoutSkipping(FishingRunController owner)
     {
-        var ready = typeof(FishingRunController).GetProperty("CoreActionInputReady", BindingFlags.Instance | BindingFlags.NonPublic);
-        double deadline = Time.realtimeSinceStartupAsDouble + 15;
-        while (!(bool)ready.GetValue(owner) && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
-        SlotReelAnimationChecks.SettleForControlFixture(UnityEngine.Object.FindAnyObjectByType<SlotMachineView>(), owner);
-        yield return null;
-        Check(owner.TryAcceptSlotMachine(owner.SlotMachine.Revision), "Could not accept Discover.");
+        yield return RigBuildingSceneChecks.WaitForMap(owner);
+        Check(RigBuildingSceneChecks.TryChooseFirstNode(owner), "Could not choose a node on the map.");
         yield return null;
     }
 

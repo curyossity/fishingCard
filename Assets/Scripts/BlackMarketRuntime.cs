@@ -55,11 +55,11 @@ public static class BlackMarketRuntime
         switch (contract.Requirement)
         {
             case BlackMarketRequirement.SpeciesWithTag:
-                return species.Count(card => contract.Tags.Length == 1 && SlotCreatureSelector.HasTag(card, contract.Tags[0]));
+                return species.Count(card => contract.Tags.Length == 1 && CreaturePool.HasTag(card, contract.Tags[0]));
             case BlackMarketRequirement.DistinctTags:
-                return CreatureTagVocabulary.All.Count(tag => species.Any(card => SlotCreatureSelector.HasTag(card, tag)));
+                return CreatureTagVocabulary.All.Count(tag => species.Any(card => CreaturePool.HasTag(card, tag)));
             case BlackMarketRequirement.EachTag:
-                return contract.Tags.Count(tag => species.Any(card => SlotCreatureSelector.HasTag(card, tag)));
+                return contract.Tags.Count(tag => species.Any(card => CreaturePool.HasTag(card, tag)));
             default: return 0;
         }
     }

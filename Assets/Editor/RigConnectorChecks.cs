@@ -20,7 +20,7 @@ public static class RigConnectorChecks
         Check(pitch + top < FaceHeight && pitch + top + plate > FaceHeight - 16, "The connector's upper plate does not rest on the bottom edge of the card above.");
         Check(bottom > 0 && bottom - plate < 16, "The connector's lower plate does not rest on its own card's top edge.");
         Check(FirstCardTop + 2 * pitch + FaceHeight <= ColumnViewport, "Three linked cards no longer fit the rig column.");
-        foreach (string path in new[] { TackleDiscoverArtSetup.RigPrefabPath, RigBuildingSetup.CabinetCardPath })
+        foreach (string path in new[] { TackleArtSetup.RigPrefabPath, RigBuildingSetup.CabinetCardPath })
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var data = new SerializedObject(prefab.GetComponent<TackleRigCardView>());

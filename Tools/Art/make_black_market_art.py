@@ -19,7 +19,7 @@ Concept outputs into Docs/UIThemes/BlackMarketConcept/:
   Assets/contract-tracker.png  - the in-expedition contract tab (150 x 34 native): parchment strip, seal socket, text slot
                                  and three progress pips.
   Assets/layout.json           - native-pixel rectangles of the live regions, for a future Unity setup.
-  BlackMarket-1920x1080.png    - the contract choice screen after Prepare the Reels, one contract signed.
+  BlackMarket-1920x1080.png    - the contract choice screen opened from the Harbor, one contract signed.
   BlackMarket-Components.png   - component sheet: offer, signed and passed-over cards, emblems, seal, stamp, tracker
                                  states and the haul receipt line.
   BlackMarket-Landing.png      - the tracker on the Landing screen, under the haul plaque.

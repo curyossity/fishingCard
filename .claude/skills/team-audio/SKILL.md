@@ -35,7 +35,7 @@ If no argument is given, print the usage line above and stop.
 - **Existing ownership** (see the audio paragraphs of `Docs/Architecture.md`): `DeepwaterSoundLibrary`
   (cue takes, category, gain, priority, cooldown, pitch growth), `DeepwaterSoundPlayer` (pooled
   DSP-scheduled voices), `GameAudioPreferences` (saved sound choice, `SoundChanged` cancellation),
-  `TackleSlotAudio` (Discover), `DeepwaterAudioSetup` (manifest import and prefab bindings), and the
+  `DeepwaterAudioSetup` (manifest import and prefab bindings), and the
   bank built by `Tools/Audio/build_charged_audio.py`. Extend these; do not add a new audio system or
   middleware for a sample replacement.
 - **Original or properly licensed material only.** Use reference games for principles, never their
@@ -58,13 +58,13 @@ itself using the installed Unity skills (`unity-csharp-scripting`, `audio-design
 
 ## Pipeline
 
-1. **Read the argument** (e.g. `landing impacts`, `build placement`, `discover reels`) and make a
+1. **Read the argument** (e.g. `landing impacts`, `build placement`, `navigate map`) and make a
    slug (`landing impacts` → `landing-impacts`).
 2. **Gather context once** and distil it for the agents:
-   - The GDD / brief sections and feature spec for the area (`Docs/Slot Machine Mechanic.md`,
+   - The GDD / brief sections and feature spec for the area (`Docs/Branching Descent Mechanic.md`,
      `Docs/Landing Challenge Mechanic.md`, `Docs/Rig Building Mechanic.md`, …), read by heading.
    - `Docs/Sound Style.md` and the relevant validation pages under `Docs/Validation/` (e.g.
-     `ChargedCabinet/`, `SlotAudioSync/`, `ModifierImpact/`).
+     `ChargedCabinet/`, `ModifierImpact/`).
    - Existing cues and authoring: `Assets/` audio folders, `DeepwaterSoundLibrary` assets,
      `Tools/Audio/`.
 3. **Delegate with briefs, not file dumps.** Spawn agents with the `Agent` tool

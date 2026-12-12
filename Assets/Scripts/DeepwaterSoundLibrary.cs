@@ -5,15 +5,14 @@ using UnityEngine;
 /// <summary>Names presentation events; none of these cues evaluates a gameplay rule or awards a reward.</summary>
 public enum DeepwaterSoundCue
 {
-    TagSelect, TagDeselect, Preview, SlotStart, SlotRoll, SlotTick, SlotStop1, SlotStop2, SlotStop3,
-    SlotLock, SlotUnlock, Pair, Triple, Reveal, Strike, Good, Perfect, Miss, Addition, Multiplier,
-    Travel, PayoutSmall, PayoutMedium, PayoutBig, Failure, BuildTravel, Attach, Upgrade,
-    // Landing revision (28 November 2026). Appended so existing serialized cue indices stay valid.
-    ShutterClose, ShutterOpen, Stamp, Landed, SlamImpact, HealthDrain,
-    // Critical hit (9 December 2026): the float plunking in as the CRITICAL plate flips up.
-    Critical,
-    // Combo bubbles (12 December 2026): the looping bubble stream while a big strike keeps the timing tank full.
-    BubbleStream
+    // Values are explicit because cue definitions and callers serialize the number.
+    Preview = 2, Reveal = 13, Strike = 14, Good = 15, Perfect = 16, Miss = 17, Addition = 18, Multiplier = 19,
+    Travel = 20, PayoutSmall = 21, PayoutMedium = 22, PayoutBig = 23, Failure = 24, BuildTravel = 25, Attach = 26, Upgrade = 27,
+    ShutterClose = 28, ShutterOpen = 29, Stamp = 30, Landed = 31, SlamImpact = 32, HealthDrain = 33,
+    // The float plunking in as the CRITICAL plate flips up.
+    Critical = 34,
+    // The looping bubble stream while a big strike keeps the timing tank full.
+    BubbleStream = 35
 }
 
 /// <summary>Separates quiet decisions, moving apparatus and foreground score resolution in the mix.</summary>

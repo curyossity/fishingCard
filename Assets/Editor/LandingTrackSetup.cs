@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// </summary>
 public static class LandingTrackSetup
 {
-    public const string Folder = TackleDiscoverArtSetup.Root + "Art/Landing/Indicators/";
+    public const string Folder = TackleArtSetup.Root + "Art/Landing/Indicators/";
     public const string FishPath = Folder + "generic-fish.png", WindowPath = Folder + "track-window.png", WaterPath = Folder + "track-water.png", FloatPath = Folder + "critical-float.png";
     public const string FishSource = "Docs/UIThemes/TackleApparatusConcept/LandingIndicator/generic-fish.png";
     public const string ZoneName = "Strike Zone", FishName = "Fish Indicator", MarkerName = "Critical Marker", WindowName = "Track Window", BubblesName = "Tank Bubbles";
@@ -130,7 +130,7 @@ public static class LandingTrackSetup
         // replaces the floating gold label, which stays retired.
         var retiredLabel = markerRect.Find("Label");
         if (retiredLabel != null) UnityEngine.Object.DestroyImmediate(retiredLabel.gameObject);
-        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/PressStart2P.asset");
+        var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/PressStart2P.asset");
         var captionSprite = ImportSprite(CaptionPath, true);
         var captionRect = markerRect.Find("Caption") as RectTransform ?? new GameObject("Caption", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
         captionRect.SetParent(markerRect, false); captionRect.SetSiblingIndex(3);

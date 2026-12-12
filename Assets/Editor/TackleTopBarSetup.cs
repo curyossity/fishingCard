@@ -8,14 +8,14 @@ using UnityEngine.UI;
 /// <summary>
 /// Installs the in-run top bar: the phase title plate (biome / phase) and the haul tally (creel medallion and live haul value),
 /// supplied art recorded in Docs/UIThemes/TackleApparatusConcept/TopBar/Source.json. Both textures are exactly their 780 x 116 and
-/// 345 x 116 placements, so they draw at 1:1 in the same spot on the Navigate map, Discover, Landing and Build, and the live
+/// 345 x 116 placements, so they draw at 1:1 in the same spot on the Navigate map, Landing and Build, and the live
 /// labels are centred in each plate's recess. Updates every prefab in place, and is chained from the phase builders so
 /// regeneration keeps it. The older title and haul plaques stay in use elsewhere (Black Market title, buttons, trophy plaque).
 /// </summary>
 public static class TackleTopBarSetup
 {
-    public const string TitlePath = TackleDiscoverArtSetup.Root + "Art/Common/phase-title-plate.png";
-    public const string HaulPath = TackleDiscoverArtSetup.Root + "Art/Common/haul-tally.png";
+    public const string TitlePath = TackleArtSetup.Root + "Art/Common/phase-title-plate.png";
+    public const string HaulPath = TackleArtSetup.Root + "Art/Common/haul-tally.png";
     public const string TitleName = "Phase title plate", HaulName = "Haul tally";
     /// <summary>Plate placements on the 1920 x 1080 stage, top-left design coordinates.</summary>
     public static readonly Rect TitleBounds = new Rect(570, 28, 780, 116), HaulBounds = new Rect(1430, 29, 345, 116);
@@ -29,8 +29,7 @@ public static class TackleTopBarSetup
     /// <summary>Every prefab whose stage carries the in-run top bar.</summary>
     public static readonly string[] Prefabs =
     {
-        DescentMapSetup.PrefabPath, LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath, TackleDiscoverArtSetup.PrefabPath,
-        "Assets/UIThemes/TackleApparatus/Prefabs/DiscoverCanvas-Compact.prefab", "Assets/UIThemes/TackleApparatus/Prefabs/DiscoverCanvas-Original.prefab"
+        DescentMapSetup.PrefabPath, LandingChallengeSetup.PrefabPath, RigBuildingSetup.PrefabPath
     };
     // Names the plates and labels had when each phase builder authored them; the plates are renamed once configured.
     private static readonly string[] TitlePlates = { TitleName, "title-plaque", "build-title", "Title plate" };

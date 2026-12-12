@@ -34,21 +34,21 @@ public static class RigBuildPolishChecks
         var voice=(AudioSource)data.FindProperty("voice").objectReferenceValue;Check(!voice.playOnAwake&&voice.spatialBlend==0&&voice.outputAudioMixerGroup!=null,"Build sound is unrouted or plays on load.");
         return checks;
     }
-    /// <summary>Starts the actual Discover/Land/Build flow in a disposable run with persistence disabled.</summary>
+    /// <summary>Starts the actual Navigate/Land/Build flow in a disposable run with persistence disabled.</summary>
     public static void Begin()
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result="Running";checks=0;Directory.CreateDirectory(Output);Application.runInBackground=true;
-        var owner=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation();owner.StartCoroutine(Run());
+        var owner=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;owner.SetDebugSaveResetPending(true);owner.StartCoroutine(Run());
     }
     /// <summary>Exercises native ghost layout, consequence labels, exact-once placement, distinct upgrade feedback and view disable cleanup.</summary>
     private static IEnumerator Run()
     {
         var harbor=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();var owner=harbor.Controller;
-        owner.TryPrepareSlotTags(new[]{"Armored","Predator","Schooling","Anchored"});harbor.TryStartNewRun();
-        ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();yield return null;
+        harbor.TryStartNewRun();
+        BlackMarketChecks.SetSailThroughMarket();yield return null;
         foreach(string name in new[]{"Sardine","Mackerel","Glass Minnow"})Acquire(owner.Rig,Card(name));
-        Force(owner,Card("Cod"));yield return Accept(owner);yield return Land(owner);
+        Force(owner,Card("Cod"));yield return Enter(owner);yield return Land(owner);
         var build=UnityEngine.Object.FindAnyObjectByType<RigBuildingView>();var data=new SerializedObject(build);var presentation=build.GetComponent<RigBuildPresentation>();
         var rail=(RectTransform)data.FindProperty("railContent").objectReferenceValue;var ghost=presentation.Ghost;
         Check(ghost!=null&&ghost.gameObject.activeInHierarchy&&ghost.BoundInstance.Definition==Card("Cod"),"Selected insertion has no candidate ghost.");
@@ -62,37 +62,37 @@ public static class RigBuildPolishChecks
         Check(ghost.transform.localPosition.x>left&&ghost.transform.localPosition.x<right,"Ghost is not between the selected neighbors.");
         Check(build.GetComponentsInChildren<TMP_Text>().Any(t=>t.text=="Links 2 → 0"&&t.enabled),"Affected creature has no visible placement consequence label.");
         foreach(var size in new[]{new Vector2Int(1920,1080),new Vector2Int(1280,800),new Vector2Int(2560,1080)})
-            SlotMachineSceneChecks.Capture(build.GetComponent<Canvas>(),"Ghost-"+size.x+"x"+size.y+".png",size.x,size.y,Output);
+            CanvasCapture.Capture(build.GetComponent<Canvas>(),"Ghost-"+size.x+"x"+size.y+".png",size.x,size.y,Output);
         long occurrence=owner.BuildOccurrence;int depth=owner.CurrentDepth;
         ((UnityEngine.UI.Button)data.FindProperty("commit").objectReferenceValue).onClick.Invoke();
         Check(owner.RigPlacementFeedbackVisible&&owner.Rig.Members.Length==4&&!owner.AwaitingRigPlacement,"Placement animation precedes authoritative acquisition.");
-        Check(!owner.TryCommitRigPlacement(occurrence,revision,1)&&!owner.TryAcceptSlotMachine(owner.SlotMachine.Revision),"Repeated placement or next encounter bypasses the feedback gate.");
+        Check(!owner.TryCommitRigPlacement(occurrence,revision,1)&&!RigBuildingSceneChecks.TryChooseFirstNode(owner),"Repeated placement or next encounter bypasses the feedback gate.");
         Check(owner.LastRigAcquisition.PreviousMembers.Length==3&&owner.LastRigAcquisition.Members.Length==4,"Receipt did not preserve the actual before/after rigs.");
         Check(!ghost.gameObject.activeSelf,"Committed placement retained its preview ghost.");
         yield return new WaitForSecondsRealtime(.15f);
-        if(owner.RigPlacementFeedbackVisible)SlotMachineSceneChecks.Capture(build.GetComponent<Canvas>(),"Placement-Flight.png",output:Output);
+        if(owner.RigPlacementFeedbackVisible)CanvasCapture.Capture(build.GetComponent<Canvas>(),"Placement-Flight.png",output:Output);
         yield return RigBuildingSceneChecks.WaitAcquisitionFeedback(owner);
-        Check(!build.gameObject.activeInHierarchy&&owner.SlotMachine.Active&&owner.CurrentDepth==depth+1,"Placement did not continue exactly once after its short feedback.");
-        Force(owner,Card("Cod"));yield return Accept(owner);yield return Land(owner);yield return null;
+        Check(!build.gameObject.activeInHierarchy&&owner.AwaitingRouteChoice&&owner.CurrentDepth==depth+1,"Placement did not continue to the map exactly once after its short feedback.");
+        Force(owner,Card("Cod"));yield return Enter(owner);yield return Land(owner);yield return null;
         build=UnityEngine.Object.FindAnyObjectByType<RigBuildingView>();data=new SerializedObject(build);presentation=build.GetComponent<RigBuildPresentation>();
         Check(owner.RigUpgradeFeedbackVisible&&owner.Rig.FindSpecies(Card("Cod").UniqueId).Level==2&&owner.Rig.Members.Length==4,"Duplicate did not strengthen its existing position.");
         Check(!((UnityEngine.UI.Button)data.FindProperty("commit").objectReferenceValue).gameObject.activeSelf,"Upgrade requires a placement confirmation.");
         var receiptText=(TMP_Text)new SerializedObject(presentation).FindProperty("receiptChange").objectReferenceValue;
         Check(receiptText.text.Contains("ABILITY UPGRADED")&&receiptText.text.Contains("Bonus 8 → 10"),"Upgrade reveal does not identify the strengthened effect.");
-        SlotMachineSceneChecks.Capture(build.GetComponent<Canvas>(),"Upgrade-Reveal.png",output:Output);
+        CanvasCapture.Capture(build.GetComponent<Canvas>(),"Upgrade-Reveal.png",output:Output);
         var upgradedMember=owner.Rig.FindSpecies(Card("Cod").UniqueId);var previous=owner.LastRigAcquisition.PreviousMembers.Single(m=>m.InstanceId==upgradedMember.InstanceId);
         Check(previous.Level==1&&upgradedMember.Level==2,"Upgrade overwrote the previous snapshot.");
         build.enabled=false;yield return null;
-        Check(!owner.RigAcquisitionFeedbackVisible&&owner.SlotMachine.Active,"Disabling Build retained the committed-feedback input gate.");
+        Check(!owner.RigAcquisitionFeedbackVisible&&owner.AwaitingRouteChoice,"Disabling Build retained the committed-feedback input gate.");
         Check(owner.Rig.Members.Length==4&&owner.Rig.FindSpecies(Card("Cod").UniqueId).Level==2,"Interrupted feedback repeated acquisition.");
         Result="Passed "+checks+" live Build-polish checks";File.WriteAllText(Output+"LiveVerification.json","{\"passed\":true,\"assertions\":"+checks+"}");
     }
     /// <summary>Constrains only the disposable encounter selector through the existing real-flow fixture.</summary>
-    private static void Force(FishingRunController owner,CardDefinition card)=>typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature",Hidden).Invoke(null,new object[]{owner,card});
-    /// <summary>Uses guarded real Discover acceptance after its native animation finishes.</summary>
-    private static IEnumerator Accept(FishingRunController owner)=>(IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Accept",Hidden).Invoke(null,new object[]{owner});
+    private static void Force(FishingRunController owner,CardDefinition card)=>RigBuildingSceneChecks.ForceNextCreature(owner, card);
+    /// <summary>Chooses a node through the real map command once input is ready.</summary>
+    private static IEnumerator Enter(FishingRunController owner)=>RigBuildingSceneChecks.Enter(owner);
     /// <summary>Uses real strike commands through the shared end-to-end fixture.</summary>
-    private static IEnumerator Land(FishingRunController owner)=>(IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Land",Hidden).Invoke(null,new object[]{owner,true});
+    private static IEnumerator Land(FishingRunController owner)=>RigBuildingSceneChecks.Land(owner, true);
     /// <summary>Loads installed content without mutating creature definitions.</summary>
     private static CardDefinition Card(string name)=>AssetDatabase.FindAssets("t:CardDefinition",new[]{"Assets/Cards"}).Select(g=>AssetDatabase.LoadAssetAtPath<CardDefinition>(AssetDatabase.GUIDToAssetPath(g))).Single(c=>c.DisplayName==name);
     /// <summary>Seeds only the disposable runtime rig through its transactional owner.</summary>

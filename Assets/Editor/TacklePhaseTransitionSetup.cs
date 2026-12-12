@@ -9,8 +9,8 @@ using UnityEngine.UI;
 /// <summary>Authors the Tackle phase-transition overlay prefab and binds it to the comparison scene's FishingRunView.</summary>
 public static class TacklePhaseTransitionSetup
 {
-    public const string PrefabPath = TackleDiscoverArtSetup.Root + "Prefabs/PhaseTransitionCanvas.prefab";
-    /// <summary>Above every Tackle phase canvas (Discover 70, Build 85, Landing 400), below Harbor tag preparation (500).</summary>
+    public const string PrefabPath = TackleArtSetup.Root + "Prefabs/PhaseTransitionCanvas.prefab";
+    /// <summary>Above every Tackle phase canvas (Navigate 70, Build 85, Landing 400), below the Black Market (500).</summary>
     public const int SortingOrder = 450;
 
     [MenuItem("Fishing Cards/Tackle/Install Phase Transitions")]
@@ -77,7 +77,7 @@ public static class TacklePhaseTransitionSetup
     }
 
     /// <summary>
-    /// Regular body outline measured from the shared housing artwork (landing-machine.png, 1739x904; Discover, Landing and Build use
+    /// Regular body outline measured from the shared housing artwork (landing-machine.png, 1739x904; Navigate, Landing and Build use
     /// pixel-identical outer shells), in texture pixels from the top-left: the cabinet's straight left edge, its innermost straight
     /// right edge, its main top line and bottom, and chamfers matching its cut corners. Pipes, knobs, the raised top sections and the
     /// right-side bulges stay outside the shutter as hardware.

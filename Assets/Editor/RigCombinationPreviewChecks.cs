@@ -54,18 +54,18 @@ public static class RigCombinationPreviewChecks
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result = "Running"; checks = 0; Directory.CreateDirectory(Output); Application.runInBackground = true;
         var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation(); owner.StartCoroutine(Run());
+        owner.SetDebugSaveResetPending(true); owner.StartCoroutine(Run());
     }
     /// <summary>Exercises actual pooled sources, selected gaps, pointer/native focus, scroll dismissal and phase cleanup.</summary>
     private static IEnumerator Run()
     {
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var owner = harbor.Controller;
-        owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
-        ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket(); yield return null;
+        harbor.TryStartNewRun();
+        BlackMarketChecks.SetSailThroughMarket(); yield return null;
         foreach (string name in new[] { "Sardine", "Mackerel", "Glass Minnow" }) Acquire(owner.Rig, Card(name));
-        typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature", Hidden).Invoke(null, new object[] { owner, Card("Cod") });
-        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Accept", Hidden).Invoke(null, new object[] { owner });
-        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Land", Hidden).Invoke(null, new object[] { owner, true }); yield return null;
+        RigBuildingSceneChecks.ForceNextCreature(owner, Card("Cod"));
+        yield return RigBuildingSceneChecks.Enter(owner);
+        yield return RigBuildingSceneChecks.Land(owner, true); yield return null;
         var build = UnityEngine.Object.FindAnyObjectByType<RigBuildingView>(); var view = build.GetComponent<RigCombinationPreview>();
         var host = build.GetComponent<TackleCardTooltip>(); var data = new SerializedObject(build);
         var rail = (UnityEngine.UI.ScrollRect)data.FindProperty("railScroll").objectReferenceValue;
@@ -82,7 +82,7 @@ public static class RigCombinationPreviewChecks
         Check(context.text.Contains("Disconnected by insertion") && context.text.Contains("Glass Minnow"), "Missing named break explanation.");
         context.ForceMeshUpdate(); Check(context.richText && !context.GetParsedText().Contains("<color="), "Relationship formatting tags are visible.");
         foreach (var size in new[] { new Vector2Int(1920,1080), new Vector2Int(1280,800), new Vector2Int(2560,1080) })
-            SlotMachineSceneChecks.Capture(build.GetComponent<Canvas>(), "Disconnected-" + size.x + "x" + size.y + ".png", size.x, size.y, Output);
+            CanvasCapture.Capture(build.GetComponent<Canvas>(), "Disconnected-" + size.x + "x" + size.y + ".png", size.x, size.y, Output);
         Check(owner.Rig.Revision == revision && owner.Rig.HaulValue == haul && owner.Rig.Members.Length == 3, "Hover or gap preview mutated acquisition.");
         host.Hide(); yield return new WaitForEndOfFrame(); Check(view.InspectedId == -1, "Dismissal left a stale highlight.");
         source.OnSelect(new BaseEventData(EventSystem.current)); yield return new WaitForEndOfFrame();
@@ -97,7 +97,7 @@ public static class RigCombinationPreviewChecks
         File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":true,\"assertions\":" + checks + "}\n");
     }
     /// <summary>Captures native UI without changing production cameras or authoring.</summary>
-    private static void Capture(RigBuildingView build, string file) => SlotMachineSceneChecks.Capture(build.GetComponent<Canvas>(), file, output: Output);
+    private static void Capture(RigBuildingView build, string file) => CanvasCapture.Capture(build.GetComponent<Canvas>(), file, output: Output);
     /// <summary>Finds current installed content by its authored identity.</summary>
     private static CardDefinition Card(string name) => AssetDatabase.FindAssets("t:CardDefinition", new[] { "Assets/Cards" }).Select(g => AssetDatabase.LoadAssetAtPath<CardDefinition>(AssetDatabase.GUIDToAssetPath(g))).Single(c => c.DisplayName == name);
     /// <summary>Seeds only this disposable runtime rig through the real transactional owner.</summary>

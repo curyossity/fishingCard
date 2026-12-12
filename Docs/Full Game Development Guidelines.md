@@ -1,6 +1,6 @@
 # Full Game Development Guidelines
 
-Deepwater (working title) is developed with production-quality foundations. The agreed 6 November 2026 direction is Discover → Land → Build. Its documentation does not claim the Unity implementation has been migrated.
+Deepwater (working title) is developed with production-quality foundations. The agreed direction is Navigate → Land → Build. Its documentation does not claim the Unity implementation has been migrated.
 
 Use [document status](README.md) to distinguish specifications from implementation evidence and artwork provenance. Prototype suggestions and illustrative examples are not final rules. Focused playtesting of unresolved landing mechanics is compatible with production foundations; provisional values must not become permanent requirements by accident.
 

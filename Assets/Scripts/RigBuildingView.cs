@@ -88,7 +88,7 @@ public sealed class RigBuildingView : MonoBehaviour
         && ((owner.RigUpgradeFeedbackVisible || owner.RigPlacementFeedbackVisible) && owner.LastRigAcquisition != null
             || owner.AwaitingRigPlacement && owner.PendingRigCreature != null);
 
-    /// <summary>Displays a pending placement or an already committed upgrade without leaking the next Discover screen.</summary>
+    /// <summary>Displays a pending placement or an already committed upgrade without leaking the next Navigate screen.</summary>
     public void Present(FishingRunController owner)
     {
         controller = owner;

@@ -31,7 +31,7 @@ public static class RigBuildingChecks
     }
 
     /// <summary>
-    /// The rail ropes' wiggle, driven directly on a disposable presentation (no run, no Discover): a wiggle starts at the rope
+    /// The rail ropes' wiggle, driven directly on a disposable presentation (no run, no map): a wiggle starts at the rope
     /// nearest its source and reaches farther ropes a moment later, every rope returns exactly to rest when it ends, Finish
     /// restores a rope mid-wiggle, and nothing moves under reduced motion. Sleeps about 1.3 s of real time.
     /// </summary>

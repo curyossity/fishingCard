@@ -7,36 +7,27 @@
   "pageName": "03 - Deepwater - Gameplay Loop",
   "screens": [
     {
-      "phase": "Discover",
-      "boardId": "38e9e9ec-a6d5-8050-8008-e7971f4bfa02",
-      "size": [1920, 1080],
-      "preview": "SlotMachine.png",
-      "nativeTextCount": 44
-    },
-    {
       "phase": "Land",
       "boardId": "38e9e9ec-a6d5-8050-8008-e7972b912b7f",
-      "size": [1920, 1080],
+      "size": [
+        1920,
+        1080
+      ],
       "preview": "LandingChallenge.png",
       "nativeTextCount": 49
     }
   ],
   "prototype": {
-    "navigationLinks": 1,
-    "action": "Follow These Tags",
-    "from": "Discover",
-    "to": "Land",
+    "navigationLinks": 0,
     "playableMinigame": false
   },
   "provisional": [
-    "Reel result presentation and lock/respin controls",
     "Input bindings",
     "Resistance and scoring values",
     "Four initial landing attempts",
     "Mackerel positional synergy example"
   ],
   "archivedBoards": {
-    "DW-LOOP-001-slot": "38e9e9ec-a6d5-8050-8008-e79a812a3de0",
     "DW-LOOP-001-landing": "38e9e9ec-a6d5-8050-8008-e79a816c4873"
   },
   "artworkSources": {

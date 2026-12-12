@@ -14,15 +14,15 @@ using UnityEngine.UI;
 /// Tools/Art/make_walrus_shop_idle.py (Scene/ and scene.json: ChatGPT's 1672 x 941 renders, scaled smoothly to the stage).
 /// The stock hangs on nails on the room's wooden wall, laid out after the clickable mockup in
 /// Docs/UIThemes/FishingShop/NewDirection/HangingMockup; its art comes from Tools/Art/make_shop_hanging_items.py (Hanging/
-/// and items.json). Idempotent; SlotMachineSetup.Install re-applies the scene binding when the game scene is regenerated.
+/// and items.json). Idempotent; TackleApparatusSetup.Install re-applies the scene binding when the game scene is regenerated.
 /// </summary>
 public static class TackleShopSetup
 {
-    public const string ArtRoot = TackleDiscoverArtSetup.Root + "Art/Shop/";
+    public const string ArtRoot = TackleArtSetup.Root + "Art/Shop/";
     public const string SceneRoot = ArtRoot + "Scene/";
     public const string HangingRoot = ArtRoot + "Hanging/";
-    public const string PrefabPath = TackleDiscoverArtSetup.Root + "Prefabs/TackleShop.prefab";
-    /// <summary>Above the Harbor (80) and the phase canvases, below the transition overlay and Prepare the Reels (500).</summary>
+    public const string PrefabPath = TackleArtSetup.Root + "Prefabs/TackleShop.prefab";
+    /// <summary>Above the Harbor (80) and the phase canvases, below the transition overlay and the Black Market (500).</summary>
     public const int SortingOrder = 200;
     /// <summary>Reference size of the inspection card's 9-slice border (the deckled edge of tip-paper).</summary>
     public const int TipBorder = 16;
@@ -33,7 +33,7 @@ public static class TackleShopSetup
     private static readonly Color DustColor = new Color32(240, 214, 160, 0);
     /// <summary>Reference size of a dust mote: a few screen pixels, about the size of the art's own pixel clusters.</summary>
     private const float MoteSize = 3;
-    private const string CommonRoot = TackleDiscoverArtSetup.Root + "Art/Common/";
+    private const string CommonRoot = TackleArtSetup.Root + "Art/Common/";
 
     // The stock on the wall, in reference pixels (top-left origin), measured from the mockup at 1920 x 1080.
     private static readonly float[] Columns = { 1336, 1536, 1736 };
@@ -488,7 +488,7 @@ public static class TackleShopSetup
     private static TMP_Text Text(Transform parent, string name, string content, Rect bounds, float size, bool display, Color color)
     {
         var text = Rect(parent, name, bounds).gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/" + (display ? "PressStart2P" : "VT323") + ".asset");
+        text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/" + (display ? "PressStart2P" : "VT323") + ".asset");
         text.text = content; text.fontSize = size; text.color = color; text.raycastTarget = false; text.alignment = TextAlignmentOptions.Center;
         text.textWrappingMode = TextWrappingModes.Normal; return text;
     }

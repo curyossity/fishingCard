@@ -18,7 +18,7 @@ public static class LandingChallengeSceneChecks
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play Mode session.");
         var controller = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
-        controller.SetDebugSaveResetPending(true); controller.UseSlotMachineDiscoverForValidation();
+        controller.SetDebugSaveResetPending(true);
         outputDirectory = string.IsNullOrWhiteSpace(output) ? "Docs/Validation/LandingChallenge/" : output.TrimEnd('/', '\\') + "/";
         checks = 0; Result = "Running";
         controller.StartCoroutine(Validate(succeed));
@@ -29,10 +29,8 @@ public static class LandingChallengeSceneChecks
     {
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var controller = harbor.Controller;
         Check(!controller.RunActive && harbor.HubVisible, "Expected fresh Harbor.");
-        Check(controller.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }), "Could not prepare tags.");
         harbor.TryStartNewRun();
-        var prep = new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
+        BlackMarketChecks.SetSailThroughMarket();
         var chain = (CatchChainRuntime)typeof(FishingRunController).GetField("catchChainRuntime", Private).GetValue(controller);
         var resolver = new EffectResolver();
         var catchSource = Fixture("Landing test Catch", 17, false);
@@ -45,14 +43,12 @@ public static class LandingChallengeSceneChecks
             int initialGold = controller.TotalGold, completions = 0, landed = 0;
             controller.RunCompleted += (id, result) => completions++;
             controller.CreatureLanded += (card, revision) => landed++;
-            var slot = UnityEngine.Object.FindAnyObjectByType<SlotMachineView>();
-            SlotReelAnimationChecks.SettleForControlFixture(slot, controller);
-            Check(controller.TryAcceptSlotMachine(controller.SlotMachine.Revision), "Slot acceptance failed.");
-            // The cosmetic creature entrance is validated by LandingCreatureRevealChecks; skip it to keep these strike timings.
-            controller.CompleteLandingReveal();
+            // Enter completes the cosmetic creature entrance (validated by LandingCreatureRevealChecks) to keep these strike timings.
+            yield return RigBuildingSceneChecks.Enter(controller);
+            var map = UnityEngine.Object.FindAnyObjectByType<DescentMapView>(FindObjectsInactive.Include);
             var model = controller.Landing;
             var view = UnityEngine.Object.FindAnyObjectByType<LandingChallengeView>();
-            Check(view != null && !slot.gameObject.activeInHierarchy, "Discover and Landing were not separated.");
+            Check(view != null && !map.gameObject.activeInHierarchy, "Navigate and Landing were not separated.");
             Check(model.State == LandingChallengeState.Active && model.Rig.Count == 2 && model.Points == 0 && model.AttemptsRemaining == 4, "Landing did not initialize a committed-rig snapshot.");
             Check(controller.AwaitingLandingChallenge && !controller.AwaitingRigPlacement && controller.CatchChain.Length == 2, "Creature acquired before landing.");
             Check(!controller.TryChooseEncounterRole(EncounterEffectChoice.Catch) && !controller.TryDescend() && !controller.TrySurface(), "Legacy action bypassed Land.");
@@ -114,7 +110,7 @@ public static class LandingChallengeSceneChecks
                 Check(harbor.HubVisible && !view.gameObject.activeInHierarchy, "Failure could not return to Harbor.");
                 int paidBonus = controller.LastBlackMarketSettlement.Bonus; // A new expedition clears the settlement.
                 harbor.TryStartNewRun();
-                ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
+                BlackMarketChecks.SetSailThroughMarket();
                 Check(controller.RunActive && controller.CatchChain.Length == 0 && controller.Landing.Points == 0
                     && controller.TotalGold == initialGold + expectedHaul + paidBonus, "New expedition retained creatures/points or erased permanent value.");
             }
@@ -139,7 +135,7 @@ public static class LandingChallengeSceneChecks
     }
     /// <summary>Captures the real native Landing view through the active render pipeline.</summary>
     private static void Capture(LandingChallengeView view, string file)
-    { SlotMachineSceneChecks.Capture(view.GetComponent<Canvas>(), file, output: outputDirectory); }
+    { CanvasCapture.Capture(view.GetComponent<Canvas>(), file, output: outputDirectory); }
     /// <summary>Stops at the first failed lifecycle, scoring or payout invariant.</summary>
     private static void Check(bool value, string message)
     { if (!value) { Result = "FAILED: " + message; throw new InvalidOperationException(message); } checks++; }

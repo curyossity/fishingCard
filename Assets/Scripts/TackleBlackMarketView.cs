@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The Black Market screen between Prepare the Reels and Set Sail: three contract offers drawn by the controller, one of which
+/// The Black Market screen between the Harbor's shop and Set Sail: three contract offers drawn by the controller, one of which
 /// the player signs before setting sail. The chosen contract lifts and is outlined in the shop's selection yellow (the same
 /// thin outline as a selected item in the tackle shop); the others dim. Set Sail stamps it SIGNED: the stamp slams down
 /// with a thud and a jolt of the card, the result holds for a moment, and only then does the expedition start (it cannot be
@@ -59,7 +59,7 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
     public int CardCount => cards.Length;
     public Button Confirm => confirm;
 
-    /// <summary>Shows the controller's current offers; Set Sail starts the expedition, Back returns to Prepare the Reels.</summary>
+    /// <summary>Shows the controller's current offers; Set Sail starts the expedition, Back returns to the shop.</summary>
     public void Open(FishingRunController owner, Func<bool> setSail, Action backOut)
     {
         if (owner == null || owner.RunActive) return;
@@ -194,7 +194,7 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
         }
     }
 
-    /// <summary>Returns to Prepare the Reels without starting anything; the offers are redrawn next time. Ignored while
+    /// <summary>Returns to the shop without starting anything; the offers are redrawn next time. Ignored while
     /// the chosen contract is being stamped.</summary>
     private void Back()
     {

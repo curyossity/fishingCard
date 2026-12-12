@@ -9,7 +9,7 @@ using UnityEngine;
 public static class CreatureSpriteSetup
 {
     public const string Source = "Docs/UIThemes/TackleApparatusConcept/CreatureSprites/";
-    public const string Destination = TackleDiscoverArtSetup.Root + "Art/Creatures/";
+    public const string Destination = TackleArtSetup.Root + "Art/Creatures/";
     private const int Padding = 4;
 
     [Serializable] public sealed class Library { public Entry[] sprites; }
@@ -28,14 +28,14 @@ public static class CreatureSpriteSetup
     }
     [Serializable] private sealed class ImportManifest { public ImportRecord[] sprites; }
 
-    /// <summary>Updates existing prefab previews without rebuilding unrelated reels, typography or scene bindings.</summary>
+    /// <summary>Updates existing prefab previews without rebuilding unrelated layouts, typography or scene bindings.</summary>
     [MenuItem("Fishing Cards/Artwork/Integrate Creature Sprites")]
     public static void Install()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             throw new InvalidOperationException("Import creature artwork outside Play Mode.");
         Import();
-        BindPreview(TackleDiscoverArtSetup.RigPrefabPath, typeof(TackleRigCardView), "creature_sardine");
+        BindPreview(TackleArtSetup.RigPrefabPath, typeof(TackleRigCardView), "creature_sardine");
         BindPreview(LandingChallengeSetup.PrefabPath, typeof(TackleLandingPresentation), "creature_garfish");
         AssetDatabase.SaveAssets();
     }
@@ -89,7 +89,7 @@ public static class CreatureSpriteSetup
             records[i] = new ImportRecord { id = entry.id, assetPath = path, sourceSha256 = entry.sha256,
                 importedSha256 = Hash(pixels), sourceBoundsTopLeft = entry.bounds, transparentPadding = Padding, alphaCutoff = entry.alphaCutoff };
         }
-        string manifest = TackleDiscoverArtSetup.Root + "CreatureSpriteImports.json";
+        string manifest = TackleArtSetup.Root + "CreatureSpriteImports.json";
         File.WriteAllText(manifest, JsonUtility.ToJson(new ImportManifest { sprites = records }, true) + "\n");
         AssetDatabase.ImportAsset(manifest);
         AssetDatabase.SaveAssets();

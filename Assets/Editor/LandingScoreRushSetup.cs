@@ -10,7 +10,7 @@ using UnityEngine.Audio;
 /// <summary>Authors reusable score-rush visuals and original synthesized cues without modifying supplied artwork.</summary>
 public static class LandingScoreRushSetup
 {
-    public const string AudioPath = TackleDiscoverArtSetup.Root + "Audio/Landing/";
+    public const string AudioPath = TackleArtSetup.Root + "Audio/Landing/";
     public const string MixerPath = AudioPath + "LandingFeedback.mixer";
     private static readonly Color Cream = new Color32(233, 220, 177, 255);
 
@@ -46,7 +46,7 @@ public static class LandingScoreRushSetup
         var background = popup.gameObject.AddComponent<UnityEngine.UI.Image>(); background.raycastTarget = false; background.color = new Color32(15, 23, 20, 255);
         var glow = Rect(popup, "Brass glow", new Rect(2, 2, 454, 126)).gameObject.AddComponent<UnityEngine.UI.Image>(); glow.raycastTarget = false; Bind(data, "glow", glow);
         var number = Text(popup, "Growing strike points", new Rect(8, 28, 442, 78), 72);
-        number.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/PressStart2P.asset");
+        number.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/PressStart2P.asset");
         number.enableAutoSizing = true; number.fontSizeMin = 24; number.fontSizeMax = 72; Bind(data, "value", number);
         Bind(data, "caption", Text(popup, "Strike caption", new Rect(8, 4, 442, 24), 23));
         Bind(data, "operation", Text(popup, "Current operation", new Rect(8, 104, 442, 26), 27));
@@ -139,7 +139,7 @@ public static class LandingScoreRushSetup
         {
             var label = stampRect.Find(name)?.GetComponent<TMP_Text>();
             if (label == null) label = Text(stampRect, name, new Rect(name == "Shadow" ? 3 : 0, name == "Shadow" ? 3 : 0, 260, 44), 29);
-            label.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/PressStart2P.asset");
+            label.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/PressStart2P.asset");
             label.fontSize = label.fontSizeMax = 42; label.fontSizeMin = 22; label.enableAutoSizing = true;
             label.text = ""; label.raycastTarget = false;
             label.rectTransform.anchorMin = label.rectTransform.anchorMax = label.rectTransform.pivot = new Vector2(.5f, .5f);
@@ -234,7 +234,7 @@ public static class LandingScoreRushSetup
     private static TMP_Text Text(Transform parent, string name, Rect bounds, float size)
     {
         var text = Rect(parent, name, bounds).gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/VT323.asset");
+        text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/VT323.asset");
         text.fontSize = size; text.color = Cream; text.alignment = TextAlignmentOptions.Center; text.raycastTarget = false;
         text.textWrappingMode = TextWrappingModes.NoWrap; return text;
     }

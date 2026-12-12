@@ -9,8 +9,8 @@ public static class TackleConsoleChecks
     private static int checks;
 
     /// <summary>
-    /// The console is twice the 1310 x 165 Discover/Landing placement, sliced only at its ends, and every placement keeps those
-    /// ends at the texture's proportions, so Discover and Landing draw it at one uniform half scale with nothing stretched.
+    /// The console is twice the 1310 x 165 Navigate/Landing placement, sliced only at its ends, and every placement keeps those
+    /// ends at the texture's proportions, so Navigate and Landing draw it at one uniform half scale with nothing stretched.
     /// </summary>
     [MenuItem("Fishing Cards/Validation/Control Console")]
     public static int Validate()
@@ -33,10 +33,10 @@ public static class TackleConsoleChecks
                 float height = image.rectTransform.rect.height;
                 Check(image.type == Image.Type.Sliced && Mathf.Abs(image.pixelsPerUnitMultiplier - TackleConsoleSetup.TextureHeight / height) < .001f,
                     "A console placement stretches its ends: " + path + "/" + image.name);
-                if (image.rectTransform.rect.size == new Vector2(1310, 165)) { Check(image.pixelsPerUnitMultiplier == 2, "Discover/Landing console is not drawn at half scale."); uniform++; }
+                if (image.rectTransform.rect.size == new Vector2(1310, 165)) { Check(image.pixelsPerUnitMultiplier == 2, "Navigate/Landing console is not drawn at half scale."); uniform++; }
             }
         }
-        Check(uniform >= 2, "Discover and Landing no longer both place the console at 1310 x 165.");
+        Check(uniform >= 2, "Navigate and Landing no longer both place the console at 1310 x 165.");
         Debug.Log("Control console checks passed: " + checks);
         return checks;
     }

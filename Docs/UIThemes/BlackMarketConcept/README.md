@@ -4,7 +4,7 @@
 
 ## Direction
 
-The contract choice follows Prepare the Reels in the Harbor, so it uses the same Tackle Apparatus scene: the desk, title plaque, rope with brass clips, control console, buttons and pixel fonts. Two things set the Black Market apart:
+The contract choice opens from the Harbor before setting sail, so it uses the same Tackle Apparatus scene: the desk, title plaque, rope with brass clips, control console, buttons and pixel fonts. Two things set the Black Market apart:
 - **The room:** the same desk lit like a back room, with darker edges and a warm pool of lantern light behind the contracts.
 - **The contracts:** aged bills of sale. Each has a buyer's ink stamp, an oxblood wax seal with a hook-and-key mark, and a red SIGNED stamp once accepted.
 
@@ -15,7 +15,7 @@ Each contract shows, top to bottom:
 4. Its counting method, which the supplement requires every contract to state.
 5. Its partial and full rewards.
 
-The selected contract lifts, gains brass focus corners and a warm glow, and is stamped SIGNED. The two passed-over contracts dim, like an unselected tag on Prepare the Reels. The console readout confirms the signed contract and its best reward.
+The selected contract lifts, gains brass focus corners and a warm glow, and is stamped SIGNED. The two passed-over contracts dim. The console readout confirms the signed contract and its best reward.
 
 During the expedition, the concept placed a slim contract tab at the foot of the YOUR RIG cabinet (superseded in the game by a bookmark ear on the right screen edge that slides the contract out; see the validation captures). Its pips fill as qualifying creatures join the rig. A tick marks the partial threshold, and the note shows the share secured so far. At expedition end, the haul receipt lists the normal haul, the Black Market line and the total.
 

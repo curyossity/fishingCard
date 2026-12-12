@@ -367,19 +367,18 @@ public static class LandingScoreRushChecks
         if(!Application.isPlaying)throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result="Running";checks=0;var owner=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"LiveVerification.json","{\"passed\":false,\"running\":true}");
-        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation();Application.runInBackground=true;owner.StartCoroutine(Run());
+        owner.SetDebugSaveResetPending(true);Application.runInBackground=true;owner.StartCoroutine(Run());
     }
 
     /// <summary>Exercises source motion, sound, skip, new placement, duplicates and immediate full-value failure settlement.</summary>
     private static IEnumerator Run()
     {
         Directory.CreateDirectory(Output);var harbor=UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>();var owner=harbor.Controller;
-        owner.TryPrepareSlotTags(new[]{"Armored","Predator","Schooling","Anchored"});harbor.TryStartNewRun();
-        var prep=new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();yield return null;
+        harbor.TryStartNewRun();
+        BlackMarketChecks.SetSailThroughMarket();yield return null;
         foreach(string name in new[]{"Sardine","Glass Minnow","Mackerel","Cuttlefish","Peacock Worm","Squid","Cleaner Shrimp","Sea Sponge","Moonlit Ray","Flounder"})
             Check(owner.Rig.TryAcquire(owner.Rig.Revision,Card(name),owner.Rig.Members.Length,out _,out _),"Could not seed source fixture.");
-        Force(owner,Card("Cod"));yield return Accept(owner);
+        Force(owner,Card("Cod"));yield return Enter(owner);
         var landing=UnityEngine.Object.FindAnyObjectByType<TackleLandingPresentation>();var rush=landing.GetComponent<LandingScoreRush>();var data=new SerializedObject(rush);
         var reduced=(UnityEngine.UI.Toggle)data.FindProperty("reducedMotionToggle").objectReferenceValue;
         var sound=(UnityEngine.UI.Toggle)data.FindProperty("soundToggle").objectReferenceValue;
@@ -447,7 +446,7 @@ public static class LandingScoreRushChecks
         var buildData=new SerializedObject(build);((UnityEngine.UI.Button)buildData.FindProperty("commit").objectReferenceValue).onClick.Invoke();yield return null;
         foreach(string name in new[]{"Sardine","Cuttlefish","Stormjaw Tuna"})
             for(int i=0;i<29;i++) Check(owner.Rig.TryAcquire(owner.Rig.Revision,Card(name),owner.Rig.Members.Length,out _,out _),"Could not upgrade the big-score fixture.");
-        Force(owner,Card("Sardine"));yield return Accept(owner);int priorLevel=owner.Rig.FindSpecies(Card("Sardine").UniqueId).Level;
+        Force(owner,Card("Sardine"));yield return Enter(owner);int priorLevel=owner.Rig.FindSpecies(Card("Sardine").UniqueId).Level;
         reduced.SetIsOnWithoutNotify(false);yield return Strike(owner,LandingAccuracy.Critical);
         Check(owner.Landing.State==LandingChallengeState.Succeeded&&owner.LandingFeedbackPending,"Winning strike did not resolve immediately with feedback pending.");
         Check(owner.Rig.FindSpecies(Card("Sardine").UniqueId).Level==priorLevel,"Duplicate upgraded before its score was presented.");
@@ -463,7 +462,7 @@ public static class LandingScoreRushChecks
         Check(owner.Rig.FindSpecies(Card("Sardine").UniqueId).Level==priorLevel+1&&owner.RigUpgradeFeedbackVisible,"Duplicate did not upgrade automatically after the payout.");
         Check(owner.LastLandingStrike.Members.Single(m=>m.Definition==Card("Sardine")).Level==priorLevel,"Winning receipt was rewritten by upgrade.");
         double deadline=Time.realtimeSinceStartupAsDouble+5;while(owner.RigUpgradeFeedbackVisible&&Time.realtimeSinceStartupAsDouble<deadline)yield return null;
-        Force(owner,Card("Cod"));yield return Accept(owner);int gold=owner.TotalGold,haul=owner.Rig.HaulValue;
+        Force(owner,Card("Cod"));yield return Enter(owner);int gold=owner.TotalGold,haul=owner.Rig.HaulValue;
         while(owner.Landing.State==LandingChallengeState.Active){yield return Strike(owner,LandingAccuracy.Miss);if(owner.RunActive)yield return WaitFeedback(owner);}
         Check(!owner.RunActive&&owner.LandingFeedbackPending&&owner.Rig.Members.Length==0,"Failure did not resolve immediately while its feedback remained visible.");
         Check(owner.TotalGold==gold+haul+owner.LastBlackMarketSettlement.Bonus&&owner.LastHaulValue==haul,"Failure changed the full haul payout (plus any Black Market bonus).");
@@ -500,15 +499,15 @@ public static class LandingScoreRushChecks
     { double until=Time.realtimeSinceStartupAsDouble+LandingScoreSequence.MaximumDuration+.5;while(owner.LandingFeedbackPending&&Time.realtimeSinceStartupAsDouble<until)yield return null;Check(!owner.LandingFeedbackPending,"Feedback gate timed out.");
       owner.CompleteLandingOutcome(); /* Landed/Escaped beat covered by LandingOutcomeChecks. */ }
     /// <summary>Uses existing end-to-end fixture logic for the remaining successful attempts.</summary>
-    private static IEnumerator Land(FishingRunController owner,bool success)=>(IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Land",Fixture).Invoke(null,new object[]{owner,success});
-    /// <summary>Accepts the real Discover result after its cosmetic reels settle.</summary>
-    private static IEnumerator Accept(FishingRunController owner)=>(IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Accept",Fixture).Invoke(null,new object[]{owner});
+    private static IEnumerator Land(FishingRunController owner,bool success)=>RigBuildingSceneChecks.Land(owner, success);
+    /// <summary>Chooses a node through the real map command once input is ready.</summary>
+    private static IEnumerator Enter(FishingRunController owner)=>RigBuildingSceneChecks.Enter(owner);
     /// <summary>Constrains only disposable encounter selection, preserving real ability and scoring data.</summary>
-    private static void Force(FishingRunController owner,CardDefinition card)=>typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature",Fixture).Invoke(null,new object[]{owner,card});
+    private static void Force(FishingRunController owner,CardDefinition card)=>RigBuildingSceneChecks.ForceNextCreature(owner, card);
     /// <summary>Loads installed species without editing their definitions.</summary>
     private static CardDefinition Card(string name)=>AssetDatabase.FindAssets("t:CardDefinition",new[]{"Assets/Cards"}).Select(g=>AssetDatabase.LoadAssetAtPath<CardDefinition>(AssetDatabase.GUIDToAssetPath(g))).Single(c=>c.DisplayName==name);
     /// <summary>Captures the actual native Landing canvas using the project render pipeline.</summary>
-    private static void Capture(TackleLandingPresentation landing,string name,int width,int height){Canvas.ForceUpdateCanvases();SlotMachineSceneChecks.Capture(landing.GetComponent<Canvas>(),name,width,height,Output);}
+    private static void Capture(TackleLandingPresentation landing,string name,int width,int height){Canvas.ForceUpdateCanvases();CanvasCapture.Capture(landing.GetComponent<Canvas>(),name,width,height,Output);}
     /// <summary>Retains an actionable status if a live invariant fails.</summary>
     private static void Check(bool valid,string message){if(!valid){Result="FAILED: "+message;throw new InvalidOperationException(message);}checks++;}
 }

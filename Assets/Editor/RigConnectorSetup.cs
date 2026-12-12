@@ -4,14 +4,14 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Links the cards of the vertical rig columns (Discover and Landing share one card, the Build cabinet has its own) with the
+/// Links the cards of the vertical rig columns (Navigate and Landing share one card, the Build cabinet has its own) with the
 /// supplied brass swivel connector: the first card keeps its hanging clip, every later card draws the connector up to the card
 /// above, and the old rope stub under each card is retired. Updates the card prefabs in place and is chained from both card
 /// builders so regeneration keeps it. The horizontal Build rail keeps its own clips and ropes.
 /// </summary>
 public static class RigConnectorSetup
 {
-    public const string ConnectorPath = TackleDiscoverArtSetup.Root + "Art/Common/rig-connector.png";
+    public const string ConnectorPath = TackleArtSetup.Root + "Art/Common/rig-connector.png";
     public const string ConnectorName = "Column Connector", ClipName = "card-clip", RetiredRope = "rope-vertical";
     /// <summary>The connector's reference size and its top-left relative to the card's top-left: its lower plate rests on this
     /// card's top edge and its upper plate on the bottom edge of the card one <see cref="TackleRigCardView.ColumnPitch"/> above.</summary>
@@ -22,7 +22,7 @@ public static class RigConnectorSetup
     public static void Install()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Install outside Play Mode.");
-        foreach (string path in new[] { TackleDiscoverArtSetup.RigPrefabPath, RigBuildingSetup.CabinetCardPath })
+        foreach (string path in new[] { TackleArtSetup.RigPrefabPath, RigBuildingSetup.CabinetCardPath })
         {
             var root = PrefabUtility.LoadPrefabContents(path);
             try { Configure(root); PrefabUtility.SaveAsPrefabAsset(root, path); }

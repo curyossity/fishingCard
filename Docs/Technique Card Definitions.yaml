@@ -5,7 +5,7 @@ status: redesign_required
 source_of_truth: Fishing_Card_Roguelike_GDD_with_image/Fishing_Card_Roguelike_GDD.md
 
 direction:
-  - Evaluate Techniques against Discover, Land and Build.
+  - Evaluate Techniques against Navigate, Land and Build.
   - Possible domains include Landing Points, attempts, accuracy and strategic rig interactions.
   - Redesign effects based on capacity, weight, overload or voluntary surfacing.
   - Do not assume existing encounter bypasses remain compatible with required landing challenges.

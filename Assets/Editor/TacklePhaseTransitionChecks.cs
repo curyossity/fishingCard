@@ -6,7 +6,7 @@ using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Validates the Tackle phase transitions through a real Discover → Landing → Build → Discover sequence with persistence disabled.</summary>
+/// <summary>Validates the Tackle phase transitions through a real Navigate → Landing → Build → Navigate sequence with persistence disabled.</summary>
 public static class TacklePhaseTransitionChecks
 {
     public const string Output = "Docs/Validation/PhaseTransitions/";
@@ -54,7 +54,7 @@ public static class TacklePhaseTransitionChecks
         if (!Application.isPlaying) throw new InvalidOperationException("Enter a fresh comparison Play session.");
         Result = "Running"; checks = 0; var owner = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>().Controller;
         Directory.CreateDirectory(Output); File.WriteAllText(Output + "LiveVerification.json", "{\"passed\":false,\"running\":true}");
-        owner.SetDebugSaveResetPending(true); owner.UseSlotMachineDiscoverForValidation(); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
+        owner.SetDebugSaveResetPending(true); Application.runInBackground = true; owner.StartCoroutine(Guarded(Run()));
     }
 
     private static IEnumerator Run()
@@ -63,39 +63,35 @@ public static class TacklePhaseTransitionChecks
         var transition = UnityEngine.Object.FindAnyObjectByType<TacklePhaseTransition>(FindObjectsInactive.Include);
         Check(transition != null && transition.isActiveAndEnabled, "Phase transition is not installed in the scene.");
         var overlay = transition.GetComponent<Canvas>();
-        owner.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
-        ((UnityEngine.UI.Button)new SerializedObject(harbor.SlotPreparation).FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
+        harbor.TryStartNewRun();
+        BlackMarketChecks.SetSailThroughMarket();
         yield return null;
-        Check(!transition.IsPlaying, "Harbor-to-Discover entry played a machine transition.");
+        Check(!transition.IsPlaying, "Harbor-to-Navigate entry played a machine transition.");
 
-        // Discover → Landing.
-        var ready = typeof(FishingRunController).GetProperty("CoreActionInputReady", BindingFlags.Instance | BindingFlags.NonPublic);
-        double deadline = Time.realtimeSinceStartupAsDouble + 15;
-        while (!(bool)ready.GetValue(owner) && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
-        typeof(RigBuildingSceneChecks).GetMethod("ForceNextCreature", Hidden).Invoke(null, new object[] { owner, Card("Sardine") });
-        SlotReelAnimationChecks.SettleForControlFixture(UnityEngine.Object.FindAnyObjectByType<SlotMachineView>(), owner);
-        yield return null;
-        double accepted = Time.realtimeSinceStartupAsDouble;
-        Check(owner.TryAcceptSlotMachine(owner.SlotMachine.Revision), "Could not accept Discover.");
-        Check(transition.IsPlaying && overlay.enabled, "Discover-to-Landing did not play a transition.");
-        Check(owner.LandingRevealStartedAt - accepted >= transition.LeadSeconds - .05, "Creature entrance starts behind the transition.");
+        // Navigate → Landing.
+        yield return RigBuildingSceneChecks.WaitForMap(owner);
+        RigBuildingSceneChecks.ForceNextCreature(owner, Card("Sardine"));
+        double chosen = Time.realtimeSinceStartupAsDouble;
+        Check(RigBuildingSceneChecks.TryChooseFirstNode(owner), "Could not choose a node on the map.");
+        Check(transition.IsPlaying && overlay.enabled, "Navigate-to-Landing did not play a transition.");
+        Check(owner.LandingRevealStartedAt - chosen >= transition.LeadSeconds - .05, "Creature entrance starts behind the transition.");
         Check(owner.LandingRevealPending && UnityEngine.Object.FindAnyObjectByType<LandingCreatureReveal>().IsPlaying, "Creature entrance is not waiting behind the transition.");
-        yield return Film(transition, "DiscoverToLanding");
+        yield return Film(transition, "NavigateToLanding");
         Check(!transition.IsPlaying && !overlay.enabled, "Transition overlay was left on screen.");
         owner.CompleteLandingReveal();
 
         // Landing → Build (new species).
-        yield return (IEnumerator)typeof(RigBuildingSceneChecks).GetMethod("Land", Hidden).Invoke(null, new object[] { owner, true });
+        yield return RigBuildingSceneChecks.Land(owner, true);
         Check(owner.AwaitingRigPlacement && UnityEngine.Object.FindAnyObjectByType<RigBuildingView>() != null, "Landing did not open Build.");
         Check(transition.IsPlaying, "Landing-to-Build did not play a transition.");
         yield return Film(transition, "LandingToBuild");
 
-        // Build → Discover after placement feedback.
+        // Build → Navigate after placement feedback.
         Check(owner.TryCommitRigPlacement(owner.BuildOccurrence, owner.Rig.Revision, 0), "Placement was rejected.");
         double until = Time.realtimeSinceStartupAsDouble + 5;
         while (owner.RigAcquisitionFeedbackVisible && Time.realtimeSinceStartupAsDouble < until) yield return null;
-        Check(owner.SlotMachine.Active && transition.IsPlaying, "Build-to-Discover did not play a transition.");
-        yield return Film(transition, "BuildToDiscover");
+        Check(owner.AwaitingRouteChoice && transition.IsPlaying, "Build-to-Navigate did not play a transition.");
+        yield return Film(transition, "BuildToNavigate");
         Check(!transition.IsPlaying && !overlay.enabled, "Final transition left the overlay on.");
 
         Result = "Passed " + checks + " live phase-transition checks";

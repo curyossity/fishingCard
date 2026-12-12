@@ -36,7 +36,7 @@ public sealed class LandingChallengeView : MonoBehaviour
     private void OnDestroy() { strikeInput.performed -= OnStrikeInput; strikeInput.Dispose(); }
 
     /// <summary>Shows Landing, its successful Build handoff or its ended-expedition result (an escape, or a completed descent's
-    /// NEW BIOME UNLOCKED payout), independently of Discover.</summary>
+    /// NEW BIOME UNLOCKED payout), independently of Navigate.</summary>
     public void Present(FishingRunController owner)
     {
         controller = owner;

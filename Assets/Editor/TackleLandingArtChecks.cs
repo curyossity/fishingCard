@@ -16,7 +16,7 @@ public static class TackleLandingArtChecks
     {
         int checks = 0;
         Action<bool, string> check = (ok, error) => { if (!ok) throw new InvalidOperationException(error); checks++; };
-        string root = TackleDiscoverArtSetup.Root;
+        string root = TackleArtSetup.Root;
         foreach (var path in Directory.GetFiles(root + "Art/Landing", "*.png"))
         {
             check(File.ReadAllBytes(path).SequenceEqual(File.ReadAllBytes("Docs/UIThemes/TackleApparatusConcept/AssetLibrary/Exports/Landing/" + Path.GetFileName(path))), "Export pixels changed: " + path);
@@ -114,19 +114,18 @@ public static class TackleLandingArtChecks
         int checks = 0;
         Action<bool, string> check = (ok, error) => { if (!ok) throw new InvalidOperationException(error); checks++; };
         var harbor = UnityEngine.Object.FindAnyObjectByType<JournalHarborFlow>(); var controller = harbor.Controller;
-        controller.SetDebugSaveResetPending(true); controller.UseSlotMachineDiscoverForValidation(); check(!controller.RunActive, "Expected fresh Harbor.");
-        controller.TryPrepareSlotTags(new[] { "Armored", "Predator", "Schooling", "Anchored" }); harbor.TryStartNewRun();
-        var prep = new SerializedObject(harbor.SlotPreparation);
-        ((UnityEngine.UI.Button)prep.FindProperty("confirm").objectReferenceValue).onClick.Invoke(); BlackMarketChecks.SetSailThroughMarket();
+        controller.SetDebugSaveResetPending(true); check(!controller.RunActive, "Expected fresh Harbor.");
+        harbor.TryStartNewRun();
+        BlackMarketChecks.SetSailThroughMarket();
         var definitions = AssetDatabase.FindAssets("t:CardDefinition").Select(id => AssetDatabase.LoadAssetAtPath<CardDefinition>(AssetDatabase.GUIDToAssetPath(id))).ToArray();
         string[] species = { "creature_sardine", "creature_mackerel", "creature_glass_minnow", "creature_garfish", "creature_cleaner_shrimp", "creature_clinging_crab", "creature_coastal_cod", "creature_flounder" };
         for (int i = 0; i < species.Length; i++)
             check(controller.Rig.TryAcquire(controller.Rig.Revision, definitions.First(c => c.UniqueId == species[i]), i, out _, out _), "Could not prepare unique-species rig fixture.");
-        var slot = UnityEngine.Object.FindAnyObjectByType<SlotMachineView>(); SlotReelAnimationChecks.SettleForControlFixture(slot, controller);
-        check(controller.TryAcceptSlotMachine(controller.SlotMachine.Revision), "Could not start Landing.");
+        var map = UnityEngine.Object.FindAnyObjectByType<DescentMapView>(FindObjectsInactive.Include);
+        check(controller.AwaitingRouteChoice && RigBuildingSceneChecks.TryChooseFirstNode(controller), "Could not start Landing.");
         controller.CompleteLandingReveal(); // Art checks capture the settled face; the entrance has its own checks.
         var view = UnityEngine.Object.FindAnyObjectByType<LandingChallengeView>(); var art = view.GetComponent<TackleLandingPresentation>(); art.Present(controller);
-        check(!slot.gameObject.activeInHierarchy && art.gameObject.activeInHierarchy, "Discover overlaps Landing.");
+        check(!map.gameObject.activeInHierarchy && art.gameObject.activeInHierarchy, "Navigate overlaps Landing.");
         var data = new SerializedObject(art); var model = controller.Landing;
         var track = (RectTransform)data.FindProperty("track").objectReferenceValue;
         var zone = (RectTransform)data.FindProperty("zone").objectReferenceValue;
@@ -173,7 +172,7 @@ public static class TackleLandingArtChecks
         {
             copy.name="Landing capture fixture";copy.GetComponent<LandingChallengeView>().enabled=false;copy.GetComponent<TackleLandingPresentation>().enabled=false;
             foreach(var image in copy.GetComponentsInChildren<UnityEngine.UI.MaskableGraphic>()){image.RecalculateClipping();image.RecalculateMasking();image.SetAllDirty();}
-            Canvas.ForceUpdateCanvases();SlotMachineSceneChecks.Capture(copy.GetComponent<Canvas>(),file,width,height,output);
+            Canvas.ForceUpdateCanvases();CanvasCapture.Capture(copy.GetComponent<Canvas>(),file,width,height,output);
         }
         finally{UnityEngine.Object.DestroyImmediate(copy);}
     }

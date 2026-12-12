@@ -1,5 +1,5 @@
 {
-  "assetCount": 50,
+  "assetCount": 44,
   "allDimensionsMatch": true,
   "allNonEmpty": true,
   "referenceResolution": [
@@ -352,72 +352,6 @@
       "dimensionsMatch": true
     },
     {
-      "name": "lock-lever-locked",
-      "width": 259,
-      "height": 313,
-      "transparentPixels": 16384,
-      "translucentPixels": 64653,
-      "totalPixels": 81067,
-      "nonEmpty": true,
-      "transparentGuardAtAlphaAbove3": 3,
-      "dimensionsMatch": true
-    },
-    {
-      "name": "lock-lever-open",
-      "width": 262,
-      "height": 233,
-      "transparentPixels": 3730,
-      "translucentPixels": 57309,
-      "totalPixels": 61046,
-      "nonEmpty": true,
-      "transparentGuardAtAlphaAbove3": 3,
-      "dimensionsMatch": true
-    },
-    {
-      "name": "match-lamps-off",
-      "width": 496,
-      "height": 112,
-      "transparentPixels": 11674,
-      "translucentPixels": 43738,
-      "totalPixels": 55552,
-      "nonEmpty": true,
-      "transparentGuardAtAlphaAbove3": 3,
-      "dimensionsMatch": true
-    },
-    {
-      "name": "match-lamps-on",
-      "width": 457,
-      "height": 116,
-      "transparentPixels": 5173,
-      "translucentPixels": 47747,
-      "totalPixels": 53012,
-      "nonEmpty": true,
-      "transparentGuardAtAlphaAbove3": 3,
-      "dimensionsMatch": true
-    },
-    {
-      "name": "reel-bezel",
-      "width": 526,
-      "height": 487,
-      "transparentPixels": 141280,
-      "translucentPixels": 113593,
-      "totalPixels": 256162,
-      "nonEmpty": true,
-      "transparentGuardAtAlphaAbove3": 3,
-      "dimensionsMatch": true
-    },
-    {
-      "name": "reel-drum",
-      "width": 412,
-      "height": 490,
-      "transparentPixels": 9844,
-      "translucentPixels": 191601,
-      "totalPixels": 201880,
-      "nonEmpty": true,
-      "transparentGuardAtAlphaAbove3": 3,
-      "dimensionsMatch": true
-    },
-    {
       "name": "landing-zone",
       "width": 160,
       "height": 96,
@@ -570,12 +504,6 @@
       "sha256": "a2d384480f2435f3614e737eed4568e4ee43730674335f555a9066f71db75526"
     },
     {
-      "file": "Previews\\Discover-1080p.png",
-      "width": 1920,
-      "height": 1080,
-      "sha256": "cce22087903ce8307a02f05293056301d84a2c5dc12fa9a0c3ad6698ab9cbdae"
-    },
-    {
       "file": "Previews\\Landing-1080p.png",
       "width": 1920,
       "height": 1080,
@@ -591,7 +519,7 @@
   "notes": [
     "Initial 1920 x 1080 layout and initial sprite dimensions restored.",
     "Original source artwork preserved; higher-resolution work deferred.",
-    "All three screen previews and common overview visually reviewed.",
+    "Both screen previews and common overview visually reviewed.",
     "Unity integration has not been performed."
   ]
 }

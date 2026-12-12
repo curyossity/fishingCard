@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>Authors native strike attribution without repainting the approved machine or card artwork.</summary>
 public static class LandingStrikeFeedbackSetup
 {
-    private const string Root = TackleDiscoverArtSetup.Root + "Prefabs/";
+    private const string Root = TackleArtSetup.Root + "Prefabs/";
     public const string ChipPath = Root + "LandingContributionChip.prefab", RowPath = Root + "LandingContributionRow.prefab", ActivationPath = Root + "LandingActivation.prefab";
 
     /// <summary>Updates only Landing and Build prefab bindings; existing scene instances inherit the change.</summary>
@@ -181,7 +181,7 @@ public static class LandingStrikeFeedbackSetup
     private static TMP_Text Text(Transform parent,string name,Rect bounds,float size)
     {
         var text=Rect(parent,name,bounds).gameObject.AddComponent<TextMeshProUGUI>();
-        text.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root+"Fonts/VT323.asset");text.fontSize=size;text.color=new Color32(233,220,177,255);
+        text.font=AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root+"Fonts/VT323.asset");text.fontSize=size;text.color=new Color32(233,220,177,255);
         text.raycastTarget=false;text.richText=false;text.textWrappingMode=TextWrappingModes.NoWrap;return text;
     }
     /// <summary>Persists explicit references instead of requiring runtime hierarchy searches.</summary>

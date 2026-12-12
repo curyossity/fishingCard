@@ -68,7 +68,7 @@ public static class CreatureSpriteChecks
                 check(importer.filterMode == FilterMode.Point && !importer.mipmapEnabled && !importer.isReadable && importer.alphaIsTransparency
                     && importer.textureCompression == TextureImporterCompression.Uncompressed && importer.npotScale == TextureImporterNPOTScale.None,
                     "Incorrect pixel import: " + entry.id);
-                var rig = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(TackleDiscoverArtSetup.RigPrefabPath), root.transform).GetComponent<TackleRigCardView>();
+                var rig = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(TackleArtSetup.RigPrefabPath), root.transform).GetComponent<TackleRigCardView>();
                 var rigSample = new RigRuntime();
                 check(rigSample.TryAcquire(rigSample.Revision, definition, 0, out _, out _), "Could not prepare current rig artwork: " + entry.id);
                 rig.Bind(rigSample.Members[0]);

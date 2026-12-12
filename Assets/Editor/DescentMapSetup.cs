@@ -13,8 +13,8 @@ using Node = DescentMapTemplate.Node;
 /// Authors the Branching Descent (Docs/Branching Descent Mechanic.md): the placeholder tuning profile, Coastal Waters' handcrafted
 /// map templates and their painted maps (Tools/Art/make_navigate_art.py), and the Navigate screen (the phases' desk, rig cabinet,
 /// top bar and console around the Navigate machine, whose window holds the scrolling map), then binds them in the comparison
-/// scene: the controller's profile (which switches Discover from the slot machine backup to the map) and the run view's map.
-/// Only painted layouts enter a biome's pool. Idempotent; SlotMachineSetup.Install re-applies the binding when the game scene
+/// scene: the controller's descent profile and the run view's map.
+/// Only painted layouts enter a biome's pool. Idempotent; TackleApparatusSetup.Install re-applies the binding when the game scene
 /// is regenerated.
 /// </summary>
 public static class DescentMapSetup
@@ -22,9 +22,9 @@ public static class DescentMapSetup
     public const string Root = "Assets/Descent/";
     public const string ProfilePath = Root + "DescentMapProfile.asset";
     public const string CoastalRoot = Root + "Coastal/";
-    public const string PrefabPath = TackleDiscoverArtSetup.Root + "Prefabs/DescentMap.prefab";
+    public const string PrefabPath = TackleArtSetup.Root + "Prefabs/DescentMap.prefab";
     public const string CoastalBiomePath = "Assets/Biomes/Coastal Waters.asset";
-    public const string ArtRoot = TackleDiscoverArtSetup.Root + "Art/Navigate/";
+    public const string ArtRoot = TackleArtSetup.Root + "Art/Navigate/";
     public const string MachinePath = ArtRoot + "navigate-machine.png";
     public const string KelpForkArtRoot = ArtRoot + "KelpFork/";
     public const string KelpForkArtPath = CoastalRoot + "KelpForkArt.asset";
@@ -47,7 +47,7 @@ public static class DescentMapSetup
     public static readonly Vector2 ContentSize = new Vector2(800, 3070);
     /// <summary>The machine window the map fills (stage pixels), just past the housing's opened recess so the frame covers its edge.</summary>
     public static Rect MapWindow { get; private set; } = new Rect(608, 218, 1064, 581);
-    /// <summary>The same layer as the Discover canvas it replaces: above the Harbor, below Landing and the transition.</summary>
+    /// <summary>Above the Harbor, below Build, Landing and the transition.</summary>
     public const int SortingOrder = 70;
     private static readonly Color Cream = new Color32(233, 220, 177, 255), Brass = new Color32(238, 196, 102, 255);
     private static readonly Color Ink = new Color32(55, 59, 44, 255), Readout = new Color32(175, 203, 167, 255);
@@ -324,7 +324,7 @@ public static class DescentMapSetup
             Bind(view, "title", title); Bind(view, "haul", haul); Bind(view, "notice", notice); Bind(view, "routesOpen", routesOpen); Bind(view, "detail", detail);
             Bind(view, "descend", descend); Bind(view, "descendLabel", descendLabel);
             Bind(view, "rigScroll", rigScroll); Bind(view, "rigContent", rigContent); Bind(view, "emptyRig", emptyRig);
-            Bind(view, "rigCardPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(TackleDiscoverArtSetup.RigPrefabPath).GetComponent<TackleRigCardView>());
+            Bind(view, "rigCardPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(TackleArtSetup.RigPrefabPath).GetComponent<TackleRigCardView>());
             view.ApplyModifiedPropertiesWithoutUndo();
             root.SetActive(false);
             TackleCardTooltipSetup.ConfigurePhase(root);
@@ -374,7 +374,7 @@ public static class DescentMapSetup
     }
 
     // ------------------------------------------------------------------------------------------------------------- scene
-    /// <summary>Instantiates the map canvas and binds it and the profile; with the profile set, the map replaces the slot machine.</summary>
+    /// <summary>Instantiates the map canvas and binds it and the descent profile to the controller and run view.</summary>
     public static void Install(Scene scene)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
@@ -429,7 +429,7 @@ public static class DescentMapSetup
     private static Image Sprite(string name, Transform parent, string objectName, Rect bounds, float ppu = 0)
     {
         var image = Rect(parent, objectName, bounds).gameObject.AddComponent<Image>(); image.raycastTarget = false;
-        image.sprite = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(TackleDiscoverArtSetup.Root + "Art/Common/" + name + ".png")
+        image.sprite = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(TackleArtSetup.Root + "Art/Common/" + name + ".png")
             ?? throw new InvalidOperationException("Missing Tackle art: " + name);
         if (ppu > 0) { image.type = Image.Type.Sliced; image.pixelsPerUnitMultiplier = ppu; }
         return image;
@@ -438,7 +438,7 @@ public static class DescentMapSetup
     private static TMP_Text Text(Transform parent, string name, string content, Rect bounds, float size, bool display, Color color, float min = 0)
     {
         var text = Rect(parent, name, bounds).gameObject.AddComponent<TextMeshProUGUI>();
-        text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/" + (display ? "PressStart2P" : "VT323") + ".asset");
+        text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleArtSetup.Root + "Fonts/" + (display ? "PressStart2P" : "VT323") + ".asset");
         text.text = content; text.fontSize = size; text.color = color; text.raycastTarget = false; text.alignment = TextAlignmentOptions.Center;
         text.textWrappingMode = TextWrappingModes.Normal; text.richText = false;
         if (min > 0) { text.enableAutoSizing = true; text.fontSizeMin = min; text.fontSizeMax = size; }

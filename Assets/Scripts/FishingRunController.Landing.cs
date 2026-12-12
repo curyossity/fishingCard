@@ -41,7 +41,7 @@ public sealed partial class FishingRunController
     public double LandingRevealStartedAt { get; private set; }
     public LandingChallengeRuntime Landing => landing;
     public LandingStrikeReceipt LastLandingStrike { get; private set; }
-    public bool UsesLandingChallenge => UsesSlotMachine && landingChallengeProfile != null;
+    public bool UsesLandingChallenge => UsesDescentMap && landingChallengeProfile != null;
     public bool AwaitingRigPlacement => awaitingRigPlacement;
     public bool LandingFailureVisible => !landingResultDismissed && lastSurfaceResult.EndedByLandingFailure;
     /// <summary>True while an expedition that reached the bottom of its last biome is still on the Landing machine (its NEW BIOME
@@ -57,8 +57,8 @@ public sealed partial class FishingRunController
     {
         if (!UsesLandingChallenge) return true;
         try { landingSettings = landingChallengeProfile.CreateSettings(); return true; }
-        catch (ArgumentException error) { slotPreparationFailure = error.Message; return false; }
-        catch (OverflowException error) { slotPreparationFailure = error.Message; return false; }
+        catch (ArgumentException error) { expeditionFailure = error.Message; return false; }
+        catch (OverflowException error) { expeditionFailure = error.Message; return false; }
     }
 
     /// <summary>Resets encounter scoring and supplies an independent random stream so movement never rerolls creature discovery.</summary>
@@ -93,7 +93,7 @@ public sealed partial class FishingRunController
         catch (OverflowException error) { landingConfigurationError = error.Message; return false; }
     }
 
-    /// <summary>Begins only after successful slot selection and prevalidated scoring data.</summary>
+    /// <summary>Begins only after a revealed encounter and prevalidated scoring data.</summary>
     private void BeginSelectedLanding()
     {
         if (!UsesLandingChallenge) return;
@@ -103,7 +103,7 @@ public sealed partial class FishingRunController
         landingTerminalHandled = false; awaitingRigPlacement = false; lastLandingInputFrame = Time.frameCount;
         LandingOutcomePending = false; landingOutcomeUntil = 0;
         // The entrance is cosmetic: it holds the motion clock and blocks strikes, never delaying or changing an outcome.
-        // The entrance starts as the Discover-to-Landing transition locks in, so it is never played behind it.
+        // The entrance starts as the Navigate-to-Landing transition locks in, so it is never played behind it.
         LandingRevealStartedAt = Time.realtimeSinceStartupAsDouble + (fishingRunView != null ? fishingRunView.PhaseTransitionLead : 0);
         LandingRevealPending = fishingRunView != null && fishingRunView.HasLandingRevealPresentation;
         landingRevealUntil = LandingRevealPending ? LandingRevealStartedAt + LandingRevealTiming.For(CurrentEncounter.Rarity).Duration : 0;

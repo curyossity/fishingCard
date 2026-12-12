@@ -1,6 +1,6 @@
 # Deepwater — Rig Building and Creature Upgrades
 
-Agreed Phase 3 direction supplied 14 November 2026; implementation updated 15 November; five-tag rules implemented 19 November. The complete loop is **Discover → Land → Build / Upgrade**. This specification governs rig acquisition, positioning, levels, primary abilities and sale value. Individual species content belongs in editable game definitions, not a duplicate Markdown catalog. See [current validation](Validation/FiveTagAbilities/README.md).
+Agreed Phase 3 direction supplied 14 November 2026; implementation updated 15 November; five-tag rules implemented 19 November. The complete loop is **Navigate → Land → Build / Upgrade**. This specification governs rig acquisition, positioning, levels, primary abilities and sale value. Individual species content belongs in editable game definitions, not a duplicate Markdown catalog. See [current validation](Validation/FiveTagAbilities/README.md).
 
 ## Successful acquisition
 
@@ -8,7 +8,7 @@ After a successful Landing Challenge, identify the landed species by stable crea
 
 For a new species, show the independent Build screen. Offer every legal gap: before the first member, between members and after the last. Preview the resulting order, species values and total haul without changing the live rig or firing acquisition effects. Commit once using the landed occurrence and current rig revision. The creature enters at Level 1. Existing members retain their relative order. Continue automatically to the next encounter.
 
-For a duplicate, upgrade the existing member automatically. Add one level and one collected copy, retain its original position and add that copy's full base sale value. Resolve only explicitly authored upgrade triggers. Recalculate current effects and continue to Discover with a short upgrade notice; no placement or extra confirmation is required.
+For a duplicate, upgrade the existing member automatically. Add one level and one collected copy, retain its original position and add that copy's full base sale value. Resolve only explicitly authored upgrade triggers. Recalculate current effects and continue to the Navigate map with a short upgrade notice; no placement or extra confirmation is required.
 
 There is no Catch/Bait choice, sale-value sacrifice, manual rearrangement, Line Capacity, weight overload or voluntary surfacing. A pending or failed creature cannot contribute toward landing itself.
 
@@ -53,7 +53,7 @@ Every change is transactional: invalid data, restrictions, stale commands and ar
 
 At encounter start, capture committed members, effective tags, levels and their primary ability rules. Resolve positional conditions from one position per species. The encountered creature and the Build preview are excluded. Current-level flat bonuses and multipliers produce immutable source-attributed scoring rules. Extra attempts and Miss protection are encounter-local allowances. A protected Miss does not consume an attempt; ordinary bonuses still cannot score on Miss without an explicit Miss rule.
 
-Changing a shared definition or upgrading the live rig later must not retroactively alter an already-started challenge. Movement patterns, strike accuracy, slot matching and rarity selection retain their existing owners.
+Changing a shared definition or upgrading the live rig later must not retroactively alter an already-started challenge. Movement patterns, strike accuracy, node guarantees and rarity selection retain their existing owners.
 
 ## Removal and restrictions
 
@@ -73,4 +73,4 @@ Ordinary Build/Upgrade resolution advances depth and starts the next encounter a
 
 `FishingRunController` owns the landed occurrence, placement command, automatic duplicate handling and continuation. Commands include Build occurrence and rig revision. `RigBuildingView` forwards commands and displays the committed rig, new creature, insertion targets and projected values. Its separate 1920 × 1080 Tackle canvas uses existing Common/Placement art; it appears only during Build. `TackleRigCardView` displays level and resolved sale value. Native labels, text and interaction feedback remain separate from artwork.
 
-`RigBuildingSetup` imports placement assets and binds the prefab to `FishingRunView`. Empty border arrays mean no nine-slice border. Scene/Harbor regeneration retains the Build binding. Validation covers the real native Landing → Build → Discover flow, duplicates without confirmation, positional previews, long scrolling rigs, full failure payout and empty next-run state.
+`RigBuildingSetup` imports placement assets and binds the prefab to `FishingRunView`. Empty border arrays mean no nine-slice border. Scene/Harbor regeneration retains the Build binding. Validation covers the real native Landing → Build → Navigate flow, duplicates without confirmation, positional previews, long scrolling rigs, full failure payout and empty next-run state.
