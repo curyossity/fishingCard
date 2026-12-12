@@ -29,8 +29,8 @@ public readonly struct DescentGuarantee : IEquatable<DescentGuarantee>
     /// <summary>One line explaining the guarantee to the player.</summary>
     public string Description => Kind switch
     {
-        DescentEncounterKind.Tag => "A " + Tag + " creature.",
-        DescentEncounterKind.Rarity => "A " + Rarity + " creature.",
+        DescentEncounterKind.Tag => Article(Tag) + " " + Tag + " creature.",
+        DescentEncounterKind.Rarity => Article(Rarity.ToString()) + " " + Rarity + " creature.",
         DescentEncounterKind.DuplicateSpecies => "A species already in your rig: landing it upgrades that creature.",
         DescentEncounterKind.NewSpecies => "A species not yet in your rig: landing it expands the rig.",
         DescentEncounterKind.HighValue => "A Trophy: no ability, worth a fortune, and harder to land.",
@@ -38,6 +38,9 @@ public readonly struct DescentGuarantee : IEquatable<DescentGuarantee>
         DescentEncounterKind.Treasure => "Treasure.",
         _ => "Any creature of these waters."
     };
+
+    /// <summary>"An" before a vowel (An Anchored, An Elusive, An Armored), otherwise "A".</summary>
+    private static string Article(string word) => !string.IsNullOrEmpty(word) && "AEIOUaeiou".IndexOf(word[0]) >= 0 ? "An" : "A";
 
     public bool Equals(DescentGuarantee other) => Kind == other.Kind && Tag == other.Tag && Rarity == other.Rarity;
     public override bool Equals(object obj) => obj is DescentGuarantee other && Equals(other);
@@ -72,6 +75,8 @@ public sealed class DescentMapRuntime
     public string TemplateId { get; }
     public string TemplateName { get; }
     public int RowCount { get; }
+    /// <summary>The template's painted map the view draws (presentation only; never consulted by the rules).</summary>
+    public DescentMapArt Art { get; }
     public IReadOnlyList<Node> Nodes => nodes;
     /// <summary>The node the player is on; -1 before the first choice.</summary>
     public int CurrentIndex { get; private set; } = -1;
@@ -82,7 +87,7 @@ public sealed class DescentMapRuntime
     public bool AtBottom => Current != null && Current.Row == RowCount - 1;
 
     private DescentMapRuntime(Node[] nodes, string biomeId, DescentMapTemplate template, int rows)
-    { this.nodes = nodes; BiomeId = biomeId; TemplateId = template.TemplateId; TemplateName = template.DisplayName; RowCount = rows; }
+    { this.nodes = nodes; BiomeId = biomeId; TemplateId = template.TemplateId; TemplateName = template.DisplayName; RowCount = rows; Art = template.Art; }
 
     /// <summary>The nodes the player may choose now: the first depth before any move, then the current node's links.</summary>
     public IReadOnlyList<Node> Reachable()

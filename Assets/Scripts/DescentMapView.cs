@@ -2,38 +2,54 @@ using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// The Navigate phase's map (mockup presentation until the final art is decided): the current biome's Branching Descent drawn
-/// top (start) to bottom (end) in a scrollable column, with path lines, one marker per node labelled with its guarantee, the
-/// visited path and current position, and the reachable nodes highlighted. Selecting a reachable node (click, or moving the
-/// keyboard or gamepad focus onto it) marks it with a halo and a bright path from the current position and shows what it
-/// promises; Descend sends the choice to the controller with the map revision it was drawn from. It renders the controller's
+/// The Navigate phase: the current biome's Branching Descent painted inside the Tackle machine, beside the rig cabinet. The
+/// template's painted map (DescentMapArt) fills the machine's window as one scrolling content: the biome painting, its quiet
+/// layer of fixed dashed routes, a highlight layer holding each link's own dashes, and a layer of encounter icons at their
+/// authored positions. The visited path's links and the link to the selected node light along their own dashes; the whole route
+/// layer never lights. Selecting a reachable node (click, or moving keyboard or gamepad focus onto it) shows what it promises;
+/// Descend (or Space) sends the choice to the controller with the map revision it was drawn from. It renders the controller's
 /// DescentMapRuntime and never decides guarantees, reachability or creatures.
 /// </summary>
 public sealed class DescentMapView : MonoBehaviour
 {
+    [Header("Map")]
     [SerializeField] private ScrollRect scroll;
+    [Tooltip("The scrolling map content (top-left pivot); sized to the painted map and scaled to the window's width.")]
     [SerializeField] private RectTransform content;
-    [Tooltip("Inactive node template: a Button with a 'Marker' Image, a 'Ring' Image and a 'Label' TMP_Text.")]
+    [SerializeField] private Image mapBackground, mapConnections;
+    [Tooltip("Runtime layers above the route layer: lit links, then encounter icons.")]
+    [SerializeField] private RectTransform routeLayer, nodeLayer;
+    [Tooltip("Inactive highlight template: an Image given one link's dashes.")]
+    [SerializeField] private Image routeTemplate;
+    [Tooltip("Inactive node template: a Button with 'Selection', 'Ring' and 'Marker' Images and a 'Label' TMP_Text.")]
     [SerializeField] private Button nodeTemplate;
-    [Tooltip("Inactive path line template: a thin Image stretched and rotated between two nodes.")]
-    [SerializeField] private Image edgeTemplate;
-    [SerializeField] private TMP_Text title, depth, notice, detailTitle, detailBody, haul;
+    [Header("Machine")]
+    [SerializeField] private TMP_Text title, haul, notice, routesOpen, detail;
     [SerializeField] private Button descend;
     [SerializeField] private TMP_Text descendLabel;
+    [SerializeField] private InputAction descendInput = new InputAction("Descend", InputActionType.Button, "<Keyboard>/space");
+    [Header("Rig")]
+    [SerializeField] private ScrollRect rigScroll;
+    [SerializeField] private RectTransform rigContent;
+    [SerializeField] private TackleRigCardView rigCardPrefab;
+    [SerializeField] private TMP_Text emptyRig;
     [SerializeField] private BlackMarketTracker contractTracker;
-    [Tooltip("Reference pixels between depths; the viewport shows about 3–4 depths.")]
-    [SerializeField] private float rowSpacing = 250;
-    [SerializeField] private float topMargin = 150, bottomMargin = 170;
+    [Tooltip("Where in the window (0 top .. 1 bottom) the nodes to choose from are scrolled to.")]
+    [SerializeField, Range(0, 1)] private float focusHeight = .62f;
 
-    private static readonly Color Dim = new Color(1, 1, 1, .28f), Passed = new Color(1, 1, 1, .45f);
-    private static readonly Color PathGold = new Color32(238, 196, 102, 255), PathDim = new Color32(120, 150, 160, 90), PathWalked = new Color32(214, 170, 90, 200);
-    private static readonly Color PathOption = new Color32(238, 196, 102, 110);
+    /// <summary>Placeholder icon colours until the encounter icons are painted.</summary>
+    private static readonly Color Cream = new Color32(233, 220, 177, 255), Gold = new Color32(238, 196, 102, 255);
+    private static readonly Color Selected = new Color32(250, 214, 120, 255), Travelled = new Color32(214, 170, 90, 215);
 
     private readonly List<Button> nodeButtons = new List<Button>();
-    private readonly List<(Image line, int from, int to)> edges = new List<(Image, int, int)>();
+    private readonly Dictionary<(int from, int to), Image> routes = new Dictionary<(int, int), Image>();
+    private readonly List<TackleRigCardView> rigCards = new List<TackleRigCardView>();
+    private readonly List<CardInstance> rigOrder = new List<CardInstance>();
     private DescentMapRuntime shownMap;
     private long shownRevision = -1;
     private int selected = -1;
@@ -44,7 +60,15 @@ public sealed class DescentMapView : MonoBehaviour
         && !owner.LandingFeedbackPending && !owner.LandingOutcomePending && !owner.RigAcquisitionFeedbackVisible
         && (owner.AwaitingRouteChoice || owner.DescentMap == null && owner.SlotFailure != null);
 
-    /// <summary>Shows the map while the run waits for a route choice; rebuilds nodes only when a new map is generated.</summary>
+    private void Awake() { descendInput.performed += OnDescendInput; }
+    /// <summary>Enables only this phase's keyboard action.</summary>
+    private void OnEnable() { descendInput.Enable(); }
+    /// <summary>Releases input on phase exit.</summary>
+    private void OnDisable() { descendInput.Disable(); }
+    /// <summary>Releases the action owned by this view.</summary>
+    private void OnDestroy() { descendInput.performed -= OnDescendInput; descendInput.Dispose(); }
+
+    /// <summary>Shows the map while the run waits for a route choice; rebuilds the icons only when a new map is generated.</summary>
     public void Present(FishingRunController owner)
     {
         bool active = WouldShow(owner);
@@ -52,88 +76,103 @@ public sealed class DescentMapView : MonoBehaviour
         if (!active) { shownRevision = -1; return; }
         controller = owner;
         if (contractTracker != null) contractTracker.Present(owner);
-        var map = owner.DescentMap;
-        title.text = (owner.CurrentBiome != null ? owner.CurrentBiome.DisplayName.ToUpperInvariant() : "DESCENT") + "  ·  NAVIGATE";
+        title.text = (owner.CurrentBiome != null ? owner.CurrentBiome.DisplayName.ToUpperInvariant() : "DESCENT") + " / NAVIGATE";
+        RefreshRig(owner.Rig.Members);
         haul.text = "HAUL " + owner.Rig.HaulValue;
-        notice.text = owner.SlotFailure ?? owner.DescentNotice ?? "";
-        if (map == null) { depth.text = ""; detailTitle.text = ""; detailBody.text = ""; descend.gameObject.SetActive(false); return; }
+        string message = owner.SlotFailure ?? owner.DescentNotice;
+        notice.text = string.IsNullOrEmpty(message) ? "CHOOSE A ROUTE, THEN DESCEND" : message;
+        var map = owner.DescentMap;
+        if (map == null || map.Art == null)
+        {
+            routesOpen.text = ""; detail.text = map == null ? "" : "This map has no painted art."; descend.interactable = false;
+            return;
+        }
         if (map != shownMap) Build(map);
-        int at = map.Current != null ? map.Current.Row + 1 : 0;
-        depth.text = "DEPTH " + at + " / " + map.RowCount;
         if (map.Revision != shownRevision)
         {
             shownRevision = map.Revision;
             var reachable = map.Reachable();
             selected = reachable.Count > 0 ? reachable[0].Index : -1;
             Refresh(map);
-            ScrollTo(reachable.Count > 0 ? reachable[0].Row : map.RowCount - 1, map.RowCount);
+            ScrollTo(map, reachable.Count > 0 ? reachable[0] : map.Current);
             if (selected >= 0 && nodeButtons[selected].IsInteractable()) nodeButtons[selected].Select();
         }
         ShowDetail(map);
     }
 
-    /// <summary>Creates one marker per node and one line per link for a newly generated map.</summary>
+    /// <summary>Lays a newly generated map's painting, highlight layers and icons into the window's content.</summary>
     private void Build(DescentMapRuntime map)
     {
         foreach (var button in nodeButtons) if (button != null) Destroy(button.gameObject);
-        foreach (var edge in edges) if (edge.line != null) Destroy(edge.line.gameObject);
-        nodeButtons.Clear(); edges.Clear();
+        foreach (var route in routes.Values) if (route != null) Destroy(route.gameObject);
+        nodeButtons.Clear(); routes.Clear();
         shownMap = map; shownRevision = -1;
-        float width = content.rect.width;
-        content.sizeDelta = new Vector2(content.sizeDelta.x, topMargin + (map.RowCount - 1) * rowSpacing + bottomMargin);
+        var art = map.Art;
+        // The content keeps the painted map's own size and aspect; one uniform scale fits it to the window's width.
+        content.sizeDelta = art.ContentSize;
+        float fit = scroll.viewport.rect.width / art.ContentSize.x;
+        content.localScale = new Vector3(fit, fit, 1);
+        mapBackground.sprite = art.Background; mapConnections.sprite = art.Connections;
+        var index = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var node in map.Nodes) index[node.Id] = node.Index;
         foreach (var node in map.Nodes)
             foreach (int next in node.Next)
             {
-                var line = Instantiate(edgeTemplate, content); line.gameObject.SetActive(true); line.name = "Path " + node.Id + "-" + map.Nodes[next].Id;
-                Stretch(line.rectTransform, Position(node, width), Position(map.Nodes[next], width));
-                edges.Add((line, node.Index, next));
+                var source = art.FindRoute(node.Id, map.Nodes[next].Id);
+                if (source == null) continue;
+                var line = Instantiate(routeTemplate, routeLayer); line.name = "Route " + node.Id + "-" + map.Nodes[next].Id;
+                line.sprite = source.Sprite; Place(line.rectTransform, source.Rect);
+                line.gameObject.SetActive(false);
+                routes[(node.Index, next)] = line;
             }
         foreach (var node in map.Nodes)
         {
-            var button = Instantiate(nodeTemplate, content); button.gameObject.SetActive(true); button.name = "Node " + node.Id;
-            var rect = (RectTransform)button.transform; rect.anchoredPosition = Position(node, width);
+            var button = Instantiate(nodeTemplate, nodeLayer); button.gameObject.SetActive(true); button.name = "Node " + node.Id;
+            art.TryGetCenter(node.Id, out var center);
+            ((RectTransform)button.transform).anchoredPosition = new Vector2(center.x, -center.y);
             button.transform.Find("Marker").GetComponent<Image>().color = KindColor(node.Guarantee.Kind);
             button.transform.Find("Label").GetComponent<TMP_Text>().text = node.Guarantee.Label.ToUpperInvariant();
-            int index = node.Index;
-            button.onClick.RemoveAllListeners(); button.onClick.AddListener(() => Select(index));
+            int nodeIndex = node.Index;
+            button.onClick.RemoveAllListeners(); button.onClick.AddListener(() => Select(nodeIndex));
             nodeButtons.Add(button);
         }
         descend.onClick.RemoveAllListeners(); descend.onClick.AddListener(Descend);
     }
 
-    /// <summary>Marks visited, current, reachable and closed-off nodes and paths for the map's current revision.</summary>
+    /// <summary>Marks visited, current, reachable and passed-by icons for the map's current revision.</summary>
     private void Refresh(DescentMapRuntime map)
     {
-        var reachable = new HashSet<int>(); foreach (var node in map.Reachable()) reachable.Add(node.Index);
+        var reachable = Reachable(map);
         int currentRow = map.Current?.Row ?? -1;
         foreach (var node in map.Nodes)
         {
             var button = nodeButtons[node.Index];
             bool open = reachable.Contains(node.Index), current = node.Index == map.CurrentIndex;
             button.interactable = open;
-            var group = button.GetComponent<CanvasGroup>();
-            group.alpha = open || current ? 1 : node.Visited ? .8f : node.Row <= currentRow ? Passed.a : node.Row <= currentRow + 4 ? .7f : Dim.a + .2f;
+            button.GetComponent<CanvasGroup>().alpha = open || current ? 1 : node.Visited ? .85f : node.Row <= currentRow ? .35f : .7f;
             var ring = button.transform.Find("Ring").GetComponent<Image>();
             ring.enabled = open || current;
-            ring.color = current ? Color.white : PathGold;
+            ring.color = current ? Cream : Gold;
         }
+        routesOpen.text = map.AtBottom ? "BIOME COMPLETE" : reachable.Count + (reachable.Count == 1 ? " ROUTE OPEN" : " ROUTES OPEN");
         ShowSelection(map);
     }
 
-    /// <summary>The selected node's halo, and the path to it bright gold; paths to the other reachable nodes stay faint gold.</summary>
+    /// <summary>
+    /// The selected icon's halo, and the lit links: every link already travelled, and the one link from the current position to
+    /// the selected node. Each lights along its own dashes; every other link stays the quiet route layer.
+    /// </summary>
     private void ShowSelection(DescentMapRuntime map)
     {
-        var reachable = new HashSet<int>(); foreach (var node in map.Reachable()) reachable.Add(node.Index);
+        var reachable = Reachable(map);
         for (int i = 0; i < nodeButtons.Count; i++)
+            nodeButtons[i].transform.Find("Selection").GetComponent<Image>().enabled = i == selected && reachable.Contains(i);
+        foreach (var entry in routes)
         {
-            var halo = nodeButtons[i].transform.Find("Selection");
-            if (halo != null) halo.GetComponent<Image>().enabled = i == selected && reachable.Contains(i);
-        }
-        foreach (var (line, from, to) in edges)
-        {
-            var a = map.Nodes[from]; var b = map.Nodes[to];
-            bool leaving = from == map.CurrentIndex && reachable.Contains(to);
-            line.color = a.Visited && b.Visited ? PathWalked : leaving ? (to == selected ? PathGold : PathOption) : PathDim;
+            var a = map.Nodes[entry.Key.from]; var b = map.Nodes[entry.Key.to];
+            bool travelled = a.Visited && b.Visited, chosen = entry.Key.from == map.CurrentIndex && entry.Key.to == selected && reachable.Contains(selected);
+            entry.Value.gameObject.SetActive(travelled || chosen);
+            entry.Value.color = chosen ? Selected : Travelled;
         }
     }
 
@@ -141,7 +180,7 @@ public sealed class DescentMapView : MonoBehaviour
     private void Update()
     {
         if (shownMap == null) return;
-        var focused = UnityEngine.EventSystems.EventSystem.current != null ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject : null;
+        var focused = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
         if (focused == null) return;
         for (int i = 0; i < nodeButtons.Count; i++)
             if (nodeButtons[i] != null && nodeButtons[i].gameObject == focused && i != selected) { Select(i); return; }
@@ -157,46 +196,93 @@ public sealed class DescentMapView : MonoBehaviour
     /// <summary>The node index currently selected for Descend, or -1.</summary>
     public int SelectedNode => selected;
 
+    /// <summary>The lit highlight layer of a link, or null when the link is not lit (validation and tests).</summary>
+    public Image LitRoute(int from, int to) => routes.TryGetValue((from, to), out var line) && line.gameObject.activeSelf ? line : null;
+
+    /// <summary>How many links are lit.</summary>
+    public int LitRouteCount { get { int lit = 0; foreach (var line in routes.Values) if (line.gameObject.activeSelf) lit++; return lit; } }
+
     /// <summary>Sends the selected node to the controller with the revision this view drew.</summary>
     public void Descend()
     {
-        if (controller == null || shownMap == null || selected < 0) return;
+        if (controller == null || shownMap == null || selected < 0 || !descend.interactable) return;
         controller.TryChooseDescentNode(shownRevision, selected);
     }
 
+    /// <summary>Space descends unless another menu or text input outside this phase holds the keyboard focus.</summary>
+    private void OnDescendInput(InputAction.CallbackContext context)
+    {
+        var focused = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        if (focused != null && !focused.transform.IsChildOf(transform)) return;
+        Descend();
+    }
+
+    /// <summary>The selected node's promise on the console readout, and Descend's availability and caption.</summary>
     private void ShowDetail(DescentMapRuntime map)
     {
         bool valid = selected >= 0 && selected < map.Nodes.Count && nodeButtons[selected].interactable;
-        descend.gameObject.SetActive(valid);
-        if (!valid) { detailTitle.text = map.AtBottom ? "BIOME COMPLETE" : ""; detailBody.text = ""; return; }
+        descend.interactable = valid;
+        var feedback = descend.GetComponent<TackleButtonFeedback>(); if (feedback != null) feedback.RefreshAvailability();
+        if (!valid) { detail.text = ""; descendLabel.text = "DESCEND"; return; }
         var node = map.Nodes[selected];
-        detailTitle.text = node.Guarantee.Label.ToUpperInvariant();
-        detailBody.text = node.Guarantee.Description + "\nDepth " + (node.Row + 1) + " of " + map.RowCount + ".";
+        detail.text = node.Guarantee.Label.ToUpperInvariant() + ": " + node.Guarantee.Description;
         descendLabel.text = node.Guarantee.Kind == DescentEncounterKind.Apex ? "FACE THE APEX" : "DESCEND";
     }
 
-    /// <summary>Scrolls so the given depth sits in the upper part of the view, keeping the next few depths visible.</summary>
-    private void ScrollTo(int row, int rows)
+    /// <summary>Scrolls so a node sits at the focus height of the window, clamped to the map's ends.</summary>
+    private void ScrollTo(DescentMapRuntime map, DescentMapRuntime.Node node)
     {
-        if (scroll == null) return;
+        if (node == null || !map.Art.TryGetCenter(node.Id, out var center)) return;
         Canvas.ForceUpdateCanvases();
-        float overflow = content.rect.height - scroll.viewport.rect.height;
+        float scale = content.localScale.y, view = scroll.viewport.rect.height;
+        float overflow = content.rect.height * scale - view;
         if (overflow <= 0) { scroll.verticalNormalizedPosition = 1; return; }
-        float y = topMargin + row * rowSpacing - scroll.viewport.rect.height * .3f;
-        scroll.verticalNormalizedPosition = 1 - Mathf.Clamp01(y / overflow);
+        scroll.verticalNormalizedPosition = 1 - Mathf.Clamp01((center.y * scale - view * focusHeight) / overflow);
     }
 
-    private Vector2 Position(DescentMapRuntime.Node node, float width) => new Vector2(Mathf.Lerp(90, width - 90, node.X), -(topMargin + node.Row * rowSpacing));
-
-    private static void Stretch(RectTransform line, Vector2 from, Vector2 to)
+    private static HashSet<int> Reachable(DescentMapRuntime map)
     {
-        Vector2 delta = to - from;
-        line.anchoredPosition = (from + to) / 2;
-        line.sizeDelta = new Vector2(delta.magnitude, line.sizeDelta.y);
-        line.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+        var set = new HashSet<int>(); foreach (var node in map.Reachable()) set.Add(node.Index);
+        return set;
     }
 
-    /// <summary>Mockup colour per guarantee kind.</summary>
+    /// <summary>Places a top-left anchored layer at a content-space rectangle (top-left origin, y down).</summary>
+    private static void Place(RectTransform rect, Rect bounds)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+        rect.anchoredPosition = new Vector2(bounds.x, -bounds.y); rect.sizeDelta = bounds.size;
+    }
+
+    /// <summary>Reuses rig-card views by instance identity and keeps longer rigs scrollable without a card cap.</summary>
+    private void RefreshRig(CardInstance[] rig)
+    {
+        rig = rig ?? Array.Empty<CardInstance>();
+        bool changed = rigOrder.Count != rig.Length;
+        for (int i = 0; i < rig.Length && !changed; i++) changed |= !ReferenceEquals(rig[i], rigOrder[i]);
+        var ordered = new List<TackleRigCardView>();
+        var tags = RigRuntime.ReadTags(rig);
+        for (int i = 0; i < rig.Length; i++)
+        {
+            CardInstance instance = rig[i];
+            var card = rigCards.Find(view => ReferenceEquals(view.BoundInstance, instance));
+            if (card == null) card = rigCards.Find(view => !ordered.Contains(view) && Array.IndexOf(rig, view.BoundInstance) < 0);
+            if (card == null) card = Instantiate(rigCardPrefab, rigContent);
+            ordered.Add(card);
+            card.gameObject.SetActive(true);
+            card.Bind(instance, false, tags[i]);
+            ((RectTransform)card.transform).anchoredPosition = new Vector2(0, -20 - i * TackleRigCardView.ColumnPitch);
+            card.SetColumnLink(i == 0);
+            card.transform.SetSiblingIndex(i);
+        }
+        foreach (var card in rigCards) if (!ordered.Contains(card)) { card.gameObject.SetActive(false); ordered.Add(card); }
+        rigCards.Clear(); rigCards.AddRange(ordered);
+        rigContent.sizeDelta = new Vector2(315, Mathf.Max(825, 20 + rig.Length * TackleRigCardView.ColumnPitch));
+        if (changed) rigScroll.verticalNormalizedPosition = 1;
+        rigOrder.Clear(); rigOrder.AddRange(rig);
+        emptyRig.gameObject.SetActive(rig.Length == 0);
+    }
+
+    /// <summary>Placeholder icon colour per guarantee kind, until the encounter icons are painted.</summary>
     public static Color KindColor(DescentEncounterKind kind) => kind switch
     {
         DescentEncounterKind.Tag => new Color32(72, 160, 168, 255),

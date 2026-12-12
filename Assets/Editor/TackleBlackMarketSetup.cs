@@ -368,7 +368,7 @@ public static class TackleBlackMarketSetup
         Bind(data, "progress", progress); Bind(data, "emblem", emblem); Bind(data, "partialRow", partialRow); Bind(data, "noPartial", noPartial);
         Bind(data, "partialMark", partialMark); Bind(data, "fullMark", fullMark);
         data.ApplyModifiedPropertiesWithoutUndo();
-        foreach (var view in new MonoBehaviour[] { root.GetComponentInChildren<SlotMachineView>(true), root.GetComponentInChildren<LandingChallengeView>(true), root.GetComponentInChildren<RigBuildingView>(true) })
+        foreach (var view in new MonoBehaviour[] { root.GetComponentInChildren<SlotMachineView>(true), root.GetComponentInChildren<LandingChallengeView>(true), root.GetComponentInChildren<RigBuildingView>(true), root.GetComponentInChildren<DescentMapView>(true) })
         {
             if (view == null) continue;
             var viewData = new SerializedObject(view); var field = viewData.FindProperty("contractTracker");

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// Installs the Tackle Apparatus control console (the bottom bar under the machine) made by Tools/Art/make_control_console.py.
 /// The texture is exactly twice the 1310 x 165 Discover/Landing placement, so there it draws at one uniform scale; it is sliced
 /// at its two ends (corners, screws, vent) so any other width only lengthens the plain middle panel. Updates every prefab that
-/// uses the console in place, and is chained from the Discover, Landing and Tag Preparation art setups so regeneration keeps it.
+/// uses the console in place, and is chained from the Discover, Landing, Navigate and Tag Preparation setups so regeneration keeps it.
 /// </summary>
 public static class TackleConsoleSetup
 {
@@ -16,7 +16,7 @@ public static class TackleConsoleSetup
     public const int TextureWidth = 2620, TextureHeight = 330, LeftEnd = 239, RightEnd = 271;
     public static readonly string[] Prefabs =
     {
-        LandingChallengeSetup.PrefabPath, TackleDiscoverArtSetup.PrefabPath, SlotMachineSetup.PreparationPath,
+        LandingChallengeSetup.PrefabPath, DescentMapSetup.PrefabPath, TackleDiscoverArtSetup.PrefabPath, SlotMachineSetup.PreparationPath,
         "Assets/UIThemes/TackleApparatus/Prefabs/DiscoverCanvas-Compact.prefab", "Assets/UIThemes/TackleApparatus/Prefabs/DiscoverCanvas-Original.prefab"
     };
 

@@ -1,0 +1,20 @@
+{
+  "assets": [
+    "Assets/UIThemes/TackleApparatus/Art/Navigate/navigate-machine.png",
+    "Assets/UIThemes/TackleApparatus/Art/Navigate/KelpFork/kelp-fork-background.png",
+    "Assets/UIThemes/TackleApparatus/Art/Navigate/KelpFork/kelp-fork-connections.png",
+    "Assets/UIThemes/TackleApparatus/Art/Navigate/KelpFork/Routes/route-*.png",
+    "Assets/UIThemes/TackleApparatus/Art/Navigate/KelpFork/kelp-fork-layout.json"
+  ],
+  "sources": {
+    "Sources/Kelp Fork - Background.png": "Kelp Fork's biome painting (2000 x 7675), the map's bottom layer. Supplied as 'output/Deepwater Navigation Art/Kelp Fork/'.",
+    "Sources/Kelp Fork - Connections.png": "Kelp Fork's fixed dashed routes on a transparent layer of the same size and placement.",
+    "Sources/Kelp Fork - With Connections.png": "The two layers together: the alignment reference the art script checks the layers against.",
+    "Sources/Kelp Fork - Layout.json": "Each node's authored icon centre (image pixels, top-left origin) and the 42 links, matching Assets/Descent/Coastal/KelpFork.asset.",
+    "Sources/Navigate Machine.png": "The Navigate machine housing with an empty, opaque interior (1739 x 904, the Landing housing's size and placement).",
+    "Sources/Navigate Machine - Open Housing.png": "The same housing with its window cut out and the inner gold trim kept. Used.",
+    "Sources/Navigate Machine - Untrimmed Housing.png": "The same open housing without the inner gold trim. Supplied as an alternative; not used."
+  },
+  "authorship": "Supplied by the project owner (12 December 2026). Original illustrations; no game artwork copied. No text is baked into the art.",
+  "processing": "Tools/Art/make_navigate_art.py copies the housing and both map layers byte for byte, after checking every size and that the background under the connector layer reproduces the composite exactly. It cuts each link's own dashes out of the connector layer into a white, alpha-only highlight sprite: dashes that clearly lie on one link are assigned first, then each link's chain is followed outwards a dash at a time, and every chain must be evenly spaced. DescentMapSetup imports the map layers at full resolution, bilinear, uncompressed (for comparison with a compressed import later) and without mipmaps; the housing like the Landing housing; and scales the layout by 0.4 into the 800 x 3070 map content."
+}

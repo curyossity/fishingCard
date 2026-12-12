@@ -124,7 +124,9 @@ public static class RigBuildingSceneChecks
         }
         while (controller.LandingFeedbackPending && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
         controller.CompleteLandingOutcome(); // Landed/Escaped beat covered by LandingOutcomeChecks.
-        Check(succeed ? controller.AwaitingRigPlacement || controller.SlotMachine.Active : controller.LandingFailureVisible, "Landing fixture did not reach its expected outcome.");
+        Check(succeed ? controller.AwaitingRigPlacement || controller.SlotMachine.Active : controller.LandingFailureVisible, "Landing fixture did not reach its expected outcome (state "
+            + model.State + ", points " + model.Points + "/" + model.Resistance + ", attempts left " + model.AttemptsRemaining + ", run active " + controller.RunActive
+            + ", failure " + controller.LandingFailureVisible + ", completed " + controller.DescentCompletionVisible + ", outcome pending " + controller.LandingOutcomePending + ").");
     }
     /// <summary>Accepts through the real Discover command after completing only its cosmetic reel animation.</summary>
     private static IEnumerator Accept(FishingRunController controller)

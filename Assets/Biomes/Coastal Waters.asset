@@ -142,6 +142,4 @@ MonoBehaviour:
   nextWatersEncounter: {fileID: 11400000, guid: 7f1d730a8573484b8627cda214b2bb37, type: 2}
   nextBiome: {fileID: 0}
   descentMaps:
-  - {fileID: 11400000, guid: b21752d0b93bc9d43aa86741bf0cc428, type: 2}
   - {fileID: 11400000, guid: 965fa63d26ccc144e8d5421e989c7a24, type: 2}
-  - {fileID: 11400000, guid: 098b7638b9bc32144b2eaf411138c6f8, type: 2}

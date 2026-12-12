@@ -1,0 +1,660 @@
+{
+  "name": "Kelp Fork",
+  "biome": "Coastal Waters",
+  "sourceLayout": "Assets/Descent/Coastal/KelpFork.asset",
+  "images": {
+    "width": 2000,
+    "height": 7675,
+    "background": "Kelp Fork - Background.png",
+    "connections": "Kelp Fork - Connections.png",
+    "composite": "Kelp Fork - With Connections.png",
+    "layout": "Kelp Fork - Layout.json"
+  },
+  "coordinates": {
+    "origin": "top left",
+    "unit": "image pixel",
+    "scaleFromLayout": 2.5,
+    "layoutWidth": 800,
+    "layoutHeight": 3070,
+    "center": "Authored encounter icon position",
+    "templateCenter": "Unshifted encounter marker center",
+    "anchor": "Unshifted node RectTransform anchor"
+  },
+  "nodes": [
+    {
+      "id": "A0",
+      "depth": 0,
+      "center": [
+        573,
+        403
+      ],
+      "templateCenter": [
+        535,
+        328
+      ],
+      "anchor": [
+        535,
+        375
+      ]
+    },
+    {
+      "id": "B0",
+      "depth": 0,
+      "center": [
+        1048,
+        263
+      ],
+      "templateCenter": [
+        1078,
+        328
+      ],
+      "anchor": [
+        1078,
+        375
+      ]
+    },
+    {
+      "id": "C0",
+      "depth": 0,
+      "center": [
+        1501,
+        406
+      ],
+      "templateCenter": [
+        1543,
+        328
+      ],
+      "anchor": [
+        1543,
+        375
+      ]
+    },
+    {
+      "id": "A1",
+      "depth": 1,
+      "center": [
+        710,
+        891
+      ],
+      "templateCenter": [
+        690,
+        953
+      ],
+      "anchor": [
+        690,
+        1000
+      ]
+    },
+    {
+      "id": "B1",
+      "depth": 1,
+      "center": [
+        1180,
+        1041
+      ],
+      "templateCenter": [
+        1155,
+        953
+      ],
+      "anchor": [
+        1155,
+        1000
+      ]
+    },
+    {
+      "id": "C1",
+      "depth": 1,
+      "center": [
+        1573,
+        908
+      ],
+      "templateCenter": [
+        1620,
+        953
+      ],
+      "anchor": [
+        1620,
+        1000
+      ]
+    },
+    {
+      "id": "A2",
+      "depth": 2,
+      "center": [
+        476,
+        1678
+      ],
+      "templateCenter": [
+        458,
+        1578
+      ],
+      "anchor": [
+        458,
+        1625
+      ]
+    },
+    {
+      "id": "B2",
+      "depth": 2,
+      "center": [
+        953,
+        1558
+      ],
+      "templateCenter": [
+        1000,
+        1578
+      ],
+      "anchor": [
+        1000,
+        1625
+      ]
+    },
+    {
+      "id": "C2",
+      "depth": 2,
+      "center": [
+        1511,
+        1643
+      ],
+      "templateCenter": [
+        1543,
+        1578
+      ],
+      "anchor": [
+        1543,
+        1625
+      ]
+    },
+    {
+      "id": "A3",
+      "depth": 3,
+      "center": [
+        623,
+        2166
+      ],
+      "templateCenter": [
+        613,
+        2203
+      ],
+      "anchor": [
+        613,
+        2250
+      ]
+    },
+    {
+      "id": "B3",
+      "depth": 3,
+      "center": [
+        1123,
+        2258
+      ],
+      "templateCenter": [
+        1078,
+        2203
+      ],
+      "anchor": [
+        1078,
+        2250
+      ]
+    },
+    {
+      "id": "C3",
+      "depth": 3,
+      "center": [
+        1453,
+        2141
+      ],
+      "templateCenter": [
+        1465,
+        2203
+      ],
+      "anchor": [
+        1465,
+        2250
+      ]
+    },
+    {
+      "id": "A4",
+      "depth": 4,
+      "center": [
+        743,
+        2898
+      ],
+      "templateCenter": [
+        768,
+        2828
+      ],
+      "anchor": [
+        768,
+        2875
+      ]
+    },
+    {
+      "id": "B4",
+      "depth": 4,
+      "center": [
+        1323,
+        2753
+      ],
+      "templateCenter": [
+        1310,
+        2828
+      ],
+      "anchor": [
+        1310,
+        2875
+      ]
+    },
+    {
+      "id": "A5",
+      "depth": 5,
+      "center": [
+        610,
+        3366
+      ],
+      "templateCenter": [
+        535,
+        3453
+      ],
+      "anchor": [
+        535,
+        3500
+      ]
+    },
+    {
+      "id": "B5",
+      "depth": 5,
+      "center": [
+        1321,
+        3526
+      ],
+      "templateCenter": [
+        1388,
+        3453
+      ],
+      "anchor": [
+        1388,
+        3500
+      ]
+    },
+    {
+      "id": "A6",
+      "depth": 6,
+      "center": [
+        438,
+        4163
+      ],
+      "templateCenter": [
+        458,
+        4078
+      ],
+      "anchor": [
+        458,
+        4125
+      ]
+    },
+    {
+      "id": "B6",
+      "depth": 6,
+      "center": [
+        1038,
+        4033
+      ],
+      "templateCenter": [
+        1000,
+        4078
+      ],
+      "anchor": [
+        1000,
+        4125
+      ]
+    },
+    {
+      "id": "C6",
+      "depth": 6,
+      "center": [
+        1491,
+        4101
+      ],
+      "templateCenter": [
+        1543,
+        4078
+      ],
+      "anchor": [
+        1543,
+        4125
+      ]
+    },
+    {
+      "id": "A7",
+      "depth": 7,
+      "center": [
+        678,
+        4641
+      ],
+      "templateCenter": [
+        690,
+        4703
+      ],
+      "anchor": [
+        690,
+        4750
+      ]
+    },
+    {
+      "id": "B7",
+      "depth": 7,
+      "center": [
+        1313,
+        4801
+      ],
+      "templateCenter": [
+        1310,
+        4703
+      ],
+      "anchor": [
+        1310,
+        4750
+      ]
+    },
+    {
+      "id": "A8",
+      "depth": 8,
+      "center": [
+        568,
+        5401
+      ],
+      "templateCenter": [
+        613,
+        5328
+      ],
+      "anchor": [
+        613,
+        5375
+      ]
+    },
+    {
+      "id": "B8",
+      "depth": 8,
+      "center": [
+        1478,
+        5291
+      ],
+      "templateCenter": [
+        1465,
+        5328
+      ],
+      "anchor": [
+        1465,
+        5375
+      ]
+    },
+    {
+      "id": "A9",
+      "depth": 9,
+      "center": [
+        493,
+        5873
+      ],
+      "templateCenter": [
+        458,
+        5953
+      ],
+      "anchor": [
+        458,
+        6000
+      ]
+    },
+    {
+      "id": "B9",
+      "depth": 9,
+      "center": [
+        1063,
+        6016
+      ],
+      "templateCenter": [
+        1000,
+        5953
+      ],
+      "anchor": [
+        1000,
+        6000
+      ]
+    },
+    {
+      "id": "C9",
+      "depth": 9,
+      "center": [
+        1506,
+        5928
+      ],
+      "templateCenter": [
+        1543,
+        5953
+      ],
+      "anchor": [
+        1543,
+        6000
+      ]
+    },
+    {
+      "id": "A10",
+      "depth": 10,
+      "center": [
+        791,
+        6626
+      ],
+      "templateCenter": [
+        768,
+        6578
+      ],
+      "anchor": [
+        768,
+        6625
+      ]
+    },
+    {
+      "id": "B10",
+      "depth": 10,
+      "center": [
+        1356,
+        6506
+      ],
+      "templateCenter": [
+        1388,
+        6578
+      ],
+      "anchor": [
+        1388,
+        6625
+      ],
+      "apex": true
+    },
+    {
+      "id": "A11",
+      "depth": 11,
+      "center": [
+        955,
+        7288
+      ],
+      "templateCenter": [
+        1000,
+        7203
+      ],
+      "anchor": [
+        1000,
+        7250
+      ]
+    }
+  ],
+  "connections": [
+    [
+      "A0",
+      "A1"
+    ],
+    [
+      "B0",
+      "A1"
+    ],
+    [
+      "B0",
+      "B1"
+    ],
+    [
+      "C0",
+      "C1"
+    ],
+    [
+      "A1",
+      "A2"
+    ],
+    [
+      "A1",
+      "B2"
+    ],
+    [
+      "B1",
+      "B2"
+    ],
+    [
+      "C1",
+      "B2"
+    ],
+    [
+      "C1",
+      "C2"
+    ],
+    [
+      "A2",
+      "A3"
+    ],
+    [
+      "B2",
+      "A3"
+    ],
+    [
+      "B2",
+      "B3"
+    ],
+    [
+      "B2",
+      "C3"
+    ],
+    [
+      "C2",
+      "C3"
+    ],
+    [
+      "A3",
+      "A4"
+    ],
+    [
+      "A3",
+      "B4"
+    ],
+    [
+      "B3",
+      "B4"
+    ],
+    [
+      "C3",
+      "B4"
+    ],
+    [
+      "A4",
+      "A5"
+    ],
+    [
+      "B4",
+      "A5"
+    ],
+    [
+      "B4",
+      "B5"
+    ],
+    [
+      "A5",
+      "A6"
+    ],
+    [
+      "A5",
+      "B6"
+    ],
+    [
+      "B5",
+      "B6"
+    ],
+    [
+      "B5",
+      "C6"
+    ],
+    [
+      "A6",
+      "A7"
+    ],
+    [
+      "B6",
+      "A7"
+    ],
+    [
+      "B6",
+      "B7"
+    ],
+    [
+      "C6",
+      "B7"
+    ],
+    [
+      "A7",
+      "A8"
+    ],
+    [
+      "B7",
+      "A8"
+    ],
+    [
+      "B7",
+      "B8"
+    ],
+    [
+      "A8",
+      "A9"
+    ],
+    [
+      "A8",
+      "B9"
+    ],
+    [
+      "B8",
+      "B9"
+    ],
+    [
+      "B8",
+      "C9"
+    ],
+    [
+      "A9",
+      "A10"
+    ],
+    [
+      "B9",
+      "A10"
+    ],
+    [
+      "B9",
+      "B10"
+    ],
+    [
+      "C9",
+      "B10"
+    ],
+    [
+      "A10",
+      "A11"
+    ],
+    [
+      "B10",
+      "A11"
+    ]
+  ]
+}

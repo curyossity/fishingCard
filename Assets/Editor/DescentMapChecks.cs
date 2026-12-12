@@ -10,8 +10,8 @@ using Node = DescentMapTemplate.Node;
 
 /// <summary>
 /// Validates the Branching Descent (Docs/Branching Descent Mechanic.md). Rules: template layout rules, map generation over many
-/// seeds, map movement and the creature each guarantee selects. Assets: profile, Coastal templates, the map screen and the
-/// comparison scene's bindings. Live (fresh comparison Play session): the Harbor leads to the map, a node chosen through the map's
+/// seeds, map movement and the creature each guarantee selects. Assets: profile, Coastal templates and their painted maps, the
+/// Navigate screen (map layers, housing, rig and console) and the comparison scene's bindings. Live (fresh comparison Play session): the Harbor leads to the map, a node chosen through the map's
 /// Descend reaches Landing with a creature that keeps its promise, Build returns to the map, the Apex resists harder, and the
 /// bottom of the last biome ends the expedition successfully. The progression save is backed up and restored.
 /// </summary>
@@ -169,14 +169,50 @@ public static class DescentMapChecks
         var profile = AssetDatabase.LoadAssetAtPath<DescentMapProfile>(DescentMapSetup.ProfilePath);
         Check(profile != null, "The descent profile is missing.");
         var biome = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(DescentMapSetup.CoastalBiomePath);
-        Check(biome.DescentMaps.Length >= 2 && biome.DescentMaps.Select(t => t.TemplateId).Distinct().Count() == biome.DescentMaps.Length,
-            "Coastal Waters needs several distinct map templates.");
+        Check(biome.DescentMaps.Length >= 1 && biome.DescentMaps.Select(t => t.TemplateId).Distinct().Count() == biome.DescentMaps.Length,
+            "Coastal Waters has no map templates or repeats one.");
+        // Only painted layouts are offered, each painting matching its layout node for node and link for link.
+        foreach (var template in biome.DescentMaps)
+            Check(template.Art != null && template.Art.Validate(template) == null, "A map in the pool has no matching painted map: " + template.name + " " + template.Art?.Validate(template));
+        var kelp = AssetDatabase.LoadAssetAtPath<DescentMapTemplate>(DescentMapSetup.CoastalRoot + "KelpFork.asset");
+        Check(biome.DescentMaps.Contains(kelp) && kelp.Art.ContentSize == DescentMapSetup.ContentSize && kelp.Art.Nodes.Count == 29 && kelp.Art.Routes.Count == 42,
+            "Kelp Fork's painted map is not in the pool or has the wrong size, icon positions or links.");
+        Check(kelp.Art.TryGetCenter("A0", out var a0) && a0 == new Vector2(573, 403) * .4f, "Kelp Fork's icons are not at their authored centres (x 0.4).");
+        foreach (var sprite in new[] { kelp.Art.Background, kelp.Art.Connections })
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(sprite));
+            Check(sprite.texture.width == 2000 && sprite.texture.height == 7675 && importer.maxTextureSize >= 8192 && !importer.mipmapEnabled
+                && importer.textureCompression == TextureImporterCompression.Uncompressed, "A map layer is not imported at its full 2000 x 7675 resolution, uncompressed.");
+        }
+        Check(kelp.Art.Routes.All(r => r.Sprite != null && AssetDatabase.GetAssetPath(r.Sprite).StartsWith(DescentMapSetup.KelpForkArtRoot + "Routes/")),
+            "A link's highlight layer is missing.");
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(DescentMapSetup.PrefabPath);
         Check(prefab != null && !prefab.activeSelf && prefab.GetComponent<Canvas>().sortingOrder == DescentMapSetup.SortingOrder
             && prefab.transform.Find("1920x1080 Stage") != null, "The map screen prefab is missing, visible by default or unlayered.");
         var view = new SerializedObject(prefab.GetComponent<DescentMapView>());
-        foreach (string field in new[] { "scroll", "content", "nodeTemplate", "edgeTemplate", "title", "depth", "notice", "detailTitle", "detailBody", "haul", "descend", "descendLabel" })
+        foreach (string field in new[] { "scroll", "content", "mapBackground", "mapConnections", "routeLayer", "nodeLayer", "routeTemplate", "nodeTemplate",
+                     "title", "haul", "notice", "routesOpen", "detail", "descend", "descendLabel", "rigScroll", "rigContent", "rigCardPrefab", "emptyRig", "contractTracker" })
             Check(view.FindProperty(field).objectReferenceValue != null, "Map field is unbound: " + field);
+        // The phases' world: desk, rig cabinet, top bar and console around the Navigate machine; no legend.
+        var stage = prefab.transform.Find("1920x1080 Stage");
+        Check(new[] { "Desk", "Rig cabinet", "Rig Scroll", "Map window", "Navigate machine", "Console", "Descend" }.All(n => stage.Find(n) != null) && stage.Find("Legend") == null,
+            "The Navigate screen lacks the desk, rig, machine or console, or still has the legend.");
+        // The map fills the machine's window and scrolls under the housing, whose frame covers its edge.
+        var scroll = (UnityEngine.UI.ScrollRect)view.FindProperty("scroll").objectReferenceValue;
+        var content = (RectTransform)view.FindProperty("content").objectReferenceValue;
+        var housing = stage.Find("Navigate machine").GetComponent<UnityEngine.UI.Image>();
+        Check(scroll.viewport.GetComponent<UnityEngine.UI.RectMask2D>() != null && scroll.vertical && !scroll.horizontal && scroll.content == content
+            && housing.transform.GetSiblingIndex() > scroll.transform.GetSiblingIndex() && AssetDatabase.GetAssetPath(housing.sprite) == DescentMapSetup.MachinePath,
+            "The map is not a clipped vertical scroll under the Navigate housing.");
+        Check(content.sizeDelta == DescentMapSetup.ContentSize && Mathf.Approximately(content.localScale.x, scroll.viewport.rect.width / DescentMapSetup.ContentSize.x)
+            && Mathf.Approximately(content.localScale.x, content.localScale.y), "The map content is not the 800 x 3070 map scaled uniformly to the window's width.");
+        // Painting, quiet routes, lit links and icons are separate layers in that order, the two paintings sharing size, position and pivot.
+        var layers = new[] { "mapBackground", "mapConnections", "routeLayer", "nodeLayer" }.Select(f => (Component)view.FindProperty(f).objectReferenceValue).Select(c => (RectTransform)c.transform).ToArray();
+        Check(layers.All(l => l.parent == content) && layers.Select(l => l.GetSiblingIndex()).SequenceEqual(layers.Select(l => l.GetSiblingIndex()).OrderBy(i => i))
+            && layers.All(l => l.anchorMin == Vector2.zero && l.anchorMax == Vector2.one && l.offsetMin == Vector2.zero && l.offsetMax == Vector2.zero && l.pivot == layers[0].pivot),
+            "The map's layers are not stacked painting, routes, lit links, icons over the whole content.");
+        var routeTemplate = (UnityEngine.UI.Image)view.FindProperty("routeTemplate").objectReferenceValue;
+        Check(!routeTemplate.gameObject.activeSelf && routeTemplate.transform.parent == layers[2] && !routeTemplate.raycastTarget, "The lit-link template is visible or misplaced.");
         var node = (UnityEngine.UI.Button)view.FindProperty("nodeTemplate").objectReferenceValue;
         Check(!node.gameObject.activeSelf && node.transform.Find("Marker") && node.transform.Find("Ring") && node.transform.Find("Label") && node.GetComponent<CanvasGroup>(),
             "The node template is incomplete or visible.");
@@ -223,6 +259,11 @@ public static class DescentMapChecks
         Check(owner.RunActive && owner.AwaitingRouteChoice && map != null && map.Current == null && mapView.gameObject.activeInHierarchy
             && !UnityEngine.Object.FindAnyObjectByType<SlotMachineView>(FindObjectsInactive.Include).gameObject.activeInHierarchy, "The expedition did not open on the map.");
         Check(map.RowCount >= 10 && owner.CurrentBiome.DescentMaps.Any(t => t.TemplateId == map.TemplateId), "The map is not one of the biome's templates.");
+        // Each icon sits at its authored centre on the painted map; nothing is lit before the first choice.
+        var spots = (List<UnityEngine.UI.Button>)typeof(DescentMapView).GetField("nodeButtons", Private).GetValue(mapView);
+        Check(map.Art != null && map.Nodes.All(n => map.Art.TryGetCenter(n.Id, out var c) && ((RectTransform)spots[n.Index].transform).anchoredPosition == new Vector2(c.x, -c.y)),
+            "An encounter icon is not at its authored position.");
+        Check(mapView.LitRouteCount == 0, "A link is lit before the first choice.");
         yield return new WaitForSecondsRealtime(.4f); yield return new WaitForEndOfFrame(); Capture("Map");
 
         yield return Ready(owner);
@@ -258,12 +299,30 @@ public static class DescentMapChecks
         yield return Land(owner, true);
         yield return Place(owner);
         Check(owner.AwaitingRouteChoice && mapView.gameObject.activeInHierarchy && map.Current == node && owner.Rig.Members.Length == 1, "Build did not return to the map.");
+        // Only the link from the current node to the selected one lights; choosing another node moves the light to its link.
+        yield return null;
+        var connections = (UnityEngine.UI.Image)new SerializedObject(mapView).FindProperty("mapConnections").objectReferenceValue;
+        Check(mapView.LitRouteCount == 1 && mapView.LitRoute(node.Index, mapView.SelectedNode) != null && connections.color == Color.white,
+            "The selected link is not the only lit link, or the whole route layer lit up.");
+        var alternative = map.Reachable().FirstOrDefault(n => n.Index != mapView.SelectedNode);
+        if (alternative != null)
+        {
+            mapView.Select(alternative.Index);
+            Check(mapView.LitRouteCount == 1 && mapView.LitRoute(node.Index, alternative.Index) != null, "Choosing another node did not move the lit link to it.");
+            mapView.Select(map.Reachable()[0].Index);
+        }
         yield return new WaitForEndOfFrame(); Capture("AfterFirstEncounter");
 
         // Down to the depth above the Apex, then face it: it resists harder than a normal creature at that depth.
         var apex = map.Nodes.Single(n => n.Guarantee.Kind == DescentEncounterKind.Apex);
         var parent = map.Nodes.First(n => n.Row == apex.Row - 1 && n.Next.Contains(apex.Index));
-        MoveToward(map, parent); yield return Ready(owner);
+        MoveToward(map, parent); yield return Ready(owner); yield return null;
+        // Deeper: every travelled link stays lit along its own dashes, plus the selected link.
+        int visited = map.Nodes.Count(n => n.Visited);
+        Check(mapView.LitRouteCount == visited - 1 + (mapView.SelectedNode >= 0 ? 1 : 0)
+            && map.Nodes.Where(n => n.Visited && n.Row > 0).All(n => mapView.LitRoute(map.Nodes.Single(p => p.Visited && p.Row == n.Row - 1).Index, n.Index) != null),
+            "The travelled links are not lit.");
+        yield return new WaitForEndOfFrame(); Capture("Deeper");
         Check(owner.TryChooseDescentNode(map.Revision, apex.Index) && owner.CurrentEncounter.CardType == CardType.ApexEncounter, "The Apex node did not reveal the biome's Apex.");
         var settings = typeof(FishingRunController).GetField("landingSettings", Private).GetValue(owner);
         int progressed = Math.Max(0, owner.CurrentDepth - (int)typeof(FishingRunController).GetField("startingDepth", Private).GetValue(owner));

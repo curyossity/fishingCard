@@ -1,0 +1,755 @@
+{
+ "name": "Kelp Fork",
+ "biome": "Coastal Waters",
+ "imageSize": [
+  2000,
+  7675
+ ],
+ "contentScale": 0.4,
+ "housingWindow": [
+  224,
+  81,
+  1274,
+  762
+ ],
+ "nodes": [
+  {
+   "id": "A0",
+   "depth": 0,
+   "center": [
+    573,
+    403
+   ]
+  },
+  {
+   "id": "B0",
+   "depth": 0,
+   "center": [
+    1048,
+    263
+   ]
+  },
+  {
+   "id": "C0",
+   "depth": 0,
+   "center": [
+    1501,
+    406
+   ]
+  },
+  {
+   "id": "A1",
+   "depth": 1,
+   "center": [
+    710,
+    891
+   ]
+  },
+  {
+   "id": "B1",
+   "depth": 1,
+   "center": [
+    1180,
+    1041
+   ]
+  },
+  {
+   "id": "C1",
+   "depth": 1,
+   "center": [
+    1573,
+    908
+   ]
+  },
+  {
+   "id": "A2",
+   "depth": 2,
+   "center": [
+    476,
+    1678
+   ]
+  },
+  {
+   "id": "B2",
+   "depth": 2,
+   "center": [
+    953,
+    1558
+   ]
+  },
+  {
+   "id": "C2",
+   "depth": 2,
+   "center": [
+    1511,
+    1643
+   ]
+  },
+  {
+   "id": "A3",
+   "depth": 3,
+   "center": [
+    623,
+    2166
+   ]
+  },
+  {
+   "id": "B3",
+   "depth": 3,
+   "center": [
+    1123,
+    2258
+   ]
+  },
+  {
+   "id": "C3",
+   "depth": 3,
+   "center": [
+    1453,
+    2141
+   ]
+  },
+  {
+   "id": "A4",
+   "depth": 4,
+   "center": [
+    743,
+    2898
+   ]
+  },
+  {
+   "id": "B4",
+   "depth": 4,
+   "center": [
+    1323,
+    2753
+   ]
+  },
+  {
+   "id": "A5",
+   "depth": 5,
+   "center": [
+    610,
+    3366
+   ]
+  },
+  {
+   "id": "B5",
+   "depth": 5,
+   "center": [
+    1321,
+    3526
+   ]
+  },
+  {
+   "id": "A6",
+   "depth": 6,
+   "center": [
+    438,
+    4163
+   ]
+  },
+  {
+   "id": "B6",
+   "depth": 6,
+   "center": [
+    1038,
+    4033
+   ]
+  },
+  {
+   "id": "C6",
+   "depth": 6,
+   "center": [
+    1491,
+    4101
+   ]
+  },
+  {
+   "id": "A7",
+   "depth": 7,
+   "center": [
+    678,
+    4641
+   ]
+  },
+  {
+   "id": "B7",
+   "depth": 7,
+   "center": [
+    1313,
+    4801
+   ]
+  },
+  {
+   "id": "A8",
+   "depth": 8,
+   "center": [
+    568,
+    5401
+   ]
+  },
+  {
+   "id": "B8",
+   "depth": 8,
+   "center": [
+    1478,
+    5291
+   ]
+  },
+  {
+   "id": "A9",
+   "depth": 9,
+   "center": [
+    493,
+    5873
+   ]
+  },
+  {
+   "id": "B9",
+   "depth": 9,
+   "center": [
+    1063,
+    6016
+   ]
+  },
+  {
+   "id": "C9",
+   "depth": 9,
+   "center": [
+    1506,
+    5928
+   ]
+  },
+  {
+   "id": "A10",
+   "depth": 10,
+   "center": [
+    791,
+    6626
+   ]
+  },
+  {
+   "id": "B10",
+   "depth": 10,
+   "center": [
+    1356,
+    6506
+   ]
+  },
+  {
+   "id": "A11",
+   "depth": 11,
+   "center": [
+    955,
+    7288
+   ]
+  }
+ ],
+ "routes": [
+  {
+   "from": "A0",
+   "to": "A1",
+   "sprite": "route-A0-A1",
+   "rect": [
+    580,
+    488,
+    122,
+    320
+   ],
+   "dashes": 6
+  },
+  {
+   "from": "B0",
+   "to": "A1",
+   "sprite": "route-B0-A1",
+   "rect": [
+    734,
+    346,
+    298,
+    466
+   ],
+   "dashes": 10
+  },
+  {
+   "from": "B0",
+   "to": "B1",
+   "sprite": "route-B0-B1",
+   "rect": [
+    1046,
+    348,
+    136,
+    608
+   ],
+   "dashes": 11
+  },
+  {
+   "from": "C0",
+   "to": "C1",
+   "sprite": "route-C0-C1",
+   "rect": [
+    1498,
+    492,
+    78,
+    332
+   ],
+   "dashes": 6
+  },
+  {
+   "from": "A1",
+   "to": "A2",
+   "sprite": "route-A1-A2",
+   "rect": [
+    484,
+    976,
+    224,
+    620
+   ],
+   "dashes": 12
+  },
+  {
+   "from": "A1",
+   "to": "B2",
+   "sprite": "route-A1-B2",
+   "rect": [
+    720,
+    976,
+    222,
+    500
+   ],
+   "dashes": 10
+  },
+  {
+   "from": "B1",
+   "to": "B2",
+   "sprite": "route-B1-B2",
+   "rect": [
+    972,
+    1124,
+    196,
+    354
+   ],
+   "dashes": 7
+  },
+  {
+   "from": "C1",
+   "to": "B2",
+   "sprite": "route-C1-B2",
+   "rect": [
+    994,
+    984,
+    546,
+    506
+   ],
+   "dashes": 13
+  },
+  {
+   "from": "C1",
+   "to": "C2",
+   "sprite": "route-C1-C2",
+   "rect": [
+    1506,
+    994,
+    76,
+    564
+   ],
+   "dashes": 10
+  },
+  {
+   "from": "A2",
+   "to": "A3",
+   "sprite": "route-A2-A3",
+   "rect": [
+    484,
+    1762,
+    130,
+    322
+   ],
+   "dashes": 6
+  },
+  {
+   "from": "B2",
+   "to": "A3",
+   "sprite": "route-B2-A3",
+   "rect": [
+    646,
+    1640,
+    290,
+    448
+   ],
+   "dashes": 9
+  },
+  {
+   "from": "B2",
+   "to": "B3",
+   "sprite": "route-B2-B3",
+   "rect": [
+    956,
+    1644,
+    164,
+    530
+   ],
+   "dashes": 10
+  },
+  {
+   "from": "B2",
+   "to": "C3",
+   "sprite": "route-B2-C3",
+   "rect": [
+    986,
+    1634,
+    430,
+    436
+   ],
+   "dashes": 11
+  },
+  {
+   "from": "C2",
+   "to": "C3",
+   "sprite": "route-C2-C3",
+   "rect": [
+    1450,
+    1728,
+    66,
+    328
+   ],
+   "dashes": 6
+  },
+  {
+   "from": "A3",
+   "to": "A4",
+   "sprite": "route-A3-A4",
+   "rect": [
+    622,
+    2252,
+    124,
+    562
+   ],
+   "dashes": 10
+  },
+  {
+   "from": "A3",
+   "to": "B4",
+   "sprite": "route-A3-B4",
+   "rect": [
+    666,
+    2236,
+    608,
+    454
+   ],
+   "dashes": 14
+  },
+  {
+   "from": "B3",
+   "to": "B4",
+   "sprite": "route-B3-B4",
+   "rect": [
+    1136,
+    2342,
+    172,
+    330
+   ],
+   "dashes": 6
+  },
+  {
+   "from": "C3",
+   "to": "B4",
+   "sprite": "route-C3-B4",
+   "rect": [
+    1326,
+    2226,
+    128,
+    444
+   ],
+   "dashes": 8
+  },
+  {
+   "from": "A4",
+   "to": "A5",
+   "sprite": "route-A4-A5",
+   "rect": [
+    620,
+    2982,
+    118,
+    302
+   ],
+   "dashes": 5
+  },
+  {
+   "from": "B4",
+   "to": "A5",
+   "sprite": "route-B4-A5",
+   "rect": [
+    660,
+    2824,
+    622,
+    478
+   ],
+   "dashes": 14
+  },
+  {
+   "from": "B4",
+   "to": "B5",
+   "sprite": "route-B4-B5",
+   "rect": [
+    1310,
+    2840,
+    26,
+    600
+   ],
+   "dashes": 11
+  },
+  {
+   "from": "A5",
+   "to": "A6",
+   "sprite": "route-A5-A6",
+   "rect": [
+    440,
+    3452,
+    172,
+    628
+   ],
+   "dashes": 12
+  },
+  {
+   "from": "A5",
+   "to": "B6",
+   "sprite": "route-A5-B6",
+   "rect": [
+    632,
+    3446,
+    380,
+    510
+   ],
+   "dashes": 11
+  },
+  {
+   "from": "B5",
+   "to": "B6",
+   "sprite": "route-B5-B6",
+   "rect": [
+    1064,
+    3608,
+    238,
+    348
+   ],
+   "dashes": 7
+  },
+  {
+   "from": "B5",
+   "to": "C6",
+   "sprite": "route-B5-C6",
+   "rect": [
+    1326,
+    3610,
+    158,
+    408
+   ],
+   "dashes": 8
+  },
+  {
+   "from": "A6",
+   "to": "A7",
+   "sprite": "route-A6-A7",
+   "rect": [
+    456,
+    4244,
+    200,
+    318
+   ],
+   "dashes": 6
+  },
+  {
+   "from": "B6",
+   "to": "A7",
+   "sprite": "route-B6-A7",
+   "rect": [
+    704,
+    4114,
+    316,
+    450
+   ],
+   "dashes": 10
+  },
+  {
+   "from": "B6",
+   "to": "B7",
+   "sprite": "route-B6-B7",
+   "rect": [
+    1046,
+    4118,
+    258,
+    602
+   ],
+   "dashes": 12
+  },
+  {
+   "from": "C6",
+   "to": "B7",
+   "sprite": "route-C6-B7",
+   "rect": [
+    1318,
+    4186,
+    172,
+    532
+   ],
+   "dashes": 10
+  },
+  {
+   "from": "A7",
+   "to": "A8",
+   "sprite": "route-A7-A8",
+   "rect": [
+    566,
+    4728,
+    118,
+    590
+   ],
+   "dashes": 11
+  },
+  {
+   "from": "B7",
+   "to": "A8",
+   "sprite": "route-B7-A8",
+   "rect": [
+    620,
+    4870,
+    650,
+    468
+   ],
+   "dashes": 14
+  },
+  {
+   "from": "B7",
+   "to": "B8",
+   "sprite": "route-B7-B8",
+   "rect": [
+    1322,
+    4886,
+    144,
+    324
+   ],
+   "dashes": 6
+  },
+  {
+   "from": "A8",
+   "to": "A9",
+   "sprite": "route-A8-A9",
+   "rect": [
+    494,
+    5486,
+    78,
+    304
+   ],
+   "dashes": 5
+  },
+  {
+   "from": "A8",
+   "to": "B9",
+   "sprite": "route-A8-B9",
+   "rect": [
+    598,
+    5478,
+    430,
+    466
+   ],
+   "dashes": 11
+  },
+  {
+   "from": "B8",
+   "to": "B9",
+   "sprite": "route-B8-B9",
+   "rect": [
+    1088,
+    5374,
+    374,
+    564
+   ],
+   "dashes": 12
+  },
+  {
+   "from": "B8",
+   "to": "C9",
+   "sprite": "route-B8-C9",
+   "rect": [
+    1470,
+    5378,
+    46,
+    466
+   ],
+   "dashes": 8
+  },
+  {
+   "from": "A9",
+   "to": "A10",
+   "sprite": "route-A9-A10",
+   "rect": [
+    502,
+    5958,
+    276,
+    586
+   ],
+   "dashes": 11
+  },
+  {
+   "from": "B9",
+   "to": "A10",
+   "sprite": "route-B9-A10",
+   "rect": [
+    810,
+    6100,
+    242,
+    446
+   ],
+   "dashes": 9
+  },
+  {
+   "from": "B9",
+   "to": "B10",
+   "sprite": "route-B9-B10",
+   "rect": [
+    1086,
+    6096,
+    244,
+    334
+   ],
+   "dashes": 7
+  },
+  {
+   "from": "C9",
+   "to": "B10",
+   "sprite": "route-C9-B10",
+   "rect": [
+    1364,
+    6014,
+    140,
+    410
+   ],
+   "dashes": 7
+  },
+  {
+   "from": "A10",
+   "to": "A11",
+   "sprite": "route-A10-A11",
+   "rect": [
+    794,
+    6712,
+    158,
+    492
+   ],
+   "dashes": 9
+  },
+  {
+   "from": "B10",
+   "to": "A11",
+   "sprite": "route-B10-A11",
+   "rect": [
+    976,
+    6588,
+    366,
+    620
+   ],
+   "dashes": 13
+  }
+ ]
+}

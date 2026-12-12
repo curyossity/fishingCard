@@ -202,3 +202,4 @@ MonoBehaviour:
     x: 0.5
     next: []
     apex: 0
+  art: {fileID: 11400000, guid: f98ca3bfd8bf4cc4a9b81b95adf1db83, type: 2}

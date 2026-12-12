@@ -37,10 +37,13 @@ public sealed class DescentMapTemplate : ScriptableObject
     [SerializeField] private string templateId;
     [SerializeField] private string displayName;
     [SerializeField] private Node[] nodes = Array.Empty<Node>();
+    [Tooltip("The layout's painted map: background, route layer, icon positions and per-link highlights.")]
+    [SerializeField] private DescentMapArt art;
 
     public string TemplateId => templateId;
     public string DisplayName => displayName;
     public IReadOnlyList<Node> Nodes => nodes ?? Array.Empty<Node>();
+    public DescentMapArt Art => art;
 
     /// <summary>The number of depths (rows) in this layout.</summary>
     public int RowCount
@@ -50,6 +53,9 @@ public sealed class DescentMapTemplate : ScriptableObject
 
     /// <summary>Editor authoring: replaces the layout.</summary>
     public void Author(string id, string name, Node[] layout) { templateId = id; displayName = name; nodes = layout ?? Array.Empty<Node>(); }
+
+    /// <summary>Editor authoring: assigns the layout's painted map (null for a layout not yet painted).</summary>
+    public void AuthorArt(DescentMapArt painted) { art = painted; }
 
     /// <summary>
     /// Checks the layout rules: unique ids; contiguous rows of 1–3 nodes; every link goes one row down; every node but the last

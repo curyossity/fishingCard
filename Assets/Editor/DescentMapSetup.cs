@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using TMPro;
 using UnityEditor;
@@ -10,9 +11,11 @@ using Node = DescentMapTemplate.Node;
 
 /// <summary>
 /// Authors the Branching Descent (Docs/Branching Descent Mechanic.md): the placeholder tuning profile, Coastal Waters' handcrafted
-/// map templates, and the Navigate map screen (a mockup presentation until the final art is decided), then binds them in the
-/// comparison scene: the controller's profile (which switches Discover from the slot machine backup to the map) and the run
-/// view's map. Idempotent; SlotMachineSetup.Install re-applies the binding when the game scene is regenerated.
+/// map templates and their painted maps (Tools/Art/make_navigate_art.py), and the Navigate screen (the phases' desk, rig cabinet,
+/// top bar and console around the Navigate machine, whose window holds the scrolling map), then binds them in the comparison
+/// scene: the controller's profile (which switches Discover from the slot machine backup to the map) and the run view's map.
+/// Only painted layouts enter a biome's pool. Idempotent; SlotMachineSetup.Install re-applies the binding when the game scene
+/// is regenerated.
 /// </summary>
 public static class DescentMapSetup
 {
@@ -21,9 +24,18 @@ public static class DescentMapSetup
     public const string CoastalRoot = Root + "Coastal/";
     public const string PrefabPath = TackleDiscoverArtSetup.Root + "Prefabs/DescentMap.prefab";
     public const string CoastalBiomePath = "Assets/Biomes/Coastal Waters.asset";
+    public const string ArtRoot = TackleDiscoverArtSetup.Root + "Art/Navigate/";
+    public const string MachinePath = ArtRoot + "navigate-machine.png";
+    public const string KelpForkArtRoot = ArtRoot + "KelpFork/";
+    public const string KelpForkArtPath = CoastalRoot + "KelpForkArt.asset";
+    /// <summary>The painted maps' content: 800 x 3070 units, a 0.4 scale of the 2000 x 7675 paintings.</summary>
+    public static readonly Vector2 ContentSize = new Vector2(800, 3070);
+    /// <summary>The machine window the map fills (stage pixels), just past the housing's open window so the frame covers its edge.</summary>
+    public static Rect MapWindow { get; private set; } = new Rect(656, 222, 966, 578);
     /// <summary>The same layer as the Discover canvas it replaces: above the Harbor, below Landing and the transition.</summary>
     public const int SortingOrder = 70;
-    private static readonly Color Cream = new Color32(233, 220, 177, 255), Brass = new Color32(238, 196, 102, 255), Mint = new Color32(150, 226, 196, 255);
+    private static readonly Color Cream = new Color32(233, 220, 177, 255), Brass = new Color32(238, 196, 102, 255);
+    private static readonly Color Ink = new Color32(55, 59, 44, 255), Readout = new Color32(175, 203, 167, 255);
 
     /// <summary>Authors everything and installs it into the open, saved comparison scene.</summary>
     [MenuItem("Fishing Cards/Branching Descent/Install")]
@@ -41,7 +53,7 @@ public static class DescentMapSetup
     public static void BuildAll()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Author the Branching Descent outside Play Mode.");
-        AuthorContent(); BuildPrefab(); AssetDatabase.SaveAssets();
+        ImportArt(); AuthorContent(); BuildPrefab(); AssetDatabase.SaveAssets();
     }
 
     // ------------------------------------------------------------------------------------------------------------- content
@@ -59,13 +71,17 @@ public static class DescentMapSetup
             Template("kelp-fork", "Kelp Fork", KelpFork()),
             Template("trench-spiral", "Trench Spiral", TrenchSpiral()),
         };
-        var biome = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(CoastalBiomePath) ?? throw new InvalidOperationException("Missing " + CoastalBiomePath);
-        biome.AuthorDescentMaps(templates); EditorUtility.SetDirty(biome);
         foreach (var template in templates)
         {
             string error = template.Validate(profile.MinimumEncounters);
             if (error != null) throw new InvalidOperationException(error);
         }
+        // Only Kelp Fork is painted so far; Reef Shelf and Trench Spiral stay authored but out of the pool until their maps exist.
+        var kelpFork = templates[1];
+        kelpFork.AuthorArt(AuthorKelpForkArt(kelpFork)); EditorUtility.SetDirty(kelpFork);
+        foreach (var unpainted in new[] { templates[0], templates[2] }) { unpainted.AuthorArt(null); EditorUtility.SetDirty(unpainted); }
+        var biome = AssetDatabase.LoadAssetAtPath<BiomeDefinition>(CoastalBiomePath) ?? throw new InvalidOperationException("Missing " + CoastalBiomePath);
+        biome.AuthorDescentMaps(templates.Where(t => t.Art != null).ToArray()); EditorUtility.SetDirty(biome);
         AssetDatabase.SaveAssets();
     }
 
@@ -127,10 +143,84 @@ public static class DescentMapSetup
     private static Node N(string id, int row, float x, params string[] next) => new Node(id, row, x, false, next);
     private static Node Apex(string id, int row, float x, params string[] next) => new Node(id, row, x, true, next);
 
+    // ------------------------------------------------------------------------------------------------------------- art
+    [Serializable] private sealed class MapLayout { public int[] imageSize; public float contentScale; public int[] housingWindow; public LayoutNode[] nodes; public LayoutRoute[] routes; }
+    [Serializable] private sealed class LayoutNode { public string id; public float[] center; }
+    [Serializable] private sealed class LayoutRoute { public string from, to, sprite; public float[] rect; }
+
+    /// <summary>
+    /// Imports the Navigate art made by Tools/Art/make_navigate_art.py: the housing like the Landing housing (point-filtered at
+    /// its own pixels), the two map layers at their full 2000 x 7675 resolution and the per-link highlights, smoothly filtered.
+    /// Every texture is uncompressed and without mipmaps.
+    /// </summary>
+    public static void ImportArt()
+    {
+        if (!File.Exists(MachinePath) || !File.Exists(KelpForkArtRoot + "kelp-fork-layout.json"))
+            throw new InvalidOperationException("Generate the Navigate art first (Tools/Art/make_navigate_art.py).");
+        Import(MachinePath, FilterMode.Point, 2048);
+        Import(KelpForkArtRoot + "kelp-fork-background.png", FilterMode.Bilinear, 8192);
+        Import(KelpForkArtRoot + "kelp-fork-connections.png", FilterMode.Bilinear, 8192);
+        foreach (string file in Directory.GetFiles(KelpForkArtRoot + "Routes", "route-*.png")) Import(file.Replace('\\', '/'), FilterMode.Bilinear, 2048);
+        var layout = Layout();
+        var machine = AssetDatabase.LoadAssetAtPath<Sprite>(MachinePath);
+        // The housing draws at the shared machine bounds; the map window is its open window in stage pixels, grown by 2 px a side.
+        float scale = TackleMachineGeometry.StageBounds.width / machine.rect.width;
+        var w = layout.housingWindow;
+        float left = TackleMachineGeometry.StageBounds.x + w[0] * scale, top = TackleMachineGeometry.StageBounds.y + w[1] * scale;
+        MapWindow = UnityEngine.Rect.MinMaxRect(Mathf.Floor(left) - 2, Mathf.Floor(top) - 2, Mathf.Ceil(left + w[2] * scale) + 2, Mathf.Ceil(top + w[3] * scale) + 2);
+    }
+
+    private static MapLayout Layout() => JsonUtility.FromJson<MapLayout>(File.ReadAllText(KelpForkArtRoot + "kelp-fork-layout.json"));
+
+    /// <summary>Single sprite, uncompressed, no mipmaps, full-rect mesh; re-imports only when a setting differs.</summary>
+    private static void Import(string path, FilterMode filter, int maxSize)
+    {
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path) ?? throw new InvalidOperationException("Missing Navigate art: " + path);
+        var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings);
+        bool same = importer.textureType == TextureImporterType.Sprite && importer.spriteImportMode == SpriteImportMode.Single && importer.filterMode == filter
+            && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed && importer.maxTextureSize == maxSize
+            && importer.npotScale == TextureImporterNPOTScale.None && importer.wrapMode == TextureWrapMode.Clamp && settings.spriteMeshType == SpriteMeshType.FullRect;
+        if (same) return;
+        importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single; importer.spritePixelsPerUnit = 100;
+        importer.spritePivot = new Vector2(.5f, .5f); importer.spriteBorder = Vector4.zero;
+        importer.filterMode = filter; importer.wrapMode = TextureWrapMode.Clamp; importer.mipmapEnabled = false; importer.isReadable = false;
+        importer.sRGBTexture = true; importer.alphaIsTransparency = true; importer.npotScale = TextureImporterNPOTScale.None;
+        importer.maxTextureSize = maxSize; importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.ReadTextureSettings(settings); settings.spriteMeshType = SpriteMeshType.FullRect; importer.SetTextureSettings(settings);
+        importer.SaveAndReimport();
+    }
+
+    /// <summary>
+    /// Kelp Fork's painted map: both layers, each node's authored icon centre and each link's highlight, from the art's layout
+    /// in image pixels scaled by 0.4 into the 800 x 3070 map content. Checked against the template, so the painted routes and the
+    /// game's graph cannot drift apart.
+    /// </summary>
+    private static DescentMapArt AuthorKelpForkArt(DescentMapTemplate template)
+    {
+        var layout = Layout();
+        if (Mathf.Abs(layout.imageSize[0] * layout.contentScale - ContentSize.x) > .01f || Mathf.Abs(layout.imageSize[1] * layout.contentScale - ContentSize.y) > .01f)
+            throw new InvalidOperationException("Kelp Fork's painting does not scale to the 800 x 3070 map content.");
+        float k = layout.contentScale;
+        var spots = layout.nodes.Select(n => new DescentMapArt.NodeSpot(n.id, new Vector2(n.center[0] * k, n.center[1] * k))).ToArray();
+        var routes = layout.routes.Select(r => new DescentMapArt.Route(r.from, r.to,
+            AssetDatabase.LoadAssetAtPath<Sprite>(KelpForkArtRoot + "Routes/" + r.sprite + ".png") ?? throw new InvalidOperationException("Missing route " + r.sprite),
+            new Rect(r.rect[0] * k, r.rect[1] * k, r.rect[2] * k, r.rect[3] * k))).ToArray();
+        var art = Load<DescentMapArt>(KelpForkArtPath);
+        art.Author(AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(KelpForkArtRoot + "kelp-fork-background.png"),
+            AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(KelpForkArtRoot + "kelp-fork-connections.png"), ContentSize, spots, routes);
+        EditorUtility.SetDirty(art);
+        string error = art.Validate(template);
+        if (error != null) throw new InvalidOperationException(error);
+        return art;
+    }
+
     // ------------------------------------------------------------------------------------------------------------- screen
     /// <summary>
-    /// The Navigate canvas (mockup): a deep-water backdrop, the phases' title and haul plaques, the scrollable map column with
-    /// inactive node and path templates the view instantiates per map, a legend and the selected node's detail with Descend.
+    /// The Navigate canvas, laid out like the Landing phase: the desk, the YOUR RIG cabinet, the top bar, the Navigate machine
+    /// whose whole window is the scrolling map, the message strip, and the console with the routes readout and Descend. The map
+    /// content holds four layers in order (painting, quiet route layer, lit links, encounter icons); the housing is drawn above
+    /// it, so its frame covers the map's edge.
     /// </summary>
     public static void BuildPrefab()
     {
@@ -140,64 +230,63 @@ public static class DescentMapSetup
             var canvas = root.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = SortingOrder;
             var scaler = root.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080); scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            root.AddComponent<Image>().color = new Color32(6, 16, 22, 255);
+            root.AddComponent<Image>().color = new Color32(14, 17, 15, 255);
             var stage = Rect(root.transform, "1920x1080 Stage", new Rect(0, 0, 1920, 1080));
             stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(.5f, .5f); stage.anchoredPosition = Vector2.zero;
-            // Mockup backdrop: water darkening with depth, in bands, until the biome artwork is designed.
-            Color32[] bands = { new Color32(22, 58, 70, 255), new Color32(16, 46, 58, 255), new Color32(12, 36, 48, 255), new Color32(9, 28, 38, 255), new Color32(7, 20, 30, 255), new Color32(5, 14, 22, 255) };
-            for (int i = 0; i < bands.Length; i++) Fill(stage, "Water " + (i + 1), new Rect(0, i * 180, 1920, 180), bands[i]);
             var view = new SerializedObject(root.GetComponent<DescentMapView>());
 
-            Sprite("title-plaque", stage, "Title plate", new Rect(560, 24, 800, 110));
-            var title = Text(stage, "Title", "COASTAL WATERS  ·  NAVIGATE", new Rect(580, 56, 760, 44), 24, true, Cream);
-            Sprite("haul-plaque", stage, "Haul plate", new Rect(1520, 34, 300, 114));
-            var haul = Text(stage, "Haul", "HAUL 0", new Rect(1556, 70, 228, 44), 24, true, Brass);
-            var depth = Text(stage, "Depth", "DEPTH 0 / 11", new Rect(130, 64, 360, 40), 22, true, Mint);
-            depth.alignment = TextAlignmentOptions.MidlineLeft;
+            Sprite("desk-background", stage, "Desk", new Rect(0, 0, 1920, 1080));
+            Sprite("rig-cabinet", stage, "Rig cabinet", new Rect(24, 44, 380, 995));
+            Text(stage, "RigTitle", "YOUR RIG", new Rect(70, 105, 290, 42), 23, true, Cream);
+            Sprite("title-plaque", stage, "Title plate", new Rect(570, 28, 780, 116), 1.11111111f);
+            var title = Text(stage, "Title", "COASTAL WATERS / NAVIGATE", new Rect(590, 65, 740, 47), 28, true, Cream);
+            Sprite("haul-plaque", stage, "Haul plate", new Rect(1430, 29, 345, 116));
+            var haul = Text(stage, "Haul", "HAUL 0", new Rect(1450, 70, 300, 40), 26, true, new Color32(215, 172, 85, 255));
 
-            // The map column: a viewport that shows about 3–4 depths, scrolled through the whole biome.
-            var frame = Fill(stage, "Map frame", new Rect(556, 150, 808, 910), new Color32(4, 10, 16, 140));
-            var viewport = Rect(frame.transform, "Viewport", new Rect(4, 4, 800, 902)); viewport.gameObject.AddComponent<RectMask2D>();
+            // The map fills the machine's window: a clipped viewport scrolled vertically through the painted map.
+            var window = Rect(stage, "Map window", MapWindow);
+            var viewport = Rect(window, "Viewport", new Rect(0, 0, MapWindow.width, MapWindow.height)); viewport.gameObject.AddComponent<RectMask2D>();
             viewport.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.01f);
-            var content = Rect(viewport, "Content", new Rect(0, 0, 800, 2800));
-            var scroll = frame.gameObject.AddComponent<ScrollRect>();
+            var content = Rect(viewport, "Content", new Rect(0, 0, ContentSize.x, ContentSize.y));
+            float fit = MapWindow.width / ContentSize.x; content.localScale = new Vector3(fit, fit, 1);
+            var scroll = window.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = viewport; scroll.content = content; scroll.horizontal = false; scroll.vertical = true;
             scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 40; scroll.inertia = false;
+            var background = Stretch(content, "Map background").gameObject.AddComponent<Image>(); background.raycastTarget = false;
+            background.sprite = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(KelpForkArtRoot + "kelp-fork-background.png");
+            var connections = Stretch(content, "Map connections").gameObject.AddComponent<Image>(); connections.raycastTarget = false;
+            connections.sprite = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(KelpForkArtRoot + "kelp-fork-connections.png");
+            var routeLayer = Stretch(content, "Route highlights");
+            var route = Rect(routeLayer, "Route template", new Rect(0, 0, 10, 10)).gameObject.AddComponent<Image>();
+            route.raycastTarget = false; route.gameObject.SetActive(false);
+            var nodeLayer = Stretch(content, "Encounter icons");
+            var node = NodeTemplate(nodeLayer);
+            var housing = Rect(stage, "Navigate machine", TackleMachineGeometry.StageBounds).gameObject.AddComponent<Image>();
+            housing.sprite = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(MachinePath); housing.raycastTarget = false;
 
-            var edge = new GameObject("Path template", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            edge.transform.SetParent(content, false); var er = edge.rectTransform;
-            er.anchorMin = er.anchorMax = new Vector2(0, 1); er.pivot = new Vector2(.5f, .5f); er.sizeDelta = new Vector2(10, 6);
-            edge.raycastTarget = false; edge.gameObject.SetActive(false);
-            var node = NodeTemplate(content);
+            Sprite("message-strip", stage, "Message strip", new Rect(525, 836, 1140, 54), 1.66666667f);
+            var notice = Text(stage, "Notice", "", new Rect(555, 844, 1080, 35), 24, false, Cream, 17);
+            Sprite("control-console", stage, "Console", new Rect(492, 897, 1310, 165), 2f);
+            Sprite("readout-glass-wide", stage, "Routes readout", new Rect(545, 920, 505, 116), 1.33333333f);
+            var routesOpen = Text(stage, "Routes", "", new Rect(570, 933, 455, 30), 22, true, Cream, 12);
+            var detail = Text(stage, "Detail", "", new Rect(570, 968, 455, 52), 23, false, Readout, 16);
+            var descend = Button(stage, "Descend", new Rect(1120, 920, 600, 116), out var descendLabel);
+            var key = Sprite("keycap", descend.transform.Find("Visual"), "Keycap", new Rect(440, 30, 128, 48), 4);
+            Text(key.transform, "Binding", "SPACE", new Rect(5, 9, 118, 28), 18, true, Cream);
 
-            // Legend and notices on the left; the selected node and Descend on the right.
-            var legend = Fill(stage, "Legend", new Rect(110, 160, 400, 470), new Color32(4, 10, 16, 150));
-            Text(legend.transform, "Legend title", "ENCOUNTERS", new Rect(20, 18, 360, 30), 16, true, Brass).alignment = TextAlignmentOptions.MidlineLeft;
-            var kinds = new[] { DescentEncounterKind.Tag, DescentEncounterKind.Rarity, DescentEncounterKind.DuplicateSpecies, DescentEncounterKind.NewSpecies,
-                DescentEncounterKind.HighValue, DescentEncounterKind.Unknown, DescentEncounterKind.Apex };
-            string[] names = { "Tag", "Rarity", "Upgrade a rig species", "New species", "High value", "Unknown", "Apex (harder)" };
-            for (int i = 0; i < kinds.Length; i++)
-            {
-                var dot = Circle(legend.transform, "Dot " + kinds[i], new Rect(24, 66 + i * 56, 30, 30)); dot.color = DescentMapView.KindColor(kinds[i]);
-                Text(legend.transform, "Kind " + kinds[i], names[i], new Rect(70, 62 + i * 56, 310, 38), 28, false, Cream).alignment = TextAlignmentOptions.MidlineLeft;
-            }
-            var notice = Text(stage, "Notice", "", new Rect(110, 650, 400, 300), 26, false, new Color32(240, 170, 120, 255));
-            notice.alignment = TextAlignmentOptions.TopLeft;
+            var rigScroll = Scroll(stage, "Rig Scroll", new Rect(62, 189, 315, 825), out var rigContent);
+            var emptyRig = Text(stage, "EmptyRig", "NO CREATURES ATTACHED", new Rect(80, 225, 280, 150), 21, false, Cream, 15);
 
-            var detail = Fill(stage, "Detail", new Rect(1410, 380, 420, 420), new Color32(4, 10, 16, 170));
-            Text(detail.transform, "Detail caption", "NEXT ENCOUNTER", new Rect(20, 18, 380, 30), 16, true, Brass).alignment = TextAlignmentOptions.MidlineLeft;
-            var detailTitle = Text(detail.transform, "Detail title", "", new Rect(20, 62, 380, 44), 26, true, Cream); detailTitle.alignment = TextAlignmentOptions.MidlineLeft;
-            var detailBody = Text(detail.transform, "Detail body", "", new Rect(20, 118, 380, 170), 28, false, Cream); detailBody.alignment = TextAlignmentOptions.TopLeft;
-            var descend = Button(detail.transform, "Descend", new Rect(40, 300, 340, 100), "haul-plaque", out var descendFace);
-            var descendLabel = Text(descendFace, "Label", "DESCEND", new Rect(40, 32, 260, 40), 20, true, Brass);
-            descendLabel.textWrappingMode = TextWrappingModes.NoWrap;
-
-            Bind(view, "scroll", scroll); Bind(view, "content", content); Bind(view, "nodeTemplate", node); Bind(view, "edgeTemplate", edge);
-            Bind(view, "title", title); Bind(view, "depth", depth); Bind(view, "notice", notice); Bind(view, "detailTitle", detailTitle);
-            Bind(view, "detailBody", detailBody); Bind(view, "haul", haul); Bind(view, "descend", descend); Bind(view, "descendLabel", descendLabel);
+            Bind(view, "scroll", scroll); Bind(view, "content", content); Bind(view, "mapBackground", background); Bind(view, "mapConnections", connections);
+            Bind(view, "routeLayer", routeLayer); Bind(view, "nodeLayer", nodeLayer); Bind(view, "routeTemplate", route); Bind(view, "nodeTemplate", node);
+            Bind(view, "title", title); Bind(view, "haul", haul); Bind(view, "notice", notice); Bind(view, "routesOpen", routesOpen); Bind(view, "detail", detail);
+            Bind(view, "descend", descend); Bind(view, "descendLabel", descendLabel);
+            Bind(view, "rigScroll", rigScroll); Bind(view, "rigContent", rigContent); Bind(view, "emptyRig", emptyRig);
+            Bind(view, "rigCardPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(TackleDiscoverArtSetup.RigPrefabPath).GetComponent<TackleRigCardView>());
             view.ApplyModifiedPropertiesWithoutUndo();
             root.SetActive(false);
-            TackleTopBarSetup.Configure(root);
+            TackleCardTooltipSetup.ConfigurePhase(root);
+            TackleConsoleSetup.Configure(root); TackleTopBarSetup.Configure(root);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
@@ -205,22 +294,23 @@ public static class DescentMapSetup
     }
 
     /// <summary>
-    /// The inactive node marker: a cream halo shown on the selected node, a gold ring on reachable nodes, a coloured disc and
-    /// its guarantee label beneath. A transparent hit area covers the whole node, so a pointer click on the disc or the label
-    /// selects it (the drawn parts do not take pointer hits).
+    /// The inactive encounter icon (a placeholder until the icons are painted), centred on its authored point in map content
+    /// units: a cream halo on the selected node, a gold ring on reachable nodes, a disc in the guarantee's colour, and its
+    /// guarantee label on a dark tab beneath. A transparent hit area covers the disc so a pointer click selects it.
     /// </summary>
-    private static Button NodeTemplate(RectTransform content)
+    private static Button NodeTemplate(RectTransform layer)
     {
-        var rect = (RectTransform)new GameObject("Node template", typeof(RectTransform)).transform; rect.SetParent(content, false);
-        rect.anchorMin = rect.anchorMax = new Vector2(0, 1); rect.pivot = new Vector2(.5f, .5f); rect.sizeDelta = new Vector2(150, 110);
+        var rect = (RectTransform)new GameObject("Node template", typeof(RectTransform)).transform; rect.SetParent(layer, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(0, 1); rect.pivot = new Vector2(.5f, .5f); rect.sizeDelta = new Vector2(76, 76);
         rect.gameObject.AddComponent<CanvasGroup>();
         var hit = rect.gameObject.AddComponent<Image>(); hit.color = Color.clear; hit.raycastTarget = true;
-        var halo = Circle(rect, "Selection", new Rect(27, -12, 96, 96)); halo.color = Cream; halo.enabled = false;
-        var ring = Circle(rect, "Ring", new Rect(37, -2, 76, 76)); ring.color = Brass;
-        var marker = Circle(rect, "Marker", new Rect(45, 6, 60, 60));
+        var halo = Circle(rect, "Selection", new Rect(4, 4, 68, 68)); halo.color = Cream; halo.enabled = false;
+        var ring = Circle(rect, "Ring", new Rect(11, 11, 54, 54)); ring.color = Brass;
+        var marker = Circle(rect, "Marker", new Rect(16, 16, 44, 44));
         var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic = marker; button.transition = Selectable.Transition.ColorTint;
         var colors = button.colors; colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f); colors.disabledColor = Color.white; button.colors = colors;
-        var label = Text(rect, "Label", "TAG", new Rect(-20, 74, 190, 34), 24, false, Cream); label.textWrappingMode = TextWrappingModes.NoWrap;
+        var tab = Rect(rect, "Label tab", new Rect(-40, 70, 156, 26)).gameObject.AddComponent<Image>(); tab.color = new Color32(6, 14, 16, 190); tab.raycastTarget = false;
+        var label = Text(rect, "Label", "TAG", new Rect(-40, 70, 156, 26), 22, false, Cream); label.textWrappingMode = TextWrappingModes.NoWrap;
         rect.gameObject.SetActive(false);
         return button;
     }
@@ -263,40 +353,61 @@ public static class DescentMapSetup
         return rect;
     }
 
-    private static Image Fill(Transform parent, string name, Rect bounds, Color color)
-    { var image = Rect(parent, name, bounds).gameObject.AddComponent<Image>(); image.color = color; image.raycastTarget = false; return image; }
+    /// <summary>A layer stretched over its whole parent (the map content's layers share its size, position and pivot).</summary>
+    private static RectTransform Stretch(Transform parent, string name)
+    {
+        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform; rect.SetParent(parent, false);
+        rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.pivot = new Vector2(0, 1); rect.offsetMin = rect.offsetMax = Vector2.zero;
+        return rect;
+    }
 
     private static Image Circle(Transform parent, string name, Rect bounds)
     {
         var image = Rect(parent, name, bounds).gameObject.AddComponent<Image>(); image.raycastTarget = false;
-        image.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"); return image;
+        image.sprite = AssetDatabase.GetBuiltinExtraResource<UnityEngine.Sprite>("UI/Skin/Knob.psd"); return image;
     }
 
-    private static Image Sprite(string name, Transform parent, string objectName, Rect bounds)
+    /// <summary>A shared Tackle sprite; with a pixels-per-unit multiplier it is 9-sliced at its authored borders.</summary>
+    private static Image Sprite(string name, Transform parent, string objectName, Rect bounds, float ppu = 0)
     {
         var image = Rect(parent, objectName, bounds).gameObject.AddComponent<Image>(); image.raycastTarget = false;
         image.sprite = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(TackleDiscoverArtSetup.Root + "Art/Common/" + name + ".png")
             ?? throw new InvalidOperationException("Missing Tackle art: " + name);
+        if (ppu > 0) { image.type = Image.Type.Sliced; image.pixelsPerUnitMultiplier = ppu; }
         return image;
     }
 
-    private static TMP_Text Text(Transform parent, string name, string content, Rect bounds, float size, bool display, Color color)
+    private static TMP_Text Text(Transform parent, string name, string content, Rect bounds, float size, bool display, Color color, float min = 0)
     {
         var text = Rect(parent, name, bounds).gameObject.AddComponent<TextMeshProUGUI>();
         text.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TackleDiscoverArtSetup.Root + "Fonts/" + (display ? "PressStart2P" : "VT323") + ".asset");
         text.text = content; text.fontSize = size; text.color = color; text.raycastTarget = false; text.alignment = TextAlignmentOptions.Center;
-        text.textWrappingMode = TextWrappingModes.Normal; return text;
+        text.textWrappingMode = TextWrappingModes.Normal; text.richText = false;
+        if (min > 0) { text.enableAutoSizing = true; text.fontSizeMin = min; text.fontSizeMax = size; }
+        return text;
     }
 
-    /// <summary>A plaque button with the Tackle press feedback; focus marks show only for keyboard/gamepad navigation.</summary>
-    private static Button Button(Transform parent, string name, Rect bounds, string sprite, out RectTransform face)
+    /// <summary>A clipped vertical list (the rig cabinet's column) without a visible background.</summary>
+    private static ScrollRect Scroll(Transform parent, string name, Rect bounds, out RectTransform content)
+    {
+        var root = Rect(parent, name, bounds); var scroll = root.gameObject.AddComponent<ScrollRect>();
+        var viewport = Rect(root, "Viewport", new Rect(0, 0, bounds.width, bounds.height)); viewport.gameObject.AddComponent<RectMask2D>();
+        viewport.gameObject.AddComponent<Image>().color = Color.clear;
+        content = Rect(viewport, "Content", new Rect(0, 0, bounds.width, bounds.height)); scroll.viewport = viewport; scroll.content = content;
+        scroll.horizontal = false; scroll.vertical = true; scroll.movementType = ScrollRect.MovementType.Clamped; return scroll;
+    }
+
+    /// <summary>The console's primary button, as Landing's Strike: the Tackle press feedback, focus marks for keyboard/gamepad.</summary>
+    private static Button Button(Transform parent, string name, Rect bounds, out TMP_Text label)
     {
         var rect = Rect(parent, name, bounds); var hit = rect.gameObject.AddComponent<Image>(); hit.color = Color.clear;
         var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic = hit; button.transition = Selectable.Transition.None;
-        face = Sprite(sprite, rect, "Visual", new Rect(0, 0, bounds.width, bounds.height)).rectTransform; face.gameObject.AddComponent<CanvasGroup>();
-        var focus = Sprite("focus-corners", rect, "Focus", new Rect(-6, -6, bounds.width + 12, bounds.height + 12)); focus.gameObject.SetActive(false);
+        var visual = Rect(rect, "Visual", new Rect(0, 0, bounds.width, bounds.height)); visual.gameObject.AddComponent<CanvasGroup>();
+        Sprite("button-primary", visual, "Plate", new Rect(0, 0, bounds.width, bounds.height), 1.42857143f);
+        label = Text(visual, "Label", "DESCEND", new Rect(15, 8, 390, 100), 30, true, Ink, 16); label.textWrappingMode = TextWrappingModes.NoWrap;
+        var focus = Sprite("focus-corners", rect, "Focus", new Rect(0, 0, bounds.width, bounds.height), 1); focus.gameObject.SetActive(false);
         var feedback = new SerializedObject(rect.gameObject.AddComponent<TackleButtonFeedback>());
-        feedback.FindProperty("visual").objectReferenceValue = face; feedback.FindProperty("focusCorners").objectReferenceValue = focus.gameObject;
+        feedback.FindProperty("visual").objectReferenceValue = visual; feedback.FindProperty("focusCorners").objectReferenceValue = focus.gameObject;
         feedback.ApplyModifiedPropertiesWithoutUndo();
         return button;
     }
