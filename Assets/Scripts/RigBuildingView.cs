@@ -26,6 +26,13 @@ public sealed class RigBuildingView : MonoBehaviour
     [SerializeField] private RigBuildPresentation buildFeedback;
     [SerializeField] private TMP_Text acquisitionStatus;
     [SerializeField] private Sprite socketIdle, socketSelected, socketBlocked;
+    [Tooltip("Scale of the whole insertion rail (cards, ropes, sockets) inside the wooden recess, so each card and its clip fit below the recess's top edge.")]
+    [SerializeField, Range(.5f, 1)] private float railScale = .85f;
+    [Tooltip("How far (stage pixels) the scaled rail sits below the top of its viewport, clearing the recess's brass top edge.")]
+    [SerializeField, Min(0)] private float railTop = 25;
+    /// <summary>The rail ropes' drawn height and top (rail units): squashed from the art's 48 to thin the rope, and lowered so
+    /// its ends still meet the clips.</summary>
+    private const float RopeHeight = 38, RopeTop = -10;
     [SerializeField, Min(.1f)] private float upgradeFeedbackSeconds = 1.8f;
     /// <summary>Placement receipt length: card flight, then the haul counting up to its new value.</summary>
     [SerializeField, Min(.1f)] private float placementFeedbackSeconds = 1.05f;
@@ -239,19 +246,24 @@ public sealed class RigBuildingView : MonoBehaviour
         rigContent.sizeDelta = new Vector2(315, Mathf.Max(825, 40 + members.Length * TackleRigCardView.ColumnPitch));
     }
 
-    /// <summary>Fits independent cards, ropes and insertion targets inside the housing's built-in wooden recess, scrolling longer uncapped rigs.</summary>
+    /// <summary>
+    /// Fits independent cards, ropes and insertion targets inside the housing's built-in wooden recess, scrolling longer uncapped
+    /// rigs. The rail is laid out in its own units and drawn at railScale, railTop below the viewport's top, so each card's clip
+    /// sits inside the recess; the ropes hang behind the cards, drawn RopeHeight tall (thinner than the art's own proportions).
+    /// </summary>
     private void RefreshRail(CardInstance[] members, CardDefinition creature, CardInstance[] preview)
     {
         int count = members.Length;bool hasGhost=buildFeedback!=null&&preview!=null&&!ShowingReceipt;
         int displayedCount=count+(hasGhost?1:0);
-        float width = Mathf.Max(railScroll.viewport.rect.width, displayedCount * 304 + 106), first = (width - (displayedCount * 304 - 83)) * .5f - 3;
+        railContent.localScale = new Vector3(railScale, railScale, 1);
+        float width = Mathf.Max(ViewportWidth, displayedCount * 304 + 106), first = (width - (displayedCount * 304 - 83)) * .5f - 3;
         while (railCards.Count < count) { var created = Instantiate(railCardPrefab, railContent); created.Clicked += ChoosePrey; railCards.Add(created); }
         while (gaps.Count <= count) gaps.Add(Instantiate(gapTemplate, railContent));
-        while (ropes.Count < Mathf.Max(0, displayedCount - 1)) { var rope = Instantiate(ropeTemplate, railContent); rope.transform.SetAsFirstSibling(); ropes.Add(rope); }
+        while (ropes.Count < Mathf.Max(0, displayedCount - 1)) ropes.Add(Instantiate(ropeTemplate, railContent));
         for (int i = 0; i < ropes.Count; i++)
         {
             ropes[i].gameObject.SetActive(i < displayedCount - 1);
-            if (i < displayedCount - 1) { ropes[i].rectTransform.anchoredPosition = new Vector2(first + 110 + i * 304, -7); ropes[i].rectTransform.sizeDelta = new Vector2(304, 48); }
+            if (i < displayedCount - 1) { ropes[i].rectTransform.anchoredPosition = new Vector2(first + 110 + i * 304, RopeTop); ropes[i].rectTransform.sizeDelta = new Vector2(304, RopeHeight); }
         }
         var committedTags = RigRuntime.ReadTags(members); var previewTags = preview == null ? null : RigRuntime.ReadTags(preview);
         for (int i = 0; i < railCards.Count; i++)
@@ -293,7 +305,11 @@ public sealed class RigBuildingView : MonoBehaviour
         selectionCaret.gameObject.SetActive(!ShowingReceipt && selected >= 0 && !hasGhost);
         if (!ShowingReceipt && selected >= 0) commit.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.Explicit,
             selectOnUp = gaps.Take(count + 1).Where(gap => gap.IsInteractable()).OrderBy(gap => Mathf.Abs(gaps.IndexOf(gap) - selected)).FirstOrDefault() };
+        // Layering: the ropes at the back, behind the cards (and the ghost); the sockets and then the caret on top.
+        foreach (var rope in ropes) rope.transform.SetAsFirstSibling();
+        foreach (var gap in gaps) gap.transform.SetAsLastSibling();
         selectionCaret.SetAsLastSibling(); railContent.sizeDelta = new Vector2(width, 223);
+        railContent.anchoredPosition = new Vector2(railContent.anchoredPosition.x, -railTop);
         hasRailLayout=true;
         for (int i = 0; i < count; i++)
         {
@@ -330,11 +346,14 @@ public sealed class RigBuildingView : MonoBehaviour
     /// <summary>Reveals the selected candidate and its insertion socket without scrolling the committed cabinet.</summary>
     private void RevealPosition(float x,float width)
     {
-        float left=-railContent.anchoredPosition.x;
+        // Positions are rail units; the content's anchored position is in viewport pixels, railScale per rail unit.
+        float left=-railContent.anchoredPosition.x/railScale;
         if(x<left)left=x;
-        else if(x+width>left+railScroll.viewport.rect.width)left=x+width-railScroll.viewport.rect.width;
-        railContent.anchoredPosition = new Vector2(-Mathf.Clamp(left, 0, Mathf.Max(0, railContent.rect.width - railScroll.viewport.rect.width)), 0);
+        else if(x+width>left+ViewportWidth)left=x+width-ViewportWidth;
+        railContent.anchoredPosition = new Vector2(-railScale*Mathf.Clamp(left, 0, Mathf.Max(0, railContent.rect.width - ViewportWidth)), -railTop);
     }
+    /// <summary>The rail viewport's width in rail units.</summary>
+    private float ViewportWidth => railScroll.viewport.rect.width / railScale;
     /// <summary>Cycles only legal gaps, preserving the committed members' relative order.</summary>
     private void Move(InputAction.CallbackContext context)
     {
