@@ -373,3 +373,13 @@ MonoBehaviour:
     PitchGrowth: 1
     IntensityGainDb: 0
     ImpactAt: 0.1324
+  - Cue: 35
+    Takes:
+    - {fileID: 8300000, guid: 156457f6a226b7d498904c320b5b1a43, type: 3}
+    GainDb: -16.971485
+    Bus: 1
+    Priority: 230
+    Cooldown: 0
+    PitchGrowth: 1
+    IntensityGainDb: 0
+    ImpactAt: 0.8535

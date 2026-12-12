@@ -11,7 +11,9 @@ public enum DeepwaterSoundCue
     // Landing revision (28 November 2026). Appended so existing serialized cue indices stay valid.
     ShutterClose, ShutterOpen, Stamp, Landed, SlamImpact, HealthDrain,
     // Critical hit (9 December 2026): the float plunking in as the CRITICAL plate flips up.
-    Critical
+    Critical,
+    // Combo bubbles (12 December 2026): the looping bubble stream while a big strike keeps the timing tank full.
+    BubbleStream
 }
 
 /// <summary>Separates quiet decisions, moving apparatus and foreground score resolution in the mix.</summary>

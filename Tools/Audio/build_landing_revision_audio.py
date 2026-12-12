@@ -4,7 +4,8 @@ Selection (Docs/Audio/landing-revision): ShutterClose B, ShutterOpen B, Stamp B,
 round 2 replaces the score contacts with the "card body-check" ram: Addition and Multiplier (ram option 1), and the first
 strike hit in the same family (Good = the + slap, Perfect = the slap with a small electrical accent). The critical-hit cue
 (9 December 2026, Docs/Audio/critical-hit option A, "bobber plunk") plays at a critical strike as the float plunks in and the
-CRITICAL plate flips up. Each chosen audition take
+CRITICAL plate flips up. The combo bubble stream (12 December 2026, Docs/Audio/combo-bubbles option C, "rising glugs") is a
+seamless loop played while a big strike keeps the timing tank full. Each chosen audition take
 (made locally with Earshot recipes) is converted to mono 48 kHz PCM 16 with a 0.639 sample peak, as every bank take is, and the
 cue gain absorbs the change so the in-game level equals the audited phrase. Rows are merged into
 Assets/Audio/Deepwater/manifest.json (replacing every earlier row for these cues), with each take's measured contact time
@@ -42,7 +43,12 @@ SELECTION = {
     "Perfect": ("landing-revision/round2/Perfect_1.wav", "RamPerfect_1.wav", "Score", -10.46, 65, 0, 1.0),
     # Audited 1.5 dB under the Perfect accent's contact (Tools/Audio/render_critical_hit.py), so the slam stays the strongest.
     "Critical": ("critical-hit/audition/Critical_A.wav", "Critical_1.wav", "Score", -9.81, 70, 0, 1.0),
+    # Its full level (all of the Resistance delivered) sits about 10 dB (RMS) under a rig ram's contact; the runtime starts it
+    # 6 dB lower when the tank has just filled (LandingBubbleStreamAudio).
+    "BubbleStream": ("combo-bubbles/audition/C-rising-glugs.wav", "BubbleStream_1.wav", "Motion", -8.7, 230, 0, 1.0),
 }
+# Cues whose take is a seamless loop (its edges are kept, not faded).
+LOOPS = {"BubbleStream"}
 
 
 def build():
@@ -64,7 +70,7 @@ def build():
         written, _ = sf.read(path)
         impact = float(np.abs(written).argmax()) / RATE
         rows.append(dict(cue=cue, file=path.relative_to(ROOT).as_posix(), category=bus, gainDb=float(gain), priority=priority,
-                         cooldown=cooldown, duration=round(len(written) / RATE, 3), loop=False,
+                         cooldown=cooldown, duration=round(len(written) / RATE, 3), loop=cue in LOOPS,
                          sha256=hashlib.sha256(path.read_bytes()).hexdigest(), pitchGrowth=growth, intensityGainDb=0.0,
                          impactAt=round(impact, 4)))
         approval.append(dict(cue=cue, source=source.relative_to(ROOT).as_posix(),
@@ -84,7 +90,7 @@ def merge(rows):
 def main():
     rows, approval = build()
     merge(rows)
-    APPROVAL.write_text(json.dumps(dict(selectedOn="2026-11-28", selection="User picks from Docs/Audio/landing-revision audition (round 1) and round2 (ram option 1), and the critical-hit audition (option A, 9 December 2026).",
+    APPROVAL.write_text(json.dumps(dict(selectedOn="2026-11-28", selection="User picks from Docs/Audio/landing-revision audition (round 1) and round2 (ram option 1), the critical-hit audition (option A, 9 December 2026) and the combo-bubbles audition (option C, 12 December 2026).",
                                         tool="Earshot 1.0.0 local recipes (public-domain recording models); no hosted service or key.",
                                         cues=approval), indent=2) + "\n", encoding="utf-8")
     print(json.dumps([dict(cue=r["cue"], gainDb=round(r["gainDb"], 2), impactAt=r["impactAt"]) for r in rows]))

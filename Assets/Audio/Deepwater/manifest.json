@@ -600,6 +600,20 @@
       "pitchGrowth": 1.0,
       "intensityGainDb": 0.0,
       "impactAt": 0.1324
+    },
+    {
+      "cue": "BubbleStream",
+      "file": "Assets/Audio/Deepwater/BubbleStream_1.wav",
+      "category": "Motion",
+      "gainDb": -16.9714857362982,
+      "priority": 230,
+      "cooldown": 0,
+      "duration": 3.662,
+      "loop": true,
+      "sha256": "3a1162a81f577ddac57af94a39f744a16ab76191698dbe364e6f7a52ccd2e9d6",
+      "pitchGrowth": 1.0,
+      "intensityGainDb": 0.0,
+      "impactAt": 0.8535
     }
   ],
   "landingRevision": "2026-11-28"

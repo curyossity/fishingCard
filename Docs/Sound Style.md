@@ -32,6 +32,7 @@ Times below are file durations, not gameplay delays. Immediate cues are requeste
 | Accepted strike | 80 ms firm contact at time zero. Rejected input is silent: no strike cue, no rejection sound and no label. |
 | Good / Perfect | The Strike card's rams (card body-check family): "Good" is the plain slap at the accuracy-base impact; "Perfect" is the slap with a charged accent on a critical hit's final ×1.5 ram. The cue names predate the gradient zone. |
 | Critical hit | 400 ms water plunk with low weight and a glassy drip, once at a critical strike's time zero with the Strike contact (peak at 130 ms, while the float is pulled under). Hits and misses stay without it. |
+| Combo bubbles | 3.7 s seamless loop of large rising bubbles over a low hum, playing while a strike keeps the timing tank full. It starts 6 dB under full when the tank fills, rises with the delivered share of Resistance, and fades over 0.25 s as the tank drains at the slam. Motion bus, beneath every score impact; plays with reduced motion too. See the [combo-bubbles audition](Audio/combo-bubbles/README.md). |
 | Miss | One 140 ms damped low contact at time zero. Zero points produce no payout cue; a scoring/protected Miss retains actual rig-operation cues. |
 | Creature launch | Quiet 120 ms approach, with bounded playback pitch fitted to the actual projectile flight. |
 | Addition / multiplier | 180 / 250 ms pulse/contact versus a more substantial electrical impact at the frozen step's exact ImpactAt. Three takes each. |
@@ -40,7 +41,7 @@ Times below are file durations, not gameplay delays. Immediate cues are requeste
 | Placement / attachment | 220 ms paper/air at receipt start, then 210 ms contact at the receiving-card impact, currently 320 ms into travel. Reduced motion uses one immediate attachment contact without flight. |
 | Duplicate upgrade | 450 ms contact and charged accent at the automatic upgrade's first pulse, distinct from scoring payout and attachment. |
 
-Tooltips, hover, steady Landing movement, invalid commands, focus synchronization and refreshes stay silent. One background music loop ("Troubadeck 28 Quaint Questions", Abstraction, CC0) plays continuously under every screen on its own Music bus at -14 dB, below all cues; it never restarts at phase changes and follows the sound toggle. There is no ambience or voice system.
+Tooltips, hover, steady Landing movement, invalid commands, focus synchronization and refreshes stay silent. One background music loop ("Troubadeck 28 Quaint Questions", Abstraction, CC0) plays continuously under every screen on its own Music bus at -14 dB, below all cues; it never restarts at phase changes and follows the sound toggle. There is no ambience or voice system; apart from the combo bubble stream, Landing has no looping beds.
 
 ## Mix and pitch
 
@@ -60,7 +61,7 @@ Preserve ordinary-to-exceptional dynamics; do not normalize each interaction ind
 
 `Assets/Editor/AudioSources/DeepwaterRevision/ChargedApproval.json` freezes the user's selected source hashes, comparison calibration and selection. `Tools/Audio/build_charged_audio.py` rebuilds the runtime family offline and verifies its raw recipe still matches that selection. It writes `Assets/Audio/Deepwater/manifest.json`; **Fishing Cards → Audio → Install Deepwater Sound Direction** imports the manifest and retains all four prefab bindings. Normal art/prefab configuration preserves library tuning; deliberate manifest import restores the authored mix.
 
-There are 28 cue identities and 42 takes. Material comes from the guarded free-local Earshot catalogue and reused CC0 Kenney card handling. IDs, model-family credits, licenses and hashes stay with the Editor-only sources, outside player content. Some catalogue material is procedural and some is reconstructed from public-domain recording models; neither is presented as an original commercial-game recording. No paid or hosted service, API key, upload or hosted critique is used.
+There are 36 cue identities and 46 takes. Material comes from the guarded free-local Earshot catalogue and reused CC0 Kenney card handling. IDs, model-family credits, licenses and hashes stay with the Editor-only sources, outside player content. Some catalogue material is procedural and some is reconstructed from public-domain recording models; neither is presented as an original commercial-game recording. No paid or hosted service, API key, upload or hosted critique is used.
 
 The acoustic builder and its listening page are historical material. Use the Charged Cabinet builder for active production audio.
 

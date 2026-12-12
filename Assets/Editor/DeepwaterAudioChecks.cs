@@ -31,7 +31,7 @@ public static class DeepwaterAudioChecks
                 Check(clip != null && clip.channels == 1 && clip.frequency == 48000 && clip.loadState == AudioDataLoadState.Loaded, "Cue not ready for immediate 2D playback: " + cue);
                 var pcm = new float[clip.samples]; Check(clip.GetData(pcm, 0), "PCM unavailable: " + cue);
                 Check(pcm.Any(v => Math.Abs(v) > .01) && pcm.All(v => Math.Abs(v) <= .65), "Silent or clipped cue: " + cue);
-                Check(cue == DeepwaterSoundCue.SlotRoll ? Math.Abs(pcm[0] - pcm.Last()) < .001 : Math.Abs(pcm[0]) < .001 && Math.Abs(pcm.Last()) < .001, "Non-seamless cue edge: " + cue);
+                Check(cue == DeepwaterSoundCue.SlotRoll || cue == DeepwaterSoundCue.BubbleStream ? Math.Abs(pcm[0] - pcm.Last()) < .001 : Math.Abs(pcm[0]) < .001 && Math.Abs(pcm.Last()) < .001, "Non-seamless cue edge: " + cue);
                 var importer = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(clip));
                 Check(importer.defaultSampleSettings.compressionFormat == AudioCompressionFormat.PCM && importer.defaultSampleSettings.loadType == AudioClipLoadType.DecompressOnLoad && importer.defaultSampleSettings.preloadAudioData, "Lossy or deferred short cue: " + cue);
             }
@@ -60,6 +60,19 @@ public static class DeepwaterAudioChecks
             && library.Find(DeepwaterSoundCue.Critical).Priority > library.Find(DeepwaterSoundCue.SlamImpact).Priority, "The critical sound is off the score bus or could steal the slam.");
         foreach (var cue in new[] { DeepwaterSoundCue.Good, DeepwaterSoundCue.Perfect, DeepwaterSoundCue.Addition, DeepwaterSoundCue.Multiplier })
             Check(library.Find(cue).ImpactAt > 0 && library.Find(cue).ImpactAt < .1f, "Ram contact has no measured contact time: " + cue);
+        // The combo bubble stream: a quiet Motion-bus loop beneath every score impact, on its own looping Landing voice.
+        var bubbleCue = library.Find(DeepwaterSoundCue.BubbleStream);
+        Check(bubbleCue.Bus == DeepwaterSoundBus.Motion && bubbleCue.Priority > library.Find(DeepwaterSoundCue.SlamImpact).Priority
+            && bubbleCue.GainDb < library.Find(DeepwaterSoundCue.Addition).GainDb, "The bubble stream could steal or cover a score impact.");
+        var landing = AssetDatabase.LoadAssetAtPath<GameObject>(LandingChallengeSetup.PrefabPath);
+        var bubbleSound = (LandingBubbleStreamAudio)new SerializedObject(landing.GetComponent<LandingScoreRush>()).FindProperty("bubbleSound").objectReferenceValue;
+        var bubbleData = bubbleSound != null ? new SerializedObject(bubbleSound) : null;
+        var bubbleSource = bubbleData != null ? (AudioSource)bubbleData.FindProperty("stream").objectReferenceValue : null;
+        Check(bubbleSource != null && bubbleSource.loop && !bubbleSource.playOnAwake && bubbleSource.clip == bubbleCue.Takes[0]
+            && bubbleSource.outputAudioMixerGroup != null && bubbleSource.outputAudioMixerGroup.name == DeepwaterSoundBus.Motion.ToString()
+            && bubbleData.FindProperty("sound").objectReferenceValue == landing.GetComponent<DeepwaterSoundPlayer>(), "The bubble stream has no looping Motion voice on the Landing palette.");
+        Check(new SerializedObject(landing.GetComponent<DeepwaterSoundPlayer>()).FindProperty("voices") is var pool
+            && Enumerable.Range(0, pool.arraySize).All(i => pool.GetArrayElementAtIndex(i).objectReferenceValue != bubbleSource), "The one-shot pool claimed the bubble stream's voice.");
         Directory.CreateDirectory(Output); File.WriteAllText(Output + "AssetVerification.json", "{\"passed\":true,\"assertions\":" + checks + "}");
         return checks;
     }
@@ -120,11 +133,38 @@ public static class DeepwaterAudioChecks
                     int stepIndex = Enumerable.Range(1, sequence.Steps.Count - 1).Single(i => Math.Abs(rush.Timing.ToReal(sequence.Steps[i].ImpactAt) - Contact(impact, player)) < .002f);
                     Check(Math.Abs(impact.Pitch - player.CuePitch(impact.Cue, LandingScoreSequence.NotePitch(stepIndex - 1))) < .00001f, "Score pitch differs from the selected sound-family treatment.");
                 }
+                // The bubble stream follows the tank: silent before it fills and for strikes that never fill it, rising with the
+                // delivered share while full, and gone a fade after the drain.
+                var stream = (LandingBubbleStreamAudio)new SerializedObject(rush).FindProperty("bubbleSound").objectReferenceValue;
+                float fullAt = stream.FullAt, drainAt = stream.DrainAt;
+                Check(fullAt < 0 ? Enumerable.Range(0, 60).All(i => LandingBubbleStreamAudio.Level(sequence, receipt.Resistance, fullAt, drainAt, i * rush.Timing.Duration / 60) == 0)
+                    : fullAt == LandingStrikeWater.FullAt(sequence, receipt.Resistance, rush.ReducedMotion) && drainAt == sequence.PayoutAt
+                      && LandingBubbleStreamAudio.Level(sequence, receipt.Resistance, fullAt, drainAt, fullAt - .01f) == 0
+                      && LandingBubbleStreamAudio.Level(sequence, receipt.Resistance, fullAt, drainAt, drainAt - .001f) > 0
+                      && LandingBubbleStreamAudio.Level(sequence, receipt.Resistance, fullAt, drainAt, drainAt + LandingBubbleStreamAudio.FadeOut) == 0,
+                    "The bubble stream does not follow the full tank.");
+                if (fullAt >= 0)
+                {
+                    float early = LandingBubbleStreamAudio.Level(sequence, receipt.Resistance, fullAt, drainAt, fullAt + LandingBubbleStreamAudio.FadeIn);
+                    float late = LandingBubbleStreamAudio.Level(sequence, receipt.Resistance, fullAt, drainAt, drainAt - .001f);
+                    Check(late >= early && late <= 1 && early >= DeepwaterSoundPlayer.Gain(-LandingBubbleStreamAudio.RangeDb) - .0001f, "The bubble stream does not swell with the strike within its range.");
+                    stream.Render((fullAt + drainAt) / 2, true);
+                    Check(stream.IsPlaying && stream.Target > 0, "The bubble stream did not start while the tank was full.");
+                }
                 Export(item.Item3, rush);
                 var first = events.ToArray(); rush.Present(receipt, Array.Empty<TackleRigCardView>(), true);
                 Check(first.SequenceEqual(rush.SoundEvents), "Refreshing rerolled a receipt's sound takes.");
                 rush.Finish();
                 Check(root.GetComponentsInChildren<AudioSource>(true).All(s => !s.isPlaying), "Finish retained sounding or scheduled score voices.");
+                if (fullAt >= 0)
+                {
+                    // Mute stops a sounding stream at once, and a muted render never restarts it.
+                    rush.Present(Receipt(item.Item1, item.Item2), Array.Empty<TackleRigCardView>(), true);
+                    stream.Render((fullAt + drainAt) / 2, true); Check(stream.IsPlaying, "The bubble stream did not restart for a new strike.");
+                    GameAudioPreferences.SetSoundEnabled(false); Check(!stream.IsPlaying, "Mute left the bubble stream sounding.");
+                    stream.Render((fullAt + drainAt) / 2, true); Check(!stream.IsPlaying, "A muted render restarted the bubble stream.");
+                    GameAudioPreferences.SetSoundEnabled(true); rush.Finish();
+                }
             }
             var sourceData = new SerializedObject(player); var voices = sourceData.FindProperty("voices");
             int drops = player.DroppedCount;

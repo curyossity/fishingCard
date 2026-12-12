@@ -87,8 +87,28 @@ public static class DeepwaterAudioSetup
         var cues = new[] { DeepwaterSoundCue.Good, DeepwaterSoundCue.Addition, DeepwaterSoundCue.Multiplier, DeepwaterSoundCue.Travel,
             DeepwaterSoundCue.PayoutSmall, DeepwaterSoundCue.PayoutBig, DeepwaterSoundCue.Miss };
         for (int i = 0; i < fields.Length; i++) Bind(data, fields[i], player.Library.Find(cues[i]).Takes[0]);
+        Bind(data, "bubbleSound", ConfigureBubbleStream(root, player));
         data.ApplyModifiedPropertiesWithoutUndo();
         var presentation = new SerializedObject(root.GetComponent<TackleLandingPresentation>()); Bind(presentation, "sound", player); presentation.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>
+    /// The combo bubble stream's own looping voice on the Motion bus, beneath every score impact. Created after the one-shot pool,
+    /// and looping, so the pool never claims it.
+    /// </summary>
+    private static LandingBubbleStreamAudio ConfigureBubbleStream(GameObject root, DeepwaterSoundPlayer player)
+    {
+        const string name = "Bubble stream voice";
+        var child = root.transform.Find(name)?.gameObject;
+        if (child == null) { child = new GameObject(name); child.transform.SetParent(root.transform, false); }
+        var source = child.GetComponent<AudioSource>(); if (source == null) source = child.AddComponent<AudioSource>();
+        source.loop = true; source.playOnAwake = false; source.spatialBlend = 0; source.volume = 0;
+        source.outputAudioMixerGroup = Buses()[(int)DeepwaterSoundBus.Motion];
+        var definition = player.Library.Find(DeepwaterSoundCue.BubbleStream);
+        source.priority = definition.Priority; source.clip = definition.Takes[0];
+        var host = child.GetComponent<LandingBubbleStreamAudio>(); if (host == null) host = child.AddComponent<LandingBubbleStreamAudio>();
+        var data = new SerializedObject(host); Bind(data, "sound", player); Bind(data, "stream", source); data.ApplyModifiedPropertiesWithoutUndo();
+        return host;
     }
 
     /// <summary>Uses distinct insertion and upgrade phrases, retaining accepted receipt impact timing.</summary>

@@ -18,6 +18,7 @@ public sealed class LandingScoreRush : MonoBehaviour
     [SerializeField] private LandingWaterImpact waterImpact;
     [SerializeField] private LandingStrikeWater strikeWater;
     [SerializeField] private LandingTankBubbles bubbles;
+    [SerializeField] private LandingBubbleStreamAudio bubbleSound;
     [SerializeField] private LandingImpactCamera impactCamera;
     [SerializeField] private RectTransform machine, totalLabel;
     [SerializeField] private LandingRushGraphic particles;
@@ -98,6 +99,8 @@ public sealed class LandingScoreRush : MonoBehaviour
         timing = new LandingImpactTiming(sequence);
         if (numbers != null) numbers.Begin(sequence);
         if (bubbles != null) bubbles.Begin(sequence, strike.Resistance, ReducedMotion, strike.Score.Points.GetHashCode() ^ strike.Resistance.GetHashCode() ^ strike.PointsBefore.GetHashCode());
+        // The bubble stream follows the tank being full, so it plays with reduced motion too (when no bubbles are drawn).
+        if (bubbleSound != null) bubbleSound.Begin(sequence, strike.Resistance, ReducedMotion);
         if (strikeContact != null) strikeContact.Clear();
         soundEvents.Clear(); soundCursor = 0;
         bool missed = strike.Score.Accuracy == LandingAccuracy.Miss;
@@ -205,6 +208,7 @@ public sealed class LandingScoreRush : MonoBehaviour
         if (numbers != null) numbers.Render(sequence, elapsed, ReducedMotion);
         strikeWater.Render(sequence, receipt.Resistance, elapsed, ReducedMotion);
         if (bubbles != null) bubbles.Render(elapsed);
+        if (bubbleSound != null) bubbleSound.Render(elapsed, soundToggle.isOn);
         impactCamera.Render(sequence, timing, elapsed, collision.ScreenShakeOffset, ReducedMotion);
     }
     /// <summary>Freezes the authored take and gain so runtime and review exports share one exact audio schedule.</summary>
@@ -222,7 +226,7 @@ public sealed class LandingScoreRush : MonoBehaviour
     /// <summary>Restores all authored motion targets while leaving the settled score intact.</summary>
     private void RestoreMotion() { if (impactCamera != null) impactCamera.ResetMotion(); if (waterImpact != null) waterImpact.ResetVisuals(); if (collision != null) collision.ResetMotion(); if (machine != null) machine.anchoredPosition = machineRest; if (totalLabel != null) totalLabel.localScale = totalRest; if (value != null) value.rectTransform.localScale = Vector3.one; if (operation != null) operation.rectTransform.localScale = operationRest; if (scoringPortrait != null) scoringPortrait.SetPulse(0); }
     /// <summary>Cancels pending voices without affecting any other game sound.</summary>
-    private void StopVoices() { if (sound != null) sound.StopAll(); }
+    private void StopVoices() { if (sound != null) sound.StopAll(); if (bubbleSound != null) bubbleSound.Stop(); }
     /// <summary>Leaves no light, transform or sound behind when a score finishes or is interrupted.</summary>
     public void Finish()
     {
@@ -230,6 +234,7 @@ public sealed class LandingScoreRush : MonoBehaviour
         if (strikeContact != null) strikeContact.Clear();
         if (criticalMarker != null) criticalMarker.Clear();
         RestoreMotion(); if (wasRunning) StopVoices();
+        if (bubbleSound != null) bubbleSound.Stop();
         if (collision != null) collision.Clear();
         if (damage != null) damage.Clear();
         if (numbers != null) numbers.Clear();

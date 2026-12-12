@@ -1,6 +1,6 @@
 {
   "selectedOn": "2026-11-28",
-  "selection": "User picks from Docs/Audio/landing-revision audition (round 1) and round2 (ram option 1), and the critical-hit audition (option A, 9 December 2026).",
+  "selection": "User picks from Docs/Audio/landing-revision audition (round 1) and round2 (ram option 1), the critical-hit audition (option A, 9 December 2026) and the combo-bubbles audition (option C, 12 December 2026).",
   "tool": "Earshot 1.0.0 local recipes (public-domain recording models); no hosted service or key.",
   "cues": [
     {
@@ -68,6 +68,12 @@
       "source": "Docs/Audio/critical-hit/audition/Critical_A.wav",
       "sourceSha256": "00ecd703bdf01da7e9207cc14f0a4e657449b8b5f890f0fd862ae0efa9a110aa",
       "auditedGainDb": -9.81
+    },
+    {
+      "cue": "BubbleStream",
+      "source": "Docs/Audio/combo-bubbles/audition/C-rising-glugs.wav",
+      "sourceSha256": "8b9cdcd9a03f25bce6b8c318a9716a5a043119993eb5fdc31d4de0fe6bd4bb48",
+      "auditedGainDb": -8.7
     }
   ]
 }
