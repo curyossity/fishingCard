@@ -92,6 +92,11 @@ public static class LandingTensionChecks
         Check(plaque.alpha == 0 && !plaque.blocksRaycasts && streak.alpha == 0 && !streak.blocksRaycasts && vignette.color.a == 0 && !vignette.raycastTarget
             && vignette.transform.GetSiblingIndex() == vignette.transform.parent.childCount - 1, "A tension layer is visible, takes the pointer, or the vignette is not on top.");
         Check(((TextureImporter)AssetImporter.GetAtPath(LandingTensionSetup.VignettePath)).filterMode == FilterMode.Bilinear, "The vignette is not filtered smoothly.");
+        // The overkill strip draws its own riveted art, 9-sliced at the ends and at half its pixels so it is never stretched.
+        var stripArt = ((Component)data.FindProperty("plaqueFace").objectReferenceValue).transform.Find("Strip")?.GetComponent<UnityEngine.UI.Image>();
+        Check(stripArt != null && AssetDatabase.GetAssetPath(stripArt.sprite) == LandingTensionSetup.StripArtPath && stripArt.type == UnityEngine.UI.Image.Type.Sliced
+            && stripArt.pixelsPerUnitMultiplier == 2 && stripArt.sprite.border.x > 0 && stripArt.sprite.border.z > 0 && !stripArt.raycastTarget,
+            "The overkill strip does not draw its own 9-sliced art at half scale, or takes the pointer.");
         var pool = data.FindProperty("projectiles"); var trail = data.FindProperty("trail");
         var lampSprite = (Sprite)new SerializedObject(prefab.GetComponent<TackleLandingPresentation>()).FindProperty("lampOn").objectReferenceValue;
         bool Spark(SerializedProperty list, int i) => list.GetArrayElementAtIndex(i).objectReferenceValue is UnityEngine.UI.Image p && !p.enabled && !p.raycastTarget

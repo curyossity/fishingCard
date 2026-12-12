@@ -1,0 +1,14 @@
+{
+  "assets": [
+    "Assets/UIThemes/TackleApparatus/Art/Common/overkill-strip.png"
+  ],
+  "sources": {
+    "source.png": "The overkill strip laid over the beaten creature card's Resistance bar: a dark recess in a worn copper frame with an inner gold line, chamfered ends and a brass rivet at each end. Supplied by the project owner as a 2080 x 756 transparent PNG (12 December 2026)."
+  },
+  "authorship": "Supplied by the project owner. Original illustration; no game artwork copied. All text on the strip is native.",
+  "processing": "Tools/Art/make_overkill_strip.py trims the bar to its solid outline (alpha above 64; 1915 x 173), dropping the faint stray pixels around it, and scales it with premultiplied Lanczos to 974 x 88 (the strip's 44-unit height at 2x). LandingTensionSetup imports it bilinear, uncompressed, without mipmaps, 9-sliced 50 px at each end and 18 px top and bottom, and draws it at pixelsPerUnitMultiplier 2 over the 404 x 44 strip.",
+  "sha256": {
+    "source.png": "d93ebfc899d6f30cb26210bd1f7e6c7173c9d3daf1d8bb0764c61b44e8600efb",
+    "overkill-strip.png": "40b26c3a41a9f795ed34db44febf35377693e10845864aea998641a7316056b8"
+  }
+}

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Authors LandingTension on the Landing prefab:
-/// - the overkill strip that replaces the beaten creature card's Resistance bar (on the shared message-strip art): caption and
+/// - the overkill strip that replaces the beaten creature card's Resistance bar (on its own riveted strip art): caption and
 ///   size over a segmented size meter, a brass divider, then the length and the value it adds;
 /// - the gold "+N" value numbers that rise off the plaque as the catch's length adds value;
 /// - the STREAK chip on the bottom edge of the player's strike card;
@@ -29,8 +29,10 @@ public static class LandingTensionSetup
     /// <summary>Segments in the strip's size meter, and their width and gap.</summary>
     public const int MeterSegments = 8;
     private const float MeterWidth = 10, MeterGap = 1;
-    /// <summary>How much smaller than the source the strip's riveted ends are drawn, so the rivets stay small beside the text.</summary>
-    private const float RivetScale = 2.6f;
+    /// <summary>The strip's own art (Tools/Art/make_overkill_strip.py), painted at twice the strip's size.</summary>
+    public const string StripArtPath = TackleDiscoverArtSetup.Root + "Art/Common/overkill-strip.png";
+    /// <summary>The strip art's 9-slice: its chamfered ends with their rivets (left, bottom, right, top, in texture pixels).</summary>
+    private static readonly Vector4 StripBorder = new Vector4(50, 18, 50, 18);
     /// <summary>Reference size of a lamp spark.</summary>
     private const float SparkSize = 54;
     private const string CommonRoot = TackleDiscoverArtSetup.Root + "Art/Common/";
@@ -69,22 +71,24 @@ public static class LandingTensionSetup
         var plaque = CardLayer(stage, card, PlaqueName, bar.anchoredPosition, StripSize);
         var plaqueGroup = Group(plaque); plaqueGroup.alpha = 0;
         var face = Child(plaque, "Face", Vector2.zero, plaque.sizeDelta);
-        var back = Image(face, "Strip", AssetDatabase.LoadAssetAtPath<Sprite>(CommonRoot + "message-strip.png"), Vector2.zero, plaque.sizeDelta);
-        back.type = UnityEngine.UI.Image.Type.Sliced; back.pixelsPerUnitMultiplier = RivetScale;
-        var caption = Text(face, "Caption", font, "OVERKILL", 10, Cream, new Vector2(-136, 6), new Vector2(88, 13));
+        // Drawn at half the art's pixels, so its 88 px fill the strip's 44-unit height; the riveted ends sit about 17 units in
+        // from each edge, and all text stays inside them (x -172 to 172) and inside the dark recess (y -14 to 14).
+        var back = Image(face, "Strip", ImportStrip(), Vector2.zero, plaque.sizeDelta);
+        back.type = UnityEngine.UI.Image.Type.Sliced; back.pixelsPerUnitMultiplier = 2;
+        var caption = Text(face, "Caption", font, "OVERKILL", 10, Cream, new Vector2(-128, 6), new Vector2(88, 13));
         caption.alignment = TextAlignmentOptions.Left; caption.enableAutoSizing = true; caption.fontSizeMin = 7; caption.fontSizeMax = 10;
-        var size = Text(face, "Size", font, "×1.00", 16, new Color32(255, 214, 102, 255), new Vector2(-48, 1), new Vector2(80, 22));
+        var size = Text(face, "Size", font, "×1.00", 16, new Color32(255, 214, 102, 255), new Vector2(-44, 1), new Vector2(76, 22));
         size.alignment = TextAlignmentOptions.Left; size.enableAutoSizing = true; size.fontSizeMin = 11; size.fontSizeMax = 16;
         // The meter under the caption fills toward the size cap, one segment at a time.
         var meter = data.FindProperty("meterSegments"); meter.arraySize = MeterSegments;
         for (int i = 0; i < MeterSegments; i++)
         {
-            var segment = Image(face, "Meter " + i, null, new Vector2(-175 + i * (MeterWidth + MeterGap), -9), new Vector2(MeterWidth, 4));
+            var segment = Image(face, "Meter " + i, null, new Vector2(-167 + i * (MeterWidth + MeterGap), -9), new Vector2(MeterWidth, 4));
             segment.color = new Color32(70, 58, 38, 255); meter.GetArrayElementAtIndex(i).objectReferenceValue = segment;
         }
-        var divider = Image(face, "Divider", null, new Vector2(0, 0), new Vector2(2, 26)); divider.color = new Color32(150, 112, 52, 255);
+        var divider = Image(face, "Divider", null, new Vector2(0, 0), new Vector2(2, 24)); divider.color = new Color32(150, 112, 52, 255);
         // The length line also carries the value the length adds, so it shrinks to stay inside the strip's dark window.
-        var length = Text(face, "Length", font, "TROPHY SIZE", 12, Cream, new Vector2(96, 0), new Vector2(172, 18));
+        var length = Text(face, "Length", font, "TROPHY SIZE", 12, Cream, new Vector2(92, 0), new Vector2(160, 18));
         length.enableAutoSizing = true; length.fontSizeMin = 7; length.fontSizeMax = 12;
         data.FindProperty("plaque").objectReferenceValue = plaqueGroup; data.FindProperty("plaqueFace").objectReferenceValue = face;
         data.FindProperty("plaqueCaption").objectReferenceValue = caption; data.FindProperty("plaqueSize").objectReferenceValue = size;
@@ -148,6 +152,19 @@ public static class LandingTensionSetup
         data.FindProperty("preferences").objectReferenceValue = rush;
         data.ApplyModifiedPropertiesWithoutUndo();
         viewData.FindProperty("tension").objectReferenceValue = tension; viewData.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>The overkill strip art, imported smoothly (it is painted, not on a pixel grid) and 9-sliced at its riveted ends.</summary>
+    private static Sprite ImportStrip()
+    {
+        AssetDatabase.ImportAsset(StripArtPath, ImportAssetOptions.ForceSynchronousImport);
+        var importer = (TextureImporter)AssetImporter.GetAtPath(StripArtPath);
+        if (importer == null) throw new InvalidOperationException("Generate the overkill strip first (Tools/Art/make_overkill_strip.py).");
+        importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single; importer.spritePixelsPerUnit = 100;
+        importer.spriteBorder = StripBorder;
+        importer.filterMode = FilterMode.Bilinear; importer.wrapMode = TextureWrapMode.Clamp; importer.mipmapEnabled = false; importer.alphaIsTransparency = true;
+        importer.npotScale = TextureImporterNPOTScale.None; importer.textureCompression = TextureImporterCompression.Uncompressed; importer.SaveAndReimport();
+        return AssetDatabase.LoadAssetAtPath<Sprite>(StripArtPath);
     }
 
     /// <summary>A soft sprite (the vignette, the lamp spark) imported smoothly, since it is scaled on screen.</summary>
