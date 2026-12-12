@@ -78,7 +78,7 @@ public static class TackleBlackMarketSetup
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null) throw new InvalidOperationException("Generate the Black Market art first (Tools/Art/make_black_market_art.py): " + path);
-            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("contract-outline.png") || path.EndsWith("back-room.png") || path.EndsWith("candle-glow.png");
+            bool soft = IsSoft(path);
             importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = 100; importer.spritePivot = new Vector2(.5f, .5f);
             // The corner marks are 9-sliced so they keep their pixel size around a card of any size.
@@ -90,6 +90,16 @@ public static class TackleBlackMarketSetup
             importer.SetTextureSettings(settings); importer.SaveAndReimport();
         }
     }
+
+    /// <summary>
+    /// Art filtered smoothly instead of point-sampled: the soft glows, outline and vignette, and the two supplied HUD plates
+    /// (Docs/UIThemes/TackleApparatusConcept/BlackMarketButtons), which are painted at twice their screen size.
+    /// </summary>
+    public static bool IsSoft(string path) => new[] { "contract-glow.png", "contract-outline.png", "back-room.png", "candle-glow.png",
+        BackPlate + ".png", SailPlate + ".png" }.Any(path.EndsWith);
+
+    /// <summary>The supplied Back and Set Sail plates.</summary>
+    public const string BackPlate = "market-back-button", SailPlate = "market-set-sail-button";
 
     private static Sprite Art(string name)
     {
@@ -155,22 +165,23 @@ public static class TackleBlackMarketSetup
             BuildCandle(stage);
             Image(stage, "Title plate", "title-plaque", new Rect(430, 38, 1060, 147));
             Text(stage, "Heading", "THE BLACK MARKET", new Rect(450, 88, 1020, 47), 30, true, Cream);
-            Text(stage, "Invitation", "Three buyers are waiting. Sign one contract.", new Rect(400, 190, 1120, 48), 38, false, Cream);
-            Text(stage, "Terms", "Optional  ·  Judged on your rig when the expedition ends  ·  Paid on success or failure", new Rect(240, 236, 1440, 40), 27, false, Shade);
+            Text(stage, "Invitation", "Choose a buyer.", new Rect(400, 186, 1120, 54), 46, false, Cream);
+            Text(stage, "Terms", "Bonuses are settled at expedition end, even on failure.", new Rect(240, 238, 1440, 40), 30, false, Shade);
             var view = new SerializedObject(root.GetComponent<TackleBlackMarketView>());
             var cards = view.FindProperty("cards"); cards.arraySize = CardX.Length;
             for (int i = 0; i < CardX.Length; i++) BuildCard(stage, i, cards.GetArrayElementAtIndex(i));
-            // Standalone HUD plaques on the desk, the phases' brass-framed family: Back on a screwed plate, the status on a wider
-            // one, and Set Sail on the brass haul plaque with the Black Market's wax seal (dimmed until a contract is signed).
-            var back = Button(stage, "Back", new Rect(250, 944, 320, 92), "status-plaque", out var backVisual, out _);
-            Text(backVisual, "Back caption", "BACK", new Rect(0, 25, 320, 42), 24, true, Cream);
-            Image(stage, "Status plate", "status-plaque", new Rect(700, 924, 520, 132));
-            var status = Text(stage, "Status", "SIGN A CONTRACT", new Rect(730, 944, 460, 37), 20, true, Cream);
-            var detail = Text(stage, "Status detail", "Choose one buyer to set sail", new Rect(730, 982, 460, 40), 28, false, Brass);
-            detail.enableAutoSizing = true; detail.fontSizeMin = 20; detail.fontSizeMax = 28; detail.textWrappingMode = TextWrappingModes.NoWrap;
-            var confirm = Button(stage, "Set Sail", new Rect(1350, 926, 340, 129), "haul-plaque", out var confirmVisual, out _);
-            Image(confirmVisual, "Seal", "wax-seal", new Rect(64, 39, 52, 52));
-            var sailCaption = Text(confirmVisual, "Set Sail caption", "SET SAIL", new Rect(118, 42, 168, 46), 20, true, Brass);
+            // The supplied plates stand free on the desk: Back on the teal plate, Set Sail on the oxblood one with the Black Market's
+            // wax seal (dimmed until a contract is chosen), and between them the chosen buyer and its best reward, in plain type.
+            var back = Button(stage, "Back", new Rect(262, 944, 320, 92), BackPlate, out var backVisual, out _);
+            var backCaption = Text(backVisual, "Back caption", "<color=#EEC466><noparse><</noparse></color> BACK", new Rect(0, 26, 320, 40), 24, true, Cream);
+            backCaption.textWrappingMode = TextWrappingModes.NoWrap;
+            var status = Text(stage, "Status", "NO BUYER CHOSEN", new Rect(610, 950, 700, 40), 26, true, Cream);
+            status.enableAutoSizing = true; status.fontSizeMin = 16; status.fontSizeMax = 26; status.textWrappingMode = TextWrappingModes.NoWrap;
+            var detail = Text(stage, "Status detail", "SIGN ONE TO SET SAIL", new Rect(610, 996, 700, 30), 18, true, Brass);
+            detail.textWrappingMode = TextWrappingModes.NoWrap;
+            var confirm = Button(stage, "Set Sail", new Rect(1340, 926, 340, 129), SailPlate, out var confirmVisual, out _);
+            Image(confirmVisual, "Seal", "wax-seal", new Rect(40, 36, 58, 58));
+            var sailCaption = Text(confirmVisual, "Set Sail caption", "SET SAIL", new Rect(104, 42, 206, 44), 22, true, Cream);
             sailCaption.textWrappingMode = TextWrappingModes.NoWrap;
             Bind(view, "confirm", confirm); Bind(view, "back", back); Bind(view, "status", status); Bind(view, "statusDetail", detail);
             view.ApplyModifiedPropertiesWithoutUndo();

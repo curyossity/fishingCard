@@ -160,7 +160,7 @@ public static class BlackMarketChecks
         foreach (string path in Directory.GetFiles(TackleBlackMarketSetup.ArtRoot, "*.png"))
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path.Replace('\\', '/'));
-            bool soft = path.EndsWith("contract-glow.png") || path.EndsWith("contract-outline.png") || path.EndsWith("back-room.png") || path.EndsWith("candle-glow.png");
+            bool soft = TackleBlackMarketSetup.IsSoft(path);
             Check(importer.filterMode == (soft ? FilterMode.Bilinear : FilterMode.Point) && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed,
                 "Black Market art is filtered or compressed: " + path);
         }

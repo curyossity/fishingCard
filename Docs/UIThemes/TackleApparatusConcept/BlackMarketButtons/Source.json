@@ -1,0 +1,13 @@
+{
+  "assets": [
+    "Assets/UIThemes/TackleApparatus/Art/BlackMarket/market-back-button.png",
+    "Assets/UIThemes/TackleApparatus/Art/BlackMarket/market-set-sail-button.png"
+  ],
+  "sources": {
+    "Sources/Black Market Back Button.png": "The Black Market's Back plate: dark teal with a gold chamfered edge (640 x 184). Supplied as 'output/Deepwater Black Market Art/'.",
+    "Sources/Black Market Set Sail Button.png": "The Black Market's Set Sail plate: oxblood with a brass frame (680 x 258). Supplied as 'output/Deepwater Black Market Art/'.",
+    "mockup.png": "The supplied mock-up of the revised contract screen: free-standing contracts, the chosen one outlined in gold, the chosen buyer and its best reward under the cards, and the two plates."
+  },
+  "authorship": "Supplied by the project owner (12 December 2026). Original illustrations; no game artwork copied. No text is baked into the art.",
+  "processing": "Copied unchanged. Each plate is already drawn at twice its screen size, so TackleBlackMarketSetup draws it at half its pixels (Back 320 x 92, Set Sail 340 x 129), bilinear, uncompressed, without mipmaps; the captions and the wax seal on Set Sail are native."
+}

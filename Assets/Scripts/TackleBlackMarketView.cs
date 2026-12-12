@@ -233,8 +233,9 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
         back.interactable = !Stamping;
         // Dims the Set Sail plaque (artwork and caption together) until a contract is signed.
         var feedback = confirm.GetComponent<TackleButtonFeedback>(); if (feedback != null) feedback.RefreshAvailability();
-        status.text = StampedIndex >= 0 ? "CONTRACT SIGNED" : chosen != null ? "CONTRACT CHOSEN" : "SIGN A CONTRACT";
-        statusDetail.text = chosen != null ? chosen.DisplayName + "  ·  up to +" + chosen.FullBonusPercent + "% haul" : "Choose one buyer to set sail";
+        // Between Back and Set Sail: the chosen buyer and the most its contract can add to the haul.
+        status.text = chosen != null ? chosen.DisplayName.ToUpperInvariant() : "NO BUYER CHOSEN";
+        statusDetail.text = chosen != null ? "UP TO +" + chosen.FullBonusPercent + "% HAUL" : "SIGN ONE TO SET SAIL";
     }
 
     /// <summary>The requirement in plain words for a threshold: unique species of a tag, different tags, or the named tags.</summary>
