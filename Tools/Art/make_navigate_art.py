@@ -5,7 +5,7 @@ Sources (supplied by the project owner, Docs/UIThemes/TackleApparatusConcept/Nav
   Kelp Fork - Connections.png       the fixed dashed routes, transparent, the same size and placement
   Kelp Fork - With Connections.png  the two together, the alignment reference
   Kelp Fork - Layout.json           each node's authored centre (image pixels, top-left origin) and the 42 links
-  Navigate Machine - Recessed Interior v2.png  the Navigate machine housing with a painted, opaque recessed interior
+  Navigate Machine - Recessed Interior v3.png  the Navigate machine housing with a painted, opaque recessed interior
                                     (1739 x 904, the Landing size)
 
 Outputs (Assets/UIThemes/TackleApparatus/Art/Navigate/):
@@ -38,7 +38,10 @@ MAP_OUT = OUT / "KelpFork"
 ROUTES_OUT = MAP_OUT / "Routes"
 MAP_SIZE = (2000, 7675)
 HOUSING_SIZE = (1739, 904)
-HOUSING_SOURCE = "Navigate Machine - Recessed Interior v2.png"
+HOUSING_SOURCE = "Navigate Machine - Recessed Interior v3.png"
+# The supplied housing's body is painted at alpha 251-254; at or above this it is treated as fully opaque so the desk never
+# shows faintly through the machine. Lower values (the silhouette's soft edge) are kept.
+OPAQUE_ALPHA = 250
 # The recess floor is bounded by a dark painted edge line, beyond which the frame's raised inner wall rises. Pixels at or below
 # EDGE_LUMINANCE (closed by one pixel) wall the floor off; the floor then grows downhill into its own inner shadow until it
 # meets the edge line's darkest pixels, so the wall above the line stays part of the housing.
@@ -77,9 +80,10 @@ def open_recess(housing):
     pixel) through its inner shadow up to the line, so the frame's raised inner wall is never cut (the floor's painted
     scratches are enclosed, so they go too). The floor becomes transparent; within SHADOW_BAND of the frame each pixel keeps an alpha equal to how much darker it is than the
     recess floor, so the painted inner shadow darkens the map's edge the way it darkened the empty recess. The outermost
-    pixel ring of the recess stays opaque so the frame edge stays crisp.
+    pixel ring of the recess stays opaque so the frame edge stays crisp. The body's near-opaque alpha is made fully opaque first.
     """
     pixels = np.asarray(housing.convert("RGBA")).copy()
+    pixels[..., 3] = np.where(pixels[..., 3] >= OPAQUE_ALPHA, 255, pixels[..., 3])
     luminance = pixels[..., :3].astype(float) @ [0.299, 0.587, 0.114]
     opaque = pixels[..., 3] == 255
     walls = ndimage.binary_dilation((luminance <= EDGE_LUMINANCE) | ~opaque)

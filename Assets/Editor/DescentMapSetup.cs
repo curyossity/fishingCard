@@ -31,7 +31,7 @@ public static class DescentMapSetup
     /// <summary>The painted maps' content: 800 x 3070 units, a 0.4 scale of the 2000 x 7675 paintings.</summary>
     public static readonly Vector2 ContentSize = new Vector2(800, 3070);
     /// <summary>The machine window the map fills (stage pixels), just past the housing's opened recess so the frame covers its edge.</summary>
-    public static Rect MapWindow { get; private set; } = new Rect(619, 218, 1043, 581);
+    public static Rect MapWindow { get; private set; } = new Rect(608, 218, 1064, 581);
     /// <summary>The same layer as the Discover canvas it replaces: above the Harbor, below Landing and the transition.</summary>
     public const int SortingOrder = 70;
     private static readonly Color Cream = new Color32(233, 220, 177, 255), Brass = new Color32(238, 196, 102, 255);
