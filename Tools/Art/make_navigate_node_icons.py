@@ -2,7 +2,9 @@
 
 Sources (supplied by the project owner, Docs/UIThemes/TackleApparatusConcept/NavigateNodes/Sources):
   Reef Rune/Reef Rune - <Name>.png   512 x 512 transparent icons, a carved reef stone with a glyph, one per node label: the five
-                                     creature tags, the four rarities, Upgrade, New Species, High Value, Unknown and Apex
+                                     creature tags, Upgrade, New Species, High Value, Unknown and Apex
+  Reef Rune/Rarity - Nautilus Progression/Reef Rune - <Rarity> - Nautilus.png   the four rarities: a nautilus over one to
+                                     four pearls (they replace the set's first, diamond rarity icons)
   Reef Rune/Reef Rune - Node Set.png the owner's overview sheet (reference only)
   Schooling and Armored - Node Comparison.png   the owner's earlier style study (reference only)
 
@@ -25,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "Docs/UIThemes/TackleApparatusConcept/NavigateNodes/Sources"
 OUT = ROOT / "Assets/UIThemes/TackleApparatus/Art/Navigate/Nodes"
 SET = SOURCES / "Reef Rune"
+RARITIES = {"Common", "Uncommon", "Rare", "Legendary"}
 # The node labels with an icon (DescentGuarantee.Label); Treasure is never placed and has none.
 LABELS = ["Schooling", "Predator", "Anchored", "Armored", "Elusive", "Common", "Uncommon", "Rare", "Legendary",
           "Upgrade", "New Species", "High Value", "Unknown", "Apex"]
@@ -58,7 +61,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for label in LABELS:
         slug = label.lower().replace(" ", "-")
-        prepare(SET / f"Reef Rune - {label}.png").save(OUT / f"node-{slug}.png", optimize=True)
+        source = SET / "Rarity - Nautilus Progression" / f"Reef Rune - {label} - Nautilus.png" if label in RARITIES else SET / f"Reef Rune - {label}.png"
+        prepare(source).save(OUT / f"node-{slug}.png", optimize=True)
         print(f"wrote node-{slug}.png")
 
 

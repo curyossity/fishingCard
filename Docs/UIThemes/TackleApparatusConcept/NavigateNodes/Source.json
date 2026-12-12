@@ -3,9 +3,11 @@
     "Assets/UIThemes/TackleApparatus/Art/Navigate/Nodes/node-<label>.png (14 icons)"
   ],
   "sources": {
-    "Sources/Reef Rune/Reef Rune - <Name>.png": "The Reef Rune node set (512 x 512, transparent): a carved reef stone with a glyph for each node label: Schooling, Predator, Anchored, Armored, Elusive; Common, Uncommon, Rare, Legendary; Upgrade, New Species, High Value, Unknown, Apex. All used (Common is included though rarity nodes do not currently guarantee it).",
+    "Sources/Reef Rune/Reef Rune - <Name>.png": "The Reef Rune node set (512 x 512, transparent): a carved reef stone with a glyph for each node label: Schooling, Predator, Anchored, Armored, Elusive; Upgrade, New Species, High Value, Unknown, Apex. All used. The set's first rarity icons (diamonds) were replaced and removed.",
     "Sources/Reef Rune/Reef Rune - Node Set.png": "The owner's overview sheet of the whole set at full and map size. Reference only.",
-    "Sources/Schooling and Armored - Node Comparison.png": "The owner's earlier study comparing the Scrimshaw, Reef Rune and Sonar Glyph styles. Reference only; Reef Rune was chosen."
+    "Sources/Schooling and Armored - Node Comparison.png": "The owner's earlier study comparing the Scrimshaw, Reef Rune and Sonar Glyph styles. Reference only; Reef Rune was chosen.",
+    "Sources/Reef Rune/Rarity - Nautilus Progression/Reef Rune - <Rarity> - Nautilus.png": "The rarity icons (512 x 512, transparent): a nautilus over one (Common) to four (Legendary) pearls. All used (Common is included though rarity nodes do not currently guarantee it).",
+    "Sources/Reef Rune/Rarity - Nautilus Progression/Reef Rune - Nautilus Rarity Comparison.png": "The owner's sheet of the four rarity icons at full and map size. Reference only."
   },
   "authorship": "Supplied by the project owner (12 December 2026), from 'output/Deepwater Navigation Art/Navigation Nodes/Reef Rune' (Schooling and Armored first arrived in its 'Second Pass' folder, byte-identical). Original illustrations; no game artwork copied. No text is baked into the art.",
   "processing": "Tools/Art/make_navigate_node_icons.py makes the near-opaque body (alpha 251-254) fully opaque, clears near-transparent specks (alpha 1-2), and downscales each icon to 192 x 192 in premultiplied colour (Lanczos), about twice its on-screen size. DescentMapSetup imports them bilinear, uncompressed and without mipmaps, and binds them to DescentMapView by node label (DescentGuarantee.Label). Only Treasure, which generation never places, has no icon and would keep its coloured dot."
