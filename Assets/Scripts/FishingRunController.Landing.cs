@@ -52,11 +52,13 @@ public sealed partial class FishingRunController
     public bool LandingBlocksLegacyActions => UsesLandingChallenge;
     public event Action<CardDefinition, int> CreatureLanded;
 
-    /// <summary>Validates and freezes landing tuning before an expedition starts; no shared asset holds runtime state.</summary>
+    /// <summary>Validates and freezes landing tuning, with the equipped Rod's effects, before an expedition starts; no shared asset
+    /// holds runtime state. The loadout cannot change during the expedition, so the frozen tuning stays correct throughout.</summary>
     private bool PrepareLandingSettings()
     {
         if (!UsesLandingChallenge) return true;
-        try { landingSettings = landingChallengeProfile.CreateSettings(); return true; }
+        EnsureTackleShop();
+        try { landingSettings = EquipmentPassiveRuntime.ApplyToLanding(landingChallengeProfile.CreateSettings(), tackleShop?.EquippedItems); return true; }
         catch (ArgumentException error) { expeditionFailure = error.Message; return false; }
         catch (OverflowException error) { expeditionFailure = error.Message; return false; }
     }

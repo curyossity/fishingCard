@@ -17,7 +17,7 @@ Each category owns one phase of the expedition loop, Navigate → Land → Build
 | Category | Phase | Role | What its effects may touch |
 | --- | --- | --- | --- |
 | Reel | Navigate | What you find | The descent map: node guarantees, choices and rarity odds |
-| Rod | Land | How you fight | The landing challenge: the zone, fish movement, attempts and Misses |
+| Rod | Land | How you fight | The landing challenge: the zone and its critical core, fish movement, attempts, Misses and the critical hit |
 | Hook | Build | What you keep | The rig and the haul: sale value, upgrades and placement |
 
 **Loadout.** For an expedition the player equips at most one Rod, one Reel and one Hook. The loadout is set before setting sail and does not change during the expedition.
@@ -29,7 +29,23 @@ Each category owns one phase of the expedition loop, Navigate → Land → Build
 - Rod effects support skill rather than replace it. They complement score growth and do not cancel Resistance escalation.
 - Hook effects follow the rig rules: legal placement, automatic duplicate upgrades and derived sale values ([Rig Building Mechanic](Rig%20Building%20Mechanic.md)).
 
-The individual effects are not designed yet. The existing nine items' effect texts use the retired weight, Bait and Technique rules and do not follow these roles; they will be replaced.
+**Rod effects** (decided 13 December 2026; details in [Landing Challenge](Landing%20Challenge%20Mechanic.md#equipped-rod)):
+
+| Rod | Price | Effect |
+| --- | --- | --- |
+| Driftwood Rod | 300 Gold | The hidden critical core is 50% wider. |
+| Ironback Rod | 450 Gold | Each successful strike in a row slows the creature by 10%, up to 30%. A Miss resets it. |
+| Stormbent Rod | 650 Gold | Critical hits are 30% stronger, but the hidden critical core is 20% narrower. |
+
+**Reel effects** (decided 13 December 2026; details in [Branching Descent](Branching%20Descent%20Mechanic.md#equipped-reel)):
+
+| Reel | Price | Effect |
+| --- | --- | --- |
+| Tideglass Reel | 300 Gold | No Unknown nodes appear on the descent map. |
+| Clockwork Reel | 450 Gold | Upgrade nodes appear twice as often. |
+| Pearlwind Reel | 650 Gold | Rarer creatures: nodes that do not promise a rarity roll Common 45%, Uncommon 35%, Rare 17%, Legendary 3% (default 60 / 28 / 10 / 2). |
+
+Hook effects are not designed yet. The three original Hooks' effect texts use the retired weight, Bait and Technique rules and do not follow these roles; they will be replaced.
 
 ## Effect authoring requirements
 
@@ -46,4 +62,4 @@ Keep authored effects reusable and runtime state separate from shared assets. Vi
 - Achievement objectives/rewards if adopted; do not treat examples as an unlock table.
 - Persistence and migration of existing saves once the new rules are approved.
 
-The code, the original nine items' data and player saves remain unchanged. On 4 December 2026 six art-led items were added to the shop with no effects and the description "TBD", each at a placeholder 300 Gold: Bonecarve, Vermilion and Brassbound Rods, and Oakspool, Silverwake and Emberline Reels. Their effects are to be designed within these roles. Existing implementation details and verification are historical references in [Architecture Implementation Reference](Architecture%20Implementation%20Reference.md) and [equipment validation](Validation/EquipmentPassives/README.md).
+Player saves remain unchanged: item identities are stable, so a player who owns one of the redesigned Rods or Reels keeps it with its new effect. On 4 December 2026 six art-led items were added to the shop with no effects and the description "TBD", each at a placeholder 300 Gold: Bonecarve, Vermilion and Brassbound Rods, and Oakspool, Silverwake and Emberline Reels. Their effects are to be designed within these roles. Existing implementation details and verification are historical references in [Architecture Implementation Reference](Architecture%20Implementation%20Reference.md) and [equipment validation](Validation/EquipmentPassives/README.md).

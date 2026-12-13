@@ -142,6 +142,52 @@ public sealed class EquipmentPassiveRuntime
         return count;
     }
 
+    /// <summary>
+    /// Applies the worn equipment's Landing effects (the Rod's role) to an expedition's frozen Landing tuning: critical-core
+    /// width and critical multiplier scale by their percentages, and streak slowing takes Amount percent per successful strike
+    /// in a row, up to Threshold strikes. Returns the tuning unchanged when nothing worn affects Landing.
+    /// </summary>
+    public static LandingSettings ApplyToLanding(LandingSettings settings, TackleShopCatalog.Item[] items)
+    {
+        if (settings == null) return null;
+        double coreScale = 1, slowStep = 0, slowMaximum = 0; decimal criticalScale = 1; bool any = false;
+        foreach (var item in items ?? Array.Empty<TackleShopCatalog.Item>()) foreach (var effect in item.PassiveEffects)
+        {
+            if (effect.Kind == EquipmentPassiveKind.WidenCriticalCore) coreScale *= 1 + effect.Amount / 100.0;
+            else if (effect.Kind == EquipmentPassiveKind.NarrowCriticalCore)
+            {
+                if (effect.Amount >= 100) throw new ArgumentException("A narrower critical core must keep some width: " + item.Id);
+                coreScale *= 1 - effect.Amount / 100.0;
+            }
+            else if (effect.Kind == EquipmentPassiveKind.StrongerCritical) criticalScale *= 1 + effect.Amount / 100m;
+            else if (effect.Kind == EquipmentPassiveKind.StreakSlowsFish)
+            { slowStep += effect.Amount / 100.0; slowMaximum += effect.Amount * effect.Threshold / 100.0; }
+            else continue;
+            any = true;
+        }
+        return any ? settings.WithRod(coreScale, criticalScale, slowStep, Math.Min(settings.MaximumFishSlow, slowMaximum)) : settings;
+    }
+
+    /// <summary>
+    /// Applies the worn equipment's map effects (the Reel's role) to an expedition's frozen descent tuning: the rarer rarity roll,
+    /// no Unknown nodes, and Upgrade nodes weighted up by Amount percent. Returns the tuning unchanged when nothing worn affects
+    /// Navigate.
+    /// </summary>
+    public static DescentSettings ApplyToDescent(DescentSettings settings, TackleShopCatalog.Item[] items)
+    {
+        if (settings == null) return null;
+        bool rarer = false, noUnknown = false, any = false; int moreUpgrades = 0;
+        foreach (var item in items ?? Array.Empty<TackleShopCatalog.Item>()) foreach (var effect in item.PassiveEffects)
+        {
+            if (effect.Kind == EquipmentPassiveKind.RarerCreatures) rarer = true;
+            else if (effect.Kind == EquipmentPassiveKind.NoUnknownNodes) noUnknown = true;
+            else if (effect.Kind == EquipmentPassiveKind.MoreUpgradeNodes) moreUpgrades = checked(moreUpgrades + effect.Amount);
+            else continue;
+            any = true;
+        }
+        return any ? settings.WithReel(rarer, noUnknown, moreUpgrades) : settings;
+    }
+
     /// <summary>Recognizes ordinary creatures and creature-like Apex, excluding treasures and events.</summary>
     private static bool IsCreature(CardInstance card) { return card?.Definition?.RequiresAttachmentChoice == true; }
     /// <summary>Clears live ownership after the result has captured its modifiers.</summary>

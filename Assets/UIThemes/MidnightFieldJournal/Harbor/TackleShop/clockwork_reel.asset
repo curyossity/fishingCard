@@ -23,6 +23,7 @@ MonoBehaviour:
   backupTechnique: 0
   techniqueRole: 
   tags: []
+  trophy: 0
   artwork: {fileID: 21300000, guid: 36841ec9f7224a24583a73cff55f2bc4, type: 3}
   encounterArtwork: {fileID: 0}
   artworkLayout: 0
@@ -31,13 +32,13 @@ MonoBehaviour:
   encounterArtworkOffset: {x: 0, y: 0}
   cardFaceArtwork: {fileID: 0}
   cardFaceIncludesName: 0
-  rulesText: After a Technique and its reactions finish, draw 1 Technique if your
-    hand is empty. Once per encounter.
+  rulesText: Upgrade nodes appear twice as often on the descent map.
   rulesTextHighlights: []
   baitRulesText: 
   baitRulesTextHighlights: []
   weight: 0
   value: 0
+  lengthCm: 0
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0
   maximumCaughtValue: 0
@@ -52,7 +53,7 @@ MonoBehaviour:
     trigger: 2
     target: 1
     effectTone: 1
-    amount: 1
+    amount: 100
     requiredTags: []
     grantedTag: 
     targetTags: []

@@ -22,6 +22,7 @@ public sealed class LandingChallengeRuntime
     private CardRarity encounterRarity;
     private string encounterTag;
     private double zoneWidth, criticalWidth, fishSlow, fishMotionTime, integratedTime;
+    private bool integrateFish;
     private const double IntegrationStep = 1.0 / 240.0;
     public int ProtectedMissesRemaining => protectedMisses;
     public int InitialAttempts { get; private set; }
@@ -48,9 +49,9 @@ public sealed class LandingChallengeRuntime
     public int Streak => streak;
     /// <summary>The profile's global streak multiplier the next successful strike would get (1 while the profile's bonus is off).</summary>
     public decimal NextStreakMultiplier => 1 + (settings?.StreakBonus ?? 0) * streak;
-    /// <summary>Whether the streak matters this encounter: the profile has a global streak bonus, or a rig ability grows with
-    /// successful strikes in a row (the Stormjaw Tuna's Frenzy).</summary>
-    public bool StreakMatters => (settings?.StreakBonus ?? 0) > 0
+    /// <summary>Whether the streak matters this encounter: the profile has a global streak bonus, the equipped Rod slows the fish
+    /// with it, or a rig ability grows with successful strikes in a row (the Stormjaw Tuna's Frenzy).</summary>
+    public bool StreakMatters => (settings?.StreakBonus ?? 0) > 0 || (settings?.StreakSlowStep ?? 0) > 0
         || rig.Any(m => m.Rules.Any(r => r.Ability?.Scaling == RigStrikeScaling.ConsecutiveSuccesses));
     /// <summary>Assisted zone width and its hidden centered critical core, both in track units.</summary>
     public double ZoneWidth => zoneWidth;
@@ -58,6 +59,8 @@ public sealed class LandingChallengeRuntime
     public double ZoneGrowth => settings == null ? 0 : zoneWidth / settings.ZoneWidth - 1;
     public double CriticalGrowth => settings == null ? 0 : criticalWidth / settings.CriticalWidth - 1;
     public double FishSlowFraction => fishSlow;
+    /// <summary>How much the equipped Rod slows the fish now, from the successful strikes in a row (0 after a Miss).</summary>
+    public double StreakSlowFraction => settings == null ? 0 : Math.Min(settings.StreakSlowMaximum, settings.StreakSlowStep * streak);
     public bool IsTelegraphingBurst { get; private set; }
     public bool CanStrike => State == LandingChallengeState.Active && feedbackRemaining <= 0 && Error == null;
     public IReadOnlyList<LandingRigMember> Rig => rig;
@@ -86,6 +89,7 @@ public sealed class LandingChallengeRuntime
                 if (rule.Ability.Kind == RigAbilityKind.SlowInZone) fishSlow = Math.Max(fishSlow, (double)rule.Amount);
             }
         fishSlow = Math.Min(tuning.MaximumFishSlow, fishSlow);
+        integrateFish = fishSlow > 0 || tuning.StreakSlowStep > 0;
         zoneWidth = Math.Min(Math.Max(tuning.MaximumAssistedZoneWidth, tuning.ZoneWidth), tuning.ZoneWidth * (1 + Math.Min(tuning.MaximumZoneGrowth, zoneGrowth)));
         // The critical core keeps its authored size when the zone widens; only critical assistance grows it, never beyond the zone.
         criticalWidth = Math.Min(zoneWidth, tuning.CriticalWidth * (1 + Math.Min(tuning.MaximumZoneGrowth, criticalGrowth)));
@@ -214,24 +218,33 @@ public sealed class LandingChallengeRuntime
         FishPosition = ZonePosition = .5; IsTelegraphingBurst = false;
         triggerUses.Clear(); previousAccuracy = null; successfulStrikes = hitStrikes = criticalStrikes = misses = streak = 0;
         encounterTag = null; encounterRarity = CardRarity.Common;
-        zoneWidth = criticalWidth = fishSlow = fishMotionTime = integratedTime = 0;
+        zoneWidth = criticalWidth = fishSlow = fishMotionTime = integratedTime = 0; integrateFish = false;
     }
 
-    /// <summary>Integrates conditional slowing on a fixed clock grid so results do not depend on render-frame subdivision.</summary>
+    /// <summary>
+    /// Integrates the fish's slowing on a fixed clock grid so results do not depend on render-frame subdivision: a rig's
+    /// in-zone slowing and the equipped Rod's streak slowing combine, never beyond the profile's fish-slow limit.
+    /// </summary>
     private void UpdateAssistedPositions()
     {
-        if (fishSlow <= 0) { UpdatePositions(); return; }
+        if (!integrateFish) { UpdatePositions(); return; }
         double target = motionTime;
         while (integratedTime + IntegrationStep <= target)
         {
             SamplePositions(integratedTime, fishMotionTime);
-            bool inZone = Math.Abs(FishPosition - ZonePosition) <= ZoneWidth * .5;
-            fishMotionTime += IntegrationStep * (inZone ? 1 - fishSlow : 1);
+            fishMotionTime += IntegrationStep * FishRate(Math.Abs(FishPosition - ZonePosition) <= ZoneWidth * .5);
             integratedTime += IntegrationStep;
         }
         SamplePositions(integratedTime, fishMotionTime);
         bool overlap = Math.Abs(FishPosition - ZonePosition) <= ZoneWidth * .5;
-        SamplePositions(target, fishMotionTime + (target - integratedTime) * (overlap ? 1 - fishSlow : 1));
+        SamplePositions(target, fishMotionTime + (target - integratedTime) * FishRate(overlap));
+    }
+
+    /// <summary>The fish's speed as a share of its pattern's speed, given whether it is inside the zone.</summary>
+    private double FishRate(bool inZone)
+    {
+        double rate = (inZone ? 1 - fishSlow : 1) * (1 - StreakSlowFraction);
+        return Math.Max(1 - settings.MaximumFishSlow, rate);
     }
 
     /// <summary>Samples deterministic learnable motion; the tag sets the pattern and only the start phase is drawn, once, at encounter start.</summary>

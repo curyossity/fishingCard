@@ -88,6 +88,35 @@ public sealed class LandingSettings
     public double MaximumZoneGrowth { get; }
     public double MaximumAssistedZoneWidth { get; }
     public double MaximumFishSlow { get; }
+    /// <summary>The equipped Rod's slowing per successful strike in a row (0 without one); a Miss resets the run.</summary>
+    public double StreakSlowStep { get; }
+    /// <summary>The most the equipped Rod's streak slowing can reach.</summary>
+    public double StreakSlowMaximum { get; }
+
+    /// <summary>
+    /// Returns a copy carrying the equipped Rod's Landing effects: the critical core's width and the critical multiplier scaled,
+    /// and the fish slowed by each successful strike in a row. The profile's own tuning stays unchanged.
+    /// </summary>
+    public LandingSettings WithRod(double criticalWidthScale, decimal criticalMultiplierScale, double streakSlowStep, double streakSlowMaximum)
+    {
+        if (!Finite(criticalWidthScale) || criticalWidthScale <= 0 || criticalMultiplierScale < 1 || !Finite(streakSlowStep) || streakSlowStep < 0
+            || !Finite(streakSlowMaximum) || streakSlowMaximum < 0 || streakSlowMaximum > MaximumFishSlow)
+            throw new ArgumentException("A Rod's Landing effects must keep a critical core, never weaken a critical hit and stay within the fish-slow limit.");
+        return new LandingSettings(this, Math.Min(1, CriticalShare * criticalWidthScale), Math.Round(CriticalMultiplier * criticalMultiplierScale, 4),
+            streakSlowStep, streakSlowMaximum);
+    }
+
+    /// <summary>Copies validated tuning with the Rod's critical core, critical multiplier and streak slowing.</summary>
+    private LandingSettings(LandingSettings source, double criticalShare, decimal criticalMultiplier, double streakSlowStep, double streakSlowMaximum)
+    {
+        Attempts = source.Attempts; DefaultResistance = source.DefaultResistance; ResistancePerDepth = source.ResistancePerDepth;
+        ResistanceGrowth = source.ResistanceGrowth; MinimumPoints = source.MinimumPoints; MaximumPoints = source.MaximumPoints;
+        StreakBonus = source.StreakBonus; ZoneWidth = source.ZoneWidth; FishWidth = source.FishWidth; ZonePeriod = source.ZonePeriod;
+        FishSpeed = source.FishSpeed; FeedbackSeconds = source.FeedbackSeconds; Motion = source.Motion;
+        MaximumZoneGrowth = source.MaximumZoneGrowth; MaximumAssistedZoneWidth = source.MaximumAssistedZoneWidth; MaximumFishSlow = source.MaximumFishSlow;
+        CriticalShare = criticalShare; CriticalMultiplier = criticalMultiplier;
+        StreakSlowStep = streakSlowStep; StreakSlowMaximum = streakSlowMaximum;
+    }
 
     /// <summary>Creates an immutable configuration and validates the zone, its critical core, finite motion and nonnegative scoring.</summary>
     public LandingSettings(int attempts, int resistance, int resistancePerDepth, float minimumPoints, float maximumPoints, float criticalMultiplier,

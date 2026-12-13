@@ -22,7 +22,7 @@ public static class TackleShopChecks
         var catalog = AssetDatabase.LoadAssetAtPath<TackleShopCatalog>(JournalTackleShopSetup.CatalogPath); catalog.Validate();
         string saved = null;
         var shop = new TackleShopRuntime(catalog, 1000, 0, () => saved, json => saved = json);
-        Require(catalog.Items.Length == 15 && catalog.Items.Select(x => x.Price).SequenceEqual(new[] { 100, 250, 350, 150, 300, 250, 100, 250, 300, 300, 300, 300, 300, 300, 300 }),
+        Require(catalog.Items.Length == 15 && catalog.Items.Select(x => x.Price).SequenceEqual(new[] { 300, 450, 650, 300, 450, 650, 100, 250, 300, 300, 300, 300, 300, 300, 300 }),
             "Approved prices differ.");
         // The second set of rods and reels has no ability yet: no passives, and a description that says so.
         var undesigned = new[] { "bonecarve_rod", "vermilion_rod", "brassbound_rod", "oakspool_reel", "silverwake_reel", "emberline_reel" };
@@ -45,21 +45,21 @@ public static class TackleShopChecks
                 && boundary.Owns(item.Id) && boundary.EquippedItems.Length == 0 && catalog.Find(item.Id).Price == item.Price,
                 "Exact-price purchase, optional equip or fixed pricing failed: " + item.Id);
         }
-        Require(!shop.TryPurchase("driftwood_rod", 99, 0, false, out reason), "Insufficient gold allowed.");
+        Require(!shop.TryPurchase("driftwood_rod", 299, 0, false, out reason), "Insufficient gold allowed.");
         Require(!shop.TryPurchase("driftwood_rod", 1000, 0, true, out reason), "Purchase during expedition allowed.");
         Require(!shop.TryPurchase("unknown", 1000, 0, false, out reason), "Unknown item allowed.");
-        Require(shop.TryPurchase("driftwood_rod", 1000, 0, false, out reason) && shop.Gold == 900 && shop.Owns("driftwood_rod") && shop.EquippedItems.Length == 0, "Purchase or separate equip failed.");
-        Require(!shop.TryPurchase("driftwood_rod", 900, 0, false, out reason) && shop.Gold == 900, "Duplicate purchase deducted gold.");
-        Require(!shop.TryEquip("barbed_hook", 900, 0, false, out reason), "Unowned item equipped.");
-        Require(shop.TryEquip("driftwood_rod", 900, 0, false, out reason), "Owned item could not equip.");
+        Require(shop.TryPurchase("driftwood_rod", 1000, 0, false, out reason) && shop.Gold == 700 && shop.Owns("driftwood_rod") && shop.EquippedItems.Length == 0, "Purchase or separate equip failed.");
+        Require(!shop.TryPurchase("driftwood_rod", 700, 0, false, out reason) && shop.Gold == 700, "Duplicate purchase deducted gold.");
+        Require(!shop.TryEquip("barbed_hook", 700, 0, false, out reason), "Unowned item equipped.");
+        Require(shop.TryEquip("driftwood_rod", 700, 0, false, out reason), "Owned item could not equip.");
         shop = new TackleShopRuntime(catalog, 0, 0, () => saved, json => saved = json);
-        Require(shop.Gold == 900 && shop.IsEquipped("driftwood_rod"), "Wallet/loadout reload failed.");
-        Require(shop.TryPurchase("tideglass_reel", 900, 0, false, out reason) && shop.TryEquip("tideglass_reel", 750, 0, false, out reason) && shop.IsEquipped("driftwood_rod") && shop.IsEquipped("tideglass_reel"), "Category loadout selection failed.");
-        Require(shop.TryEquip("tideglass_reel", 750, 0, false, out reason) && shop.EquippedItems.Length == 2, "Repeated equip duplicated a category.");
-        Require(shop.TryUnequip(EquipmentSlot.Rod, 750, 0, false, out reason) && !shop.IsEquipped("driftwood_rod") && shop.IsEquipped("tideglass_reel"), "Unequip cleared another category.");
+        Require(shop.Gold == 700 && shop.IsEquipped("driftwood_rod"), "Wallet/loadout reload failed.");
+        Require(shop.TryPurchase("tideglass_reel", 700, 0, false, out reason) && shop.TryEquip("tideglass_reel", 550, 0, false, out reason) && shop.IsEquipped("driftwood_rod") && shop.IsEquipped("tideglass_reel"), "Category loadout selection failed.");
+        Require(shop.TryEquip("tideglass_reel", 550, 0, false, out reason) && shop.EquippedItems.Length == 2, "Repeated equip duplicated a category.");
+        Require(shop.TryUnequip(EquipmentSlot.Rod, 550, 0, false, out reason) && !shop.IsEquipped("driftwood_rod") && shop.IsEquipped("tideglass_reel"), "Unequip cleared another category.");
         var migrated = new TackleShopRuntime(catalog, 0, 0, () => "{\"version\":1,\"gold\":123,\"lineCapacityUpgrades\":2,\"owned\":[\"barbed_hook\"],\"equipped\":\"barbed_hook\"}", _ => { });
         Require(migrated.Gold == 123 && migrated.LineCapacityUpgrades == 2 && migrated.GetEquipped(EquipmentSlot.Hook)?.Id == "barbed_hook", "Legacy save migration lost progression.");
-        Require(!shop.TryEquip("driftwood_rod", 750, 0, true, out reason), "Active equipment changed.");
+        Require(!shop.TryEquip("driftwood_rod", 550, 0, true, out reason), "Active equipment changed.");
         Require(shop.SaveWallet(900, 2), "Ordinary gold/upgrade save failed.");
         var reloaded = new TackleShopRuntime(catalog, 0, 0, () => saved, _ => { });
         Require(reloaded.Gold == 900 && reloaded.LineCapacityUpgrades == 2, "Existing capacity purchase persistence failed.");
@@ -116,10 +116,10 @@ public static class TackleShopChecks
     {
         var controller = flow.Controller; flow.Navigate(1); yield return new WaitForSecondsRealtime(.5f);
         Click(flow, "Inspect DRIFTWOOD ROD"); Click(flow, "Purchase or Equip");
-        Require(controller.TotalGold == 1100 && controller.TackleShop.Owns("driftwood_rod") && controller.TackleShop.EquippedItems.Length == 0, "Pointer purchase failed.");
+        Require(controller.TotalGold == 900 && controller.TackleShop.Owns("driftwood_rod") && controller.TackleShop.EquippedItems.Length == 0, "Pointer purchase failed.");
         Click(flow, "Purchase or Equip"); Require(controller.TackleShop.IsEquipped("driftwood_rod"), "Pointer equip failed.");
         string reason;
-        Require(!controller.TryPurchaseEquipment("driftwood_rod", out reason) && controller.TotalGold == 1100, "Duplicate purchase allowed.");
+        Require(!controller.TryPurchaseEquipment("driftwood_rod", out reason) && controller.TotalGold == 900, "Duplicate purchase allowed.");
         flow.Navigate(0); Require(flow.TryStartNewRun(), "Rod run did not start.");
         int baseline = (int)Field(controller, "startingLineCapacity").GetValue(controller);
         Require(controller.LineCapacity == baseline && controller.TechniqueHand.Length == 4, "Rod start benefit wrong.");
@@ -130,7 +130,7 @@ public static class TackleShopChecks
         Require(modal.IsVisible, "Rod result missing."); modal.NextRunButton.onClick.Invoke(); flow.Navigate(1); yield return null;
         flow.GetComponentInChildren<JournalTackleShopView>(true).Filter(2); yield return null;
         Click(flow, "Inspect TIDEGLASS REEL"); Click(flow, "Purchase or Equip"); Click(flow, "Purchase or Equip");
-        Require(controller.TotalGold == 950 && controller.TackleShop.IsEquipped("tideglass_reel"), "Reel purchase/equip failed.");
+        Require(controller.TotalGold == 750 && controller.TackleShop.IsEquipped("tideglass_reel"), "Reel purchase/equip failed.");
         flow.Navigate(0); Require(flow.TryStartNewRun(), "Reel run did not start.");
         Require(controller.TechniqueHand.Length == 5 && controller.LineCapacity == baseline, "Rod and Reel combined benefits failed.");
         var liveDeck = (TechniqueDeckRuntime)Field(controller, "techniqueDeckRuntime").GetValue(controller);
@@ -148,7 +148,7 @@ public static class TackleShopChecks
         Require(modal.IsVisible, "Reel result missing."); modal.NextRunButton.onClick.Invoke(); flow.Navigate(1); yield return null;
         flow.GetComponentInChildren<JournalTackleShopView>(true).Filter(3); yield return null;
         Click(flow, "Inspect BARBED HOOK"); Click(flow, "Purchase or Equip"); Click(flow, "Purchase or Equip");
-        Require(controller.TotalGold == 850 && controller.TackleShop.IsEquipped("barbed_hook"), "Hook purchase/equip failed.");
+        Require(controller.TotalGold == 650 && controller.TackleShop.IsEquipped("barbed_hook"), "Hook purchase/equip failed.");
         flow.Navigate(0); Require(flow.TryStartNewRun(), "Hook run did not start.");
         var chain = (CatchChainRuntime)Field(controller, "catchChainRuntime").GetValue(controller); var resolver = (EffectResolver)Field(controller, "effectResolver").GetValue(controller);
         var cod = FindCard("creature_coastal_cod"); for (int i = 0; i < 4; i++) chain.Add(cod, resolver);
@@ -156,7 +156,7 @@ public static class TackleShopChecks
         Require(controller.TechniqueHand.Length == 5 && controller.LineCapacity == baseline, "Combined equipment benefits missing.");
         Require(controller.TrySurface(), "Hook Surface failed.");
         deadline = Time.realtimeSinceStartup + 20; while (!modal.IsVisible && Time.realtimeSinceStartup < deadline) yield return null;
-        Require(modal.IsVisible && controller.LastHaulValue == cod.Value * 4 + 2 && controller.TotalGold == 850 + controller.LastHaulValue, "Hook sale/gold failed.");
+        Require(modal.IsVisible && controller.LastHaulValue == cod.Value * 4 + 2 && controller.TotalGold == 650 + controller.LastHaulValue, "Hook sale/gold failed.");
         var keys = JsonUtility.FromJson<Keys>(File.ReadAllText(Output + "TestKeys.json"));
         var reload = new TackleShopRuntime(controller.TackleShop.Catalog, 0, 0, () => PlayerPrefs.GetString(keys.progression), _ => { });
         Require(reload.Gold == controller.TotalGold && reload.EquippedItems.Length == 3 && new[] { "driftwood_rod", "tideglass_reel", "barbed_hook" }.All(reload.Owns), "Persistent ownership/wallet/loadout failed.");

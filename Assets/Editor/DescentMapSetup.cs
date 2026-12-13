@@ -80,7 +80,7 @@ public static class DescentMapSetup
         Folder("Assets", "Descent"); Folder("Assets/Descent", "Coastal");
         var profile = Load<DescentMapProfile>(ProfilePath);
         // Placeholder weights (Tag, Rarity, Duplicate, New, High value, Unknown); refined later per the specification.
-        profile.Author(30, 15, 15, 15, 10, 15, new[] { 0, 60, 30, 10 }, new[] { 60, 28, 10, 2 }, 1.5f, 10);
+        profile.Author(30, 15, 15, 15, 10, 15, new[] { 0, 60, 30, 10 }, new[] { 60, 28, 10, 2 }, new[] { 45, 35, 17, 3 }, 1.5f, 10);
         EditorUtility.SetDirty(profile);
         var templates = new[]
         {

@@ -23,6 +23,7 @@ MonoBehaviour:
   backupTechnique: 0
   techniqueRole: 
   tags: []
+  trophy: 0
   artwork: {fileID: 21300000, guid: 36841ec9f7224a24583a73cff55f2bc4, type: 3}
   encounterArtwork: {fileID: 0}
   artworkLayout: 0
@@ -37,6 +38,7 @@ MonoBehaviour:
   baitRulesTextHighlights: []
   weight: 0
   value: 0
+  lengthCm: 0
   randomizeValueWhenCaught: 0
   minimumCaughtValue: 0
   maximumCaughtValue: 0

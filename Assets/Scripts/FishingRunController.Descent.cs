@@ -48,11 +48,13 @@ public sealed partial class FishingRunController
     public void ForceNextCreatureForValidation(CardDefinition creature) { forcedCreatureForValidation = creature; }
 #endif
 
-    /// <summary>Freezes the tuning and checks every biome's templates before any run state is cleared.</summary>
+    /// <summary>Freezes the tuning, with the worn Reel's map effects, and checks every biome's templates before any run state is
+    /// cleared. The loadout cannot change during the expedition, so every biome's map uses the same Reel.</summary>
     private bool PrepareDescentExpedition()
     {
         if (runActive) return false;
-        try { descentSettings = descentMapProfile.CreateSettings(); }
+        EnsureTackleShop();
+        try { descentSettings = EquipmentPassiveRuntime.ApplyToDescent(descentMapProfile.CreateSettings(), tackleShop?.EquippedItems); }
         catch (ArgumentException error) { expeditionFailure = error.Message; return false; }
         catch (OverflowException error) { expeditionFailure = error.Message; return false; }
         for (var biome = startingBiome; biome != null; biome = biome.NextBiome == startingBiome ? null : biome.NextBiome)

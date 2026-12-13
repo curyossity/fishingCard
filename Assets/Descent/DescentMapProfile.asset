@@ -20,5 +20,6 @@ MonoBehaviour:
   unknownWeight: 15
   rarityGuaranteeWeights: 000000003c0000001e0000000a000000
   rarityRollWeights: 3c0000001c0000000a00000002000000
+  rarerRollWeights: 2d000000230000001100000003000000
   apexResistanceMultiplier: 1.5
   minimumEncounters: 10

@@ -34,6 +34,8 @@ public sealed class DescentMapProfile : ScriptableObject
     [SerializeField] private int[] rarityGuaranteeWeights = { 0, 60, 30, 10 };
     [Header("Rarity roll for nodes that do not fix one (Common, Uncommon, Rare, Legendary)")]
     [SerializeField] private int[] rarityRollWeights = { 60, 28, 10, 2 };
+    [Header("Rarity roll for those nodes while the worn Reel makes creatures rarer (Common, Uncommon, Rare, Legendary)")]
+    [SerializeField] private int[] rarerRollWeights = { 45, 35, 17, 3 };
     [Header("Apex and length")]
     [SerializeField, Min(1)] private float apexResistanceMultiplier = 1.5f;
     [SerializeField, Min(1)] private int minimumEncounters = 10;
@@ -49,15 +51,18 @@ public sealed class DescentMapProfile : ScriptableObject
             throw new ArgumentException("Descent rarity guarantee weights need four non-negative values with a positive total.");
         if (rarityRollWeights == null || rarityRollWeights.Length != 4 || Sum(rarityRollWeights) <= 0)
             throw new ArgumentException("Descent rarity roll weights need four non-negative values with a positive total.");
+        if (rarerRollWeights == null || rarerRollWeights.Length != 4 || Sum(rarerRollWeights) <= 0)
+            throw new ArgumentException("The rarer-creature rarity roll needs four non-negative values with a positive total.");
         if (apexResistanceMultiplier < 1) throw new ArgumentException("The Apex Resistance multiplier must be at least 1.");
-        return new DescentSettings(kinds, (int[])rarityGuaranteeWeights.Clone(), (int[])rarityRollWeights.Clone(), (decimal)apexResistanceMultiplier, minimumEncounters);
+        return new DescentSettings(kinds, (int[])rarityGuaranteeWeights.Clone(), (int[])rarityRollWeights.Clone(), (decimal)apexResistanceMultiplier, minimumEncounters,
+            (int[])rarerRollWeights.Clone());
     }
 
-    /// <summary>Editor authoring of the placeholder tuning.</summary>
-    public void Author(int tag, int rarity, int duplicate, int newSpecies, int highValue, int unknown, int[] guarantee, int[] roll, float apexMultiplier, int minimum)
+    /// <summary>Editor authoring of the placeholder tuning, including the roll used while the worn Reel makes creatures rarer.</summary>
+    public void Author(int tag, int rarity, int duplicate, int newSpecies, int highValue, int unknown, int[] guarantee, int[] roll, int[] rarerRoll, float apexMultiplier, int minimum)
     {
         tagWeight = tag; rarityWeight = rarity; duplicateWeight = duplicate; newSpeciesWeight = newSpecies; highValueWeight = highValue; unknownWeight = unknown;
-        rarityGuaranteeWeights = guarantee; rarityRollWeights = roll; apexResistanceMultiplier = apexMultiplier; minimumEncounters = minimum;
+        rarityGuaranteeWeights = guarantee; rarityRollWeights = roll; rarerRollWeights = rarerRoll; apexResistanceMultiplier = apexMultiplier; minimumEncounters = minimum;
     }
 
     private static int Sum(int[] values)
@@ -71,15 +76,39 @@ public sealed class DescentMapProfile : ScriptableObject
 /// <summary>Immutable Branching Descent tuning for one expedition.</summary>
 public sealed class DescentSettings
 {
-    private readonly int[] kindWeights, rarityGuaranteeWeights, rarityRollWeights;
+    private readonly int[] kindWeights, rarityGuaranteeWeights, rarityRollWeights, rarerRollWeights;
     public decimal ApexResistanceMultiplier { get; }
     public int MinimumEncounters { get; }
 
-    /// <summary>kindWeights follow DescentEncounterKind from Tag to Unknown; rarity arrays follow CardRarity.</summary>
-    public DescentSettings(int[] kindWeights, int[] rarityGuaranteeWeights, int[] rarityRollWeights, decimal apexResistanceMultiplier, int minimumEncounters)
+    /// <summary>kindWeights follow DescentEncounterKind from Tag to Unknown; rarity arrays follow CardRarity. The rarer roll replaces
+    /// the ordinary one while the worn Reel makes creatures rarer; without one supplied it equals the ordinary roll.</summary>
+    public DescentSettings(int[] kindWeights, int[] rarityGuaranteeWeights, int[] rarityRollWeights, decimal apexResistanceMultiplier, int minimumEncounters,
+        int[] rarerRollWeights = null)
     {
         this.kindWeights = kindWeights; this.rarityGuaranteeWeights = rarityGuaranteeWeights; this.rarityRollWeights = rarityRollWeights;
+        this.rarerRollWeights = rarerRollWeights ?? rarityRollWeights;
         ApexResistanceMultiplier = apexResistanceMultiplier; MinimumEncounters = minimumEncounters;
+    }
+
+    /// <summary>The weight of an encounter kind a node is assigned by (0 for kinds generation never places).</summary>
+    public int KindWeight(DescentEncounterKind kind) => (int)kind < kindWeights.Length ? kindWeights[(int)kind] : 0;
+    /// <summary>The weight of a rarity in the roll for nodes that do not fix one.</summary>
+    public int RarityRollWeight(CardRarity rarity) => rarityRollWeights[(int)rarity];
+
+    /// <summary>
+    /// Returns a copy carrying the worn Reel's map effects: the rarer rarity roll for nodes that do not fix one, no Unknown nodes,
+    /// and Upgrade (duplicate species) nodes weighted up by a percentage. The profile's own tuning stays unchanged.
+    /// </summary>
+    public DescentSettings WithReel(bool rarerCreatures, bool noUnknownNodes, int moreUpgradePercent)
+    {
+        if (moreUpgradePercent < 0) throw new ArgumentException("A Reel cannot make Upgrade nodes rarer.");
+        var kinds = (int[])kindWeights.Clone();
+        if (noUnknownNodes) kinds[(int)DescentEncounterKind.Unknown] = 0;
+        kinds[(int)DescentEncounterKind.DuplicateSpecies] = checked(kinds[(int)DescentEncounterKind.DuplicateSpecies] * (100 + moreUpgradePercent) / 100);
+        int total = 0; foreach (int weight in kinds) total = checked(total + Math.Max(0, weight));
+        if (total <= 0) throw new ArgumentException("A Reel left no encounter kind a node can be assigned.");
+        return new DescentSettings(kinds, (int[])rarityGuaranteeWeights.Clone(), (int[])(rarerCreatures ? rarerRollWeights : rarityRollWeights).Clone(),
+            ApexResistanceMultiplier, MinimumEncounters, (int[])rarerRollWeights.Clone());
     }
 
     /// <summary>A weighted encounter kind for an ordinary node. A biome's first depth always offers tag encounters only, so

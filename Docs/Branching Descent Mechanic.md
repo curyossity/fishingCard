@@ -41,6 +41,16 @@ Normal creatures are eligible throughout their biome; unlock requirements are pr
 - **Shape:** maps use asymmetrical branching, irregular node positions and varied convergence points.
 - **Layers:** environmental artwork, encounter nodes and path connections are separate layers.
 
+## Equipped Reel
+
+The Reel is the equipment category that shapes Navigate ([Equipment Passive Rules](Equipment%20Passive%20Rules.md)). Its effects are frozen into the expedition's descent tuning when the expedition starts and apply to every biome's map; they never choose a creature or remove a node's Landing Challenge.
+
+| Reel | Price | Effect |
+| --- | --- | --- |
+| Tideglass Reel | 300 Gold | No Unknown nodes are placed; the other kinds share their weight. A node that cannot keep its promise (an Upgrade or New species node with no eligible species) still falls back to an unknown creature. |
+| Clockwork Reel | 450 Gold | Upgrade (duplicate species) nodes are weighted twice, so they appear about twice as often. |
+| Pearlwind Reel | 650 Gold | Nodes that do not fix a rarity (Tag, New species, Unknown and fallbacks) roll Common 45%, Uncommon 35%, Rare 17%, Legendary 3% instead of 60 / 28 / 10 / 2. Rarity nodes keep their own guarantee table. Resistance does not depend on rarity, so rarer creatures are no harder to land. |
+
 ## Biome end
 
 Reaching the bottom of a biome's map leads directly to the next biome's map. There is no separate transition encounter. When the current biome has no next biome (today only Coastal Waters exists), reaching the bottom ends the expedition successfully and pays the haul, the same ending as surfacing.
@@ -64,7 +74,7 @@ From the shop, Space opens the Black Market; Set Sail starts the expedition on t
 
 ## Tuning (editable data)
 
-- Encounter type weights, rarity guarantee weights and the rarity roll for non-rarity nodes.
+- Encounter type weights, rarity guarantee weights, the rarity roll for non-rarity nodes and the Pearlwind Reel's rarer roll.
 - The Apex Resistance multiplier.
 - The minimum encounter count per biome (10), checked against every template.
 
@@ -73,4 +83,3 @@ From the shop, Space opens the Black Market; Set Sail starts the expedition on t
 - Treasure node rewards.
 - Final encounter type distribution and rarity weights.
 - Final map artwork and presentation per biome.
-- Equipment Reel effects now apply to Navigate (see [Equipment Passive Rules](Equipment%20Passive%20Rules.md)); individual effects remain undesigned.

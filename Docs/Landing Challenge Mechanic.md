@@ -21,7 +21,7 @@ Failure immediately ends the expedition. The failed creature is not acquired. Aw
 
 Every accepted strike consumes one attempt, including Miss. Initially use **four attempts**, subject to balancing. Show attempts remaining at all times. Reaching Resistance succeeds immediately, including on the final attempt; otherwise exhausting attempts fails immediately. No challenge timer, automatic strike, held-key repetition or extra tactical decision is introduced.
 
-**Streak.** The run of successful strikes in a row (any Miss, protected or not, resets it) matters only through the Stormjaw Tuna's Frenzy, whose multiplier grows with each successful strike in the run; it rewards steady play and works against holding back for one huge final strike. While the encounter's rig holds a streak ability, a chip on the Strike card counts the run ("STREAK 1", "STREAK 2", …); without one the chip never appears. The Strike card's caption names what it rams with: "HIT" for the strike itself (even a critical one) and "CRITICAL" for the critical multiplier. The profile can also apply a global streak multiplier to every successful strike (`streakBonus` in `LandingChallenge.asset`, each earlier success adding that fraction after the critical ×1.5, delivered as a final "STREAK" ram); it is 0 (off) because it made every rig too strong.
+**Streak.** The run of successful strikes in a row (any Miss, protected or not, resets it) matters only through the Stormjaw Tuna's Frenzy, whose multiplier grows with each successful strike in the run; it rewards steady play and works against holding back for one huge final strike. While the encounter's rig holds a streak ability, a chip on the Strike card counts the run ("STREAK 1", "STREAK 2", …); without one the chip never appears. The Strike card's caption names what it rams with: "HIT" for the strike itself (even a critical one) and "CRITICAL" for the critical multiplier. The profile can also apply a global streak multiplier to every successful strike (`streakBonus` in `LandingChallenge.asset`, each earlier success adding that fraction after the critical ×1.3, delivered as a final "STREAK" ram); it is 0 (off) because it made every rig too strong.
 
 ## Motion
 
@@ -50,15 +50,27 @@ Accuracy base (prototype tuning in `LandingChallengeProfile`):
 | Miss | 0 |
 | Hit or Critical | 1 at the zone's edge, rising linearly to 20 at its exact center, rounded to whole points |
 
-Precision is 1 at the zone's center and 0 at its edge: `base = 1 + 19 × precision`. A critical hit also multiplies the whole strike by **×1.5**, applied last.
+Precision is 1 at the zone's center and 0 at its edge: `base = 1 + 19 × precision`. A critical hit also multiplies the whole strike by **×1.3**, applied last.
 
 Model:
 
-`Strike Points = Line(Accuracy Base) × Critical (1.5 on a critical hit, otherwise 1)`, where Line resolves the rig in order: starting from the Accuracy Base, each rig creature from the Rod end to the Line Tip applies its eligible contributions in turn, adding a bonus to, or multiplying, everything before it.
+`Strike Points = Line(Accuracy Base) × Critical (1.3 on a critical hit, otherwise 1)`, where Line resolves the rig in order: starting from the Accuracy Base, each rig creature from the Rod end to the Line Tip applies its eligible contributions in turn, adding a bonus to, or multiplying, everything before it.
 
-Position therefore matters for every scoring creature: adders are worth most toward the Rod, multipliers toward the Tip. A creature with several rules applies them in authored order. Retain fractional points rather than inventing a final integer-rounding rule. Example: a dead-center critical (base 20) with a +5 creature nearer the Rod and a ×2 creature nearer the Tip gives (20 + 5) × 2 × 1.5 = **75**; swapped, it gives (20 × 2 + 5) × 1.5 = **67.5**. The Strike card's HIT is always the first ram and the critical the last; the rig creatures ram in between in Line order. A score is computed once and added once; animation and UI refresh must not rerun effects.
+Position therefore matters for every scoring creature: adders are worth most toward the Rod, multipliers toward the Tip. A creature with several rules applies them in authored order. Retain fractional points rather than inventing a final integer-rounding rule. Example: a dead-center critical (base 20) with a +5 creature nearer the Rod and a ×2 creature nearer the Tip gives (20 + 5) × 2 × 1.3 = **65**; swapped, it gives (20 × 2 + 5) × 1.3 = **58.5**. The Strike card's HIT is always the first ram and the critical the last; the rig creatures ram in between in Line order. A score is computed once and added once; animation and UI refresh must not rerun effects.
 
 A normal Miss receives no ordinary successful-strike bonuses or multipliers and scores zero. Only an explicitly authored Miss scoring rule may change that behavior. Ability conditions must be deterministic and understandable. Reject invalid/nonfinite/negative authoring before entering Land; reject arithmetic overflow without consuming an attempt or selecting an unrelated outcome.
+
+## Equipped Rod
+
+The Rod is the equipment category that shapes Land ([Equipment Passive Rules](Equipment%20Passive%20Rules.md)). Its effects are frozen into the expedition's Landing tuning when the expedition starts, because the loadout cannot change until it ends:
+
+| Rod | Price | Effect |
+| --- | --- | --- |
+| Driftwood Rod | 300 Gold | The hidden critical core is 50% wider (10% → 15% of the zone). |
+| Ironback Rod | 450 Gold | Each successful strike in a row slows the creature by 10%, up to 30% after three. Any Miss, protected or not, resets it. The slowing is on every movement pattern; it combines with a rig's in-zone slowing, never beyond the profile's fish-slow limit. While it is worn the Strike card's streak chip shows. |
+| Stormbent Rod | 650 Gold | A critical hit's multiplier is 30% stronger (×1.3 → ×1.69), but the hidden critical core is 20% narrower (10% → 8% of the zone). |
+
+Rod effects never change attempts, Resistance, the zone's width or the accuracy base. A rig's critical-width assistance still grows the Rod's core, within the same limits.
 
 ## Rig scoring boundaries
 
@@ -102,10 +114,10 @@ See [current artwork validation and captures](Validation/TackleLandingArt/README
 
 ## Open balancing and design decisions
 
-- Playtest the gradient range (1-20), the critical core's share (10%) and multiplier (×1.5), zone width and fish speed. Best-point grading makes critical hits easier than center-line grading (the core is effectively widened by the fish's width).
+- Playtest the gradient range (1-20), the critical core's share (10%) and multiplier (×1.3), zone width and fish speed. Best-point grading makes critical hits easier than center-line grading (the core is effectively widened by the fish's width).
 - Abilities written for Perfect now trigger only on critical hits, which are much rarer than the old Perfect region (10% of the zone instead of about a third); retune them.
 - Final attempts, accuracy bases, Resistance data/curve, motion tuning and encounter pacing.
 - Final numeric precision/rounding and exceptional scoring interactions.
-- Redesigned species abilities, effects that change attempts or physical accuracy, Techniques and equipment windows.
+- Redesigned species abilities, effects that change attempts or physical accuracy, Techniques, and Reel and Hook effects.
 - Final restriction combinations/no-legal-position handling, biome completion and permanent reward grants.
 - Final economy/currency conversion and additional success rewards; full accumulated creature value on both outcomes is already decided.

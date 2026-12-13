@@ -16,73 +16,73 @@ MonoBehaviour:
   - id: driftwood_rod
     displayName: Driftwood Rod
     category: Rod
-    description: Your first 2 creature attachments weigh 1 less while attached. Applies
-      to Catch and Bait.
-    price: 100
+    description: The hidden critical core of the zone is 50% wider.
+    price: 300
     slot: 0
     sourceCard: {fileID: 11400000, guid: ae89e1073334d4c43bbb410bc35e60a3, type: 2}
     passiveEffects:
-    - kind: 0
-      amount: 1
-      threshold: 2
+    - kind: 10
+      amount: 50
+      threshold: 1
   - id: ironback_rod
     displayName: Ironback Rod
     category: Rod
-    description: Your heaviest attached creature weighs 2 less. Original weight decides;
-      earliest attachment breaks ties.
-    price: 250
+    description: Each successful strike in a row slows the creature by 10%, up to
+      30%. A Miss resets it.
+    price: 450
     slot: 0
     sourceCard: {fileID: 11400000, guid: de87eb2d42643cd4795a053ad4025252, type: 2}
     passiveEffects:
-    - kind: 1
-      amount: 2
-      threshold: 1
+    - kind: 9
+      amount: 10
+      threshold: 3
   - id: stormbent_rod
     displayName: Stormbent Rod
     category: Rod
-    description: While attached weight exceeds Line Capacity, every creature Catch
-      gains +1 sale value.
-    price: 350
+    description: Critical hits are 30% stronger, but the hidden critical core is
+      20% narrower.
+    price: 650
     slot: 0
     sourceCard: {fileID: 11400000, guid: 900bde7019eccf84683fb7f62e4e9351, type: 2}
     passiveEffects:
-    - kind: 2
-      amount: 1
+    - kind: 12
+      amount: 30
+      threshold: 1
+    - kind: 11
+      amount: 20
       threshold: 1
   - id: tideglass_reel
     displayName: Tideglass Reel
     category: Reel
-    description: Draw 1 additional Technique at the start of each biome, including
-      the first.
-    price: 150
+    description: No Unknown nodes appear on the descent map.
+    price: 300
     slot: 1
     sourceCard: {fileID: 11400000, guid: 6148ba6728b889643b253613a54fe342, type: 2}
     passiveEffects:
-    - kind: 3
+    - kind: 14
       amount: 1
       threshold: 1
   - id: clockwork_reel
     displayName: Clockwork Reel
     category: Reel
-    description: After a Technique and its reactions finish, draw 1 Technique if
-      your hand is empty. Once per encounter.
-    price: 300
+    description: Upgrade nodes appear twice as often on the descent map.
+    price: 450
     slot: 1
     sourceCard: {fileID: 11400000, guid: 3f10054893db26e488bcea5a77ef6505, type: 2}
     passiveEffects:
-    - kind: 4
-      amount: 1
+    - kind: 15
+      amount: 100
       threshold: 1
   - id: pearlwind_reel
     displayName: Pearlwind Reel
     category: Reel
-    description: After a new creature Bait's effect resolves, draw 1 Technique, then
-      choose 1 Technique to discard.
-    price: 250
+    description: 'Creatures are rarer: nodes that do not promise a rarity find Uncommon,
+      Rare and Legendary creatures more often.'
+    price: 650
     slot: 1
     sourceCard: {fileID: 11400000, guid: 7f52350b0ddcfeb4d93bf5be87585870, type: 2}
     passiveEffects:
-    - kind: 5
+    - kind: 13
       amount: 1
       threshold: 1
   - id: barbed_hook
