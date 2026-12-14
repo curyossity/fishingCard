@@ -5,8 +5,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Verifies the chosen Navigate node's marker on disposable objects: the brackets snap in with an overshoot and then breathe, the
-/// glow and brackets sit just behind and just in front of the chosen node, the stone bobs and returns to rest when the choice
+/// Verifies the chosen Navigate node's marker on disposable objects: the glow grows in and then pulses just behind the chosen
+/// node, the stone bobs and returns to rest when the choice
 /// moves or the marker hides, the chosen link gets a copy of the drifting-light material and loses it again, and under reduced
 /// motion everything rests. Restores the player's reduced-motion setting.
 /// </summary>
@@ -32,34 +32,25 @@ public static class DescentSelectionMarkerChecks
             var layer = (RectTransform)root.transform;
             RectTransform a = Node(layer, "Node A", new Vector2(100, -200)), b = Node(layer, "Node B", new Vector2(300, -260));
             var glow = new GameObject("Glow", typeof(RectTransform), typeof(Image)).GetComponent<Image>(); glow.transform.SetParent(layer, false);
-            var brackets = new GameObject("Brackets", typeof(RectTransform), typeof(Image)).GetComponent<Image>(); brackets.transform.SetParent(layer, false);
             var route = new GameObject("Route", typeof(RectTransform), typeof(Image)).GetComponent<Image>(); route.transform.SetParent(root.transform, false);
             route.rectTransform.sizeDelta = new Vector2(120, 300);
-            var marker = brackets.gameObject.AddComponent<DescentNodeSelectionMarker>();
+            var marker = glow.gameObject.AddComponent<DescentNodeSelectionMarker>();
             var flowAsset = AssetDatabase.LoadAssetAtPath<Material>(DescentMapSetup.RouteFlowMaterialPath);
             var data = new SerializedObject(marker);
-            data.FindProperty("brackets").objectReferenceValue = brackets; data.FindProperty("glow").objectReferenceValue = glow;
+            data.FindProperty("glow").objectReferenceValue = glow;
             data.FindProperty("routeFlow").objectReferenceValue = flowAsset; data.ApplyModifiedPropertiesWithoutUndo();
-            float snap = data.FindProperty("snapSeconds").floatValue, breatheSeconds = data.FindProperty("breatheSeconds").floatValue;
-            float distance = data.FindProperty("snapDistance").floatValue, breathe = data.FindProperty("breathe").floatValue;
-            float frame = data.FindProperty("frameSize").floatValue, bob = data.FindProperty("bobHeight").floatValue, bobSeconds = data.FindProperty("bobSeconds").floatValue;
+            float grow = data.FindProperty("growSeconds").floatValue, size = data.FindProperty("glowSize").floatValue;
+            float bob = data.FindProperty("bobHeight").floatValue, bobSeconds = data.FindProperty("bobSeconds").floatValue;
             Check(flowAsset != null && flowAsset.shader.name == "Deepwater/UI Route Flow", "The drifting-light material is missing.");
 
             var stoneA = (RectTransform)a.Find("Icon");
             marker.Show(a, stoneA, route, new Vector2(60, 300), new Vector2(60, 0));
-            Check(marker.Target == a && brackets.enabled && glow.enabled, "The marker did not frame the chosen node.");
-            Check(glow.transform.GetSiblingIndex() == a.GetSiblingIndex() - 1 && brackets.transform.GetSiblingIndex() == a.GetSiblingIndex() + 1,
-                "The glow is not just behind the chosen node, or the brackets not just in front of it.");
+            Check(marker.Target == a && glow.enabled, "The marker did not light the chosen node.");
+            Check(glow.transform.GetSiblingIndex() == a.GetSiblingIndex() - 1, "The glow is not just behind the chosen node.");
             marker.Evaluate(0);
-            Check(Near(marker.BracketOffset, distance) && Near(brackets.rectTransform.sizeDelta.x, frame + 2 * distance)
-                && brackets.rectTransform.anchoredPosition == a.anchoredPosition && glow.rectTransform.anchoredPosition == a.anchoredPosition,
-                "The brackets do not start out wide, centred on the node.");
-            marker.Evaluate(snap * .6f);
-            Check(marker.BracketOffset < 0, "The brackets do not overshoot as they snap in.");
-            marker.Evaluate(snap);
-            Check(Near(marker.BracketOffset, 0) && Near(brackets.rectTransform.sizeDelta.x, frame), "The brackets do not settle on their frame.");
-            marker.Evaluate(snap + breatheSeconds / 2);
-            Check(Near(marker.BracketOffset, breathe), "The brackets do not breathe out.");
+            Check(Near(marker.GlowGrowth, .6f) && glow.rectTransform.anchoredPosition == a.anchoredPosition, "The glow does not start small, centred on the node.");
+            marker.Evaluate(grow);
+            Check(Near(marker.GlowGrowth, 1) && Near(glow.rectTransform.sizeDelta.x, size), "The glow does not grow to its full size.");
             marker.Evaluate(bobSeconds / 4);
             Check(Near(marker.StoneLift, bob), "The chosen stone does not bob.");
             Check(marker.RouteFlowing && route.material != flowAsset && route.material.shader == flowAsset.shader
@@ -70,16 +61,15 @@ public static class DescentSelectionMarkerChecks
             marker.Show(b, stoneB, null, default, default);
             Check(marker.Target == b && stoneA.anchoredPosition == Vector2.zero && route.material == route.defaultMaterial && !marker.RouteFlowing,
                 "Moving the choice left the old stone lifted or the old link drifting.");
-            Check(glow.transform.GetSiblingIndex() == b.GetSiblingIndex() - 1 && brackets.transform.GetSiblingIndex() == b.GetSiblingIndex() + 1,
-                "Moving the choice left the glow or brackets on the wrong side of the new node.");
+            Check(glow.transform.GetSiblingIndex() == b.GetSiblingIndex() - 1, "Moving the choice left the glow on the wrong side of the new node.");
             marker.Evaluate(bobSeconds / 4);
             marker.Hide();
-            Check(marker.Target == null && !brackets.enabled && !glow.enabled && stoneB.anchoredPosition == Vector2.zero, "Hiding did not restore the stone and hide the marker.");
+            Check(marker.Target == null && !glow.enabled && stoneB.anchoredPosition == Vector2.zero, "Hiding did not restore the stone and hide the marker.");
 
             PlayerPrefs.SetInt(MotionKey, 1);
             marker.Show(a, stoneA, route, new Vector2(60, 300), new Vector2(60, 0));
             marker.Evaluate(.05f);
-            Check(Near(marker.BracketOffset, 0) && Near(marker.StoneLift, 0) && !marker.RouteFlowing && brackets.enabled && glow.enabled,
+            Check(Near(marker.GlowGrowth, 1) && Near(marker.StoneLift, 0) && !marker.RouteFlowing && glow.enabled,
                 "Under reduced motion the marker moves or the link drifts.");
             marker.Hide();
         }

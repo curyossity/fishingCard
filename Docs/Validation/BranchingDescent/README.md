@@ -102,22 +102,33 @@ With that switch, `RigBuildingSceneChecks.Begin` passed 121 assertions, run to a
 
 ## Chosen-node marker (14 December 2026)
 
-The chosen node is now framed by `DescentNodeSelectionMarker`. Brass corner brackets snap in and breathe, a warm lamp glow lights the water behind the stone, the stone bobs, light drifts along the link toward it, and the other open choices dim. It replaces a 15% grow that was hard to see.
+The chosen node is now lit by `DescentNodeSelectionMarker`, replacing a 15% grow that was hard to see:
+- A warm lamp glow lights the water behind the stone.
+- The stone bobs.
+- Light drifts along the link toward it.
+- The other open choices dim.
 
-**`DescentSelectionMarkerChecks.ValidateBehaviour`** (Fishing Cards → Validation → Branching Descent (Selection Marker)) is an edit-mode check on disposable objects. It passed 13 assertions, covering:
-- **Brackets:** they start wide, overshoot as they snap in, settle on their frame and breathe out.
-- **Layering:** the glow is just behind the chosen node and the brackets just in front, also after the choice moves.
+Brass corner brackets were tried the same day and removed at the owner's request.
+
+**`DescentSelectionMarkerChecks.ValidateBehaviour`** (Fishing Cards → Validation → Branching Descent (Selection Marker)) is an edit-mode check on disposable objects. It covers:
+- **Glow:** it starts small, centred on the node, grows to full size and sits just behind the chosen node, also after the choice moves.
 - **Stone:** the chosen stone bobs, and returns to rest when the choice moves or the marker hides.
 - **Link:** the chosen link drifts toward the node on its own copy of `RouteFlow.mat`, and returns to plain when the choice moves.
-- **Reduced motion:** nothing moves and the link does not drift, but the brackets and glow still show.
+- **Reduced motion:** nothing moves and the link does not drift, but the glow still shows.
 
-**`DescentMapChecks.ValidateAssets`** (passed 42 assertions) also checks that the marker is authored:
-- hidden brackets (point-filtered, nine-sliced) and an additive glow in the icon layer;
+**`DescentMapChecks.ValidateAssets`** also checks that the marker is authored:
+- a hidden additive glow in the icon layer, and no brackets;
 - the drifting-light material on its shader.
 
-**`DescentMapChecks.Begin` (live)** passed 47 assertions on Kelp Fork, with `ValidateRules` passing 115. It checks the marker in play:
-- It frames the chosen first node and the other open choices dim.
+**`DescentMapChecks.Begin` (live)** checks the marker in play:
+- It lights the chosen first node and the other open choices dim.
 - After the first encounter the chosen link drifts.
 - Choosing another node moves the marker and leaves no stone lifted or link drifting behind.
 
-The run's captures were restored afterwards, so the images in this folder still show the earlier map.
+Results after the brackets were removed (14 December 2026):
+- Selection marker: 11 assertions passed.
+- `ValidateAssets`: 42 passed.
+- `ValidateRules`: 115 passed.
+- Live check: 48 passed on Kelp Fork, 12 depths.
+
+The two live runs before that stopped at the opening "no name shows without hovering" step. That step depends on the real pointer over the Game view. The same step passed on the rerun, and the scrolls were rolled up when inspected by hand.

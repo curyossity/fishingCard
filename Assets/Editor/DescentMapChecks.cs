@@ -162,15 +162,15 @@ public static class DescentMapChecks
 
     // ------------------------------------------------------------------------------------------------------------- assets
     /// <summary>
-    /// The marker frames the chosen node and no other: brackets and glow showing on it, the chosen stone at full brightness and
+    /// The marker lights the chosen node and no other: the glow showing on it, the chosen stone at full brightness and
     /// every other open choice dimmed. Nodes off the reachable set keep their own tint.
     /// </summary>
-    private static bool Framed(DescentMapView view, List<UnityEngine.UI.Button> spots, DescentMapRuntime map)
+    private static bool Lit(DescentMapView view, List<UnityEngine.UI.Button> spots, DescentMapRuntime map)
     {
         var marker = view.SelectionMarker; int chosen = view.SelectedNode;
         if (marker == null || chosen < 0 || marker.Target != (RectTransform)spots[chosen].transform) return false;
         var data = new SerializedObject(marker);
-        if (!((UnityEngine.UI.Image)data.FindProperty("brackets").objectReferenceValue).enabled || !((UnityEngine.UI.Image)data.FindProperty("glow").objectReferenceValue).enabled) return false;
+        if (!((UnityEngine.UI.Image)data.FindProperty("glow").objectReferenceValue).enabled) return false;
         var open = new HashSet<int>(map.Reachable().Select(n => n.Index));
         return open.All(i => spots[i].transform.Find("Icon").GetComponent<UnityEngine.UI.Image>().color == (i == chosen ? Color.white : DescentMapView.DimmedChoice));
     }
@@ -227,20 +227,13 @@ public static class DescentMapChecks
             "The map's layers are not stacked painting, routes, lit links, icons over the whole content.");
         var routeTemplate = (UnityEngine.UI.Image)view.FindProperty("routeTemplate").objectReferenceValue;
         Check(!routeTemplate.gameObject.activeSelf && routeTemplate.transform.parent == layers[2] && !routeTemplate.raycastTarget, "The lit-link template is visible or misplaced.");
-        // The chosen node's marker: hidden brass brackets (point-filtered, nine-sliced) and an additive glow in the icon layer, with
-        // the drifting-light material for the chosen link.
+        // The chosen node's marker: a hidden additive glow in the icon layer, with the drifting-light material for the chosen link.
         var selection = (DescentNodeSelectionMarker)view.FindProperty("selectionMarker").objectReferenceValue;
         var selectionData = selection != null ? new SerializedObject(selection) : null;
-        var bracketImage = (UnityEngine.UI.Image)selectionData?.FindProperty("brackets").objectReferenceValue;
         var glowImage = (UnityEngine.UI.Image)selectionData?.FindProperty("glow").objectReferenceValue;
         var flowMaterial = (Material)selectionData?.FindProperty("routeFlow").objectReferenceValue;
-        var bracketImporter = bracketImage != null ? (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(bracketImage.sprite)) : null;
-        Check(selection != null && bracketImage != null && glowImage != null && flowMaterial != null
-            && bracketImage.transform.parent == layers[3] && glowImage.transform.parent == layers[3] && !bracketImage.enabled && !glowImage.enabled
-            && !bracketImage.raycastTarget && !glowImage.raycastTarget
-            && bracketImage.type == UnityEngine.UI.Image.Type.Sliced && !bracketImage.fillCenter
-            && AssetDatabase.GetAssetPath(bracketImage.sprite) == DescentMapSetup.SelectionRoot + "selection-brackets.png"
-            && bracketImporter.filterMode == FilterMode.Point && bracketImporter.spriteBorder == Vector4.one * DescentMapSetup.BracketBorder
+        Check(selection != null && glowImage != null && flowMaterial != null && glowImage.transform.parent == layers[3] && !glowImage.enabled
+            && !glowImage.raycastTarget && layers[3].Find("Selection brackets") == null
             && AssetDatabase.GetAssetPath(glowImage.sprite) == DescentMapSetup.SelectionRoot + "selection-glow.png"
             && glowImage.material != null && glowImage.material.shader.name == "Deepwater/UI Light"
             && flowMaterial.shader.name == "Deepwater/UI Route Flow",
@@ -318,7 +311,7 @@ public static class DescentMapChecks
         Check(map.Art != null && map.Nodes.All(n => map.Art.TryGetCenter(n.Id, out var c) && ((RectTransform)spots[n.Index].transform).anchoredPosition == new Vector2(c.x, -c.y)),
             "An encounter icon is not at its authored position.");
         Check(mapView.LitRouteCount == 0, "A link is lit before the first choice.");
-        Check(Framed(mapView, spots, map), "The chosen first node is not framed, or the other choices are not dimmed.");
+        Check(Lit(mapView, spots, map), "The chosen first node is not lit, or the other choices are not dimmed.");
         // Every placed kind has a painted stone; only a label without one (Treasure, never placed) would keep its coloured dot.
         Check(map.Nodes.All(n => DescentMapSetup.IconLabels.Contains(n.Guarantee.Label, StringComparer.OrdinalIgnoreCase)), "A placed node's label has no painted icon.");
         Check(map.Nodes.All(n =>
@@ -382,7 +375,7 @@ public static class DescentMapChecks
             : buttons[n.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled;
         bool Unmarked(DescentMapRuntime.Node n) => !buttons[n.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled
             && buttons[n.Index].transform.Find("Icon").localScale.x == 1;
-        Check(mapView.SelectedNode == other.Index && Marked(other) && map.Reachable().Where(n => n != other).All(Unmarked) && Framed(mapView, buttons, map),
+        Check(mapView.SelectedNode == other.Index && Marked(other) && map.Reachable().Where(n => n != other).All(Unmarked) && Lit(mapView, buttons, map),
             "Choosing another open node does not move the selection mark onto it.");
 
         // Stale or unreachable choices change nothing.
@@ -406,15 +399,15 @@ public static class DescentMapChecks
         var connections = (UnityEngine.UI.Image)new SerializedObject(mapView).FindProperty("mapConnections").objectReferenceValue;
         Check(mapView.LitRouteCount == 1 && mapView.LitRoute(node.Index, mapView.SelectedNode) != null && connections.color == Color.white,
             "The selected link is not the only lit link, or the whole route layer lit up.");
-        Check(Framed(mapView, spots, map) && mapView.SelectionMarker.RouteFlowing == !LandingScoreRush.ReducedMotionPreferred
+        Check(Lit(mapView, spots, map) && mapView.SelectionMarker.RouteFlowing == !LandingScoreRush.ReducedMotionPreferred
             && (!mapView.SelectionMarker.RouteFlowing || mapView.LitRoute(node.Index, mapView.SelectedNode).material.shader.name == "Deepwater/UI Route Flow"),
-            "The chosen node is not framed, or light does not drift along its link.");
+            "The chosen node is not lit, or light does not drift along its link.");
         var alternative = map.Reachable().FirstOrDefault(n => n.Index != mapView.SelectedNode);
         if (alternative != null)
         {
             mapView.Select(alternative.Index);
             Check(mapView.LitRouteCount == 1 && mapView.LitRoute(node.Index, alternative.Index) != null, "Choosing another node did not move the lit link to it.");
-            Check(Framed(mapView, spots, map) && spots.Where((s, i) => i != alternative.Index).All(s => s.transform.Find("Icon").GetComponent<RectTransform>().anchoredPosition == Vector2.zero)
+            Check(Lit(mapView, spots, map) && spots.Where((s, i) => i != alternative.Index).All(s => s.transform.Find("Icon").GetComponent<RectTransform>().anchoredPosition == Vector2.zero)
                 && map.Nodes.Where(n => n.Index != alternative.Index).All(n => mapView.LitRoute(node.Index, n.Index) == null || mapView.LitRoute(node.Index, n.Index).material.shader.name != "Deepwater/UI Route Flow"),
                 "The marker did not move to the newly chosen node, or left a stone or link behind.");
             mapView.Select(map.Reachable()[0].Index);

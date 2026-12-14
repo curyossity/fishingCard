@@ -11,8 +11,8 @@ using UnityEngine.UI;
 /// template's painted map (DescentMapArt) fills the machine's window as one scrolling content: the biome painting, its quiet
 /// layer of every route drawn as a trail of pale bubbles, a layer of lit links (each link's own trail with yellowish rims), and a
 /// layer of encounter icons at their authored positions. The visited path's links (dimmed) and the link to the selected node
-/// light; the whole route layer never lights. The chosen node is framed by DescentNodeSelectionMarker (brass brackets, a warm glow,
-/// a gentle bob and light drifting along its link) while the other open choices dim. A node's name shows only while the pointer is over it, on a parchment scroll that
+/// light; the whole route layer never lights. The chosen node is lit by DescentNodeSelectionMarker (a warm glow, a gentle bob and
+/// light drifting along its link) while the other open choices dim. A node's name shows only while the pointer is over it, on a parchment scroll that
 /// unrolls beside the icon (DescentNodeNameScroll); the console's detail names the selected node for keyboard and gamepad. Selecting a reachable node (click, or moving keyboard or gamepad focus onto it) shows what it promises;
 /// Descend (or Space) sends the choice to the controller with the map revision it was drawn from. It renders the controller's
 /// DescentMapRuntime and never decides guarantees, reachability or creatures.
@@ -32,7 +32,7 @@ public sealed class DescentMapView : MonoBehaviour
     [SerializeField] private Button nodeTemplate;
     [Tooltip("Painted encounter icons, by node label (DescentGuarantee.Label). A node whose label has none keeps its coloured marker.")]
     [SerializeField] private NodeIcon[] nodeIcons = Array.Empty<NodeIcon>();
-    [Tooltip("Frames the chosen node: brackets, glow, bob and the drifting light along its link.")]
+    [Tooltip("Lights the chosen node: glow, bob and the drifting light along its link.")]
     [SerializeField] private DescentNodeSelectionMarker selectionMarker;
     [Header("Machine")]
     [SerializeField] private TMP_Text title, haul, notice, routesOpen, detail;
@@ -56,7 +56,7 @@ public sealed class DescentMapView : MonoBehaviour
         public Sprite Icon;
     }
 
-    /// <summary>Content-unit size of a painted icon, and how much a selected one grows (the selection marker frames it).</summary>
+    /// <summary>Content-unit size of a painted icon, and how much a selected one grows (the selection marker also lights it).</summary>
     public const float IconSize = 64, SelectedIconScale = 1.15f;
     /// <summary>The tint of the open choices that are not chosen, so the chosen stone stands out among them.</summary>
     public static readonly Color DimmedChoice = new Color(.62f, .62f, .62f, 1);
@@ -190,7 +190,7 @@ public sealed class DescentMapView : MonoBehaviour
     }
 
     /// <summary>
-    /// The chosen node and the lit links: the selection marker frames the chosen stone (a node without a painted icon keeps its
+    /// The chosen node and the lit links: the selection marker lights the chosen stone (a node without a painted icon keeps its
     /// halo) and the other open choices dim; every link already travelled lights dimmed, and the one link from the current
     /// position to the chosen node lights with light drifting toward it. Every other link stays the quiet route layer.
     /// </summary>
@@ -233,7 +233,7 @@ public sealed class DescentMapView : MonoBehaviour
         return new Vector2(center.x - bounds.x, bounds.height - (center.y - bounds.y));
     }
 
-    /// <summary>The marker framing the chosen node (validation and tests).</summary>
+    /// <summary>The marker lighting the chosen node (validation and tests).</summary>
     public DescentNodeSelectionMarker SelectionMarker => selectionMarker;
 
     /// <summary>Keyboard or gamepad focus moving onto a reachable node selects it, like a click.</summary>
