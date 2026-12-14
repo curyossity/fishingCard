@@ -6,10 +6,10 @@ using UnityEngine;
 public sealed class LandingChallengeProfile : ScriptableObject
 {
     [SerializeField, Min(1)] private int attempts = 4;
-    [SerializeField, Min(1)] private int defaultResistance = 35;
-    [SerializeField, Min(0)] private int resistancePerDepth = 8;
+    [SerializeField, Min(1)] private int defaultResistance = 40;
+    [SerializeField, Min(0)] private int resistancePerDepth = 10;
     [Tooltip("Compounding Resistance growth per depth descended (1 = none). It widens the gap between depths so Resistance keeps pace with a rig whose score compounds.")]
-    [SerializeField, Min(1)] private float resistanceGrowth = 1.09f;
+    [SerializeField, Min(1)] private float resistanceGrowth = 1.12f;
     [Header("Precision Scoring")]
     [Tooltip("Accuracy base for a hit at the very edge of the zone; it grows linearly to the maximum at the center.")]
     [SerializeField, Min(0)] private float minimumPoints = 1;
