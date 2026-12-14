@@ -99,3 +99,25 @@ With that switch, `RigBuildingSceneChecks.Begin` passed 121 assertions, run to a
 - **Contract bookmark:** the Black Market bookmark is not shown on the map screen.
 - **Not run with this change:** the other slot-path live checks.
 - **Human checks:** a person still needs to play a full biome, try gamepad navigation of the map, and judge the pacing of 10 or more encounters per biome.
+
+## Chosen-node marker (14 December 2026)
+
+The chosen node is now framed by `DescentNodeSelectionMarker`. Brass corner brackets snap in and breathe, a warm lamp glow lights the water behind the stone, the stone bobs, light drifts along the link toward it, and the other open choices dim. It replaces a 15% grow that was hard to see.
+
+**`DescentSelectionMarkerChecks.ValidateBehaviour`** (Fishing Cards → Validation → Branching Descent (Selection Marker)) is an edit-mode check on disposable objects. It passed 13 assertions, covering:
+- **Brackets:** they start wide, overshoot as they snap in, settle on their frame and breathe out.
+- **Layering:** the glow is just behind the chosen node and the brackets just in front, also after the choice moves.
+- **Stone:** the chosen stone bobs, and returns to rest when the choice moves or the marker hides.
+- **Link:** the chosen link drifts toward the node on its own copy of `RouteFlow.mat`, and returns to plain when the choice moves.
+- **Reduced motion:** nothing moves and the link does not drift, but the brackets and glow still show.
+
+**`DescentMapChecks.ValidateAssets`** (passed 42 assertions) also checks that the marker is authored:
+- hidden brackets (point-filtered, nine-sliced) and an additive glow in the icon layer;
+- the drifting-light material on its shader.
+
+**`DescentMapChecks.Begin` (live)** passed 47 assertions on Kelp Fork, with `ValidateRules` passing 115. It checks the marker in play:
+- It frames the chosen first node and the other open choices dim.
+- After the first encounter the chosen link drifts.
+- Choosing another node moves the marker and leaves no stone lifted or link drifting behind.
+
+The run's captures were restored afterwards, so the images in this folder still show the earlier map.

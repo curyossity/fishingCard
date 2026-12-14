@@ -30,6 +30,13 @@ public static class DescentMapSetup
     public const string KelpForkArtPath = CoastalRoot + "KelpForkArt.asset";
     /// <summary>Painted encounter icons (Tools/Art/make_navigate_node_icons.py): node-&lt;label&gt;.png for each node label that has one.</summary>
     public const string NodeIconRoot = ArtRoot + "Nodes/";
+    /// <summary>The chosen node's marker art (Tools/Art/make_navigate_selection.py): selection-brackets.png and selection-glow.png.</summary>
+    public const string SelectionRoot = ArtRoot + "Selection/";
+    /// <summary>The material the chosen link's drifting light is drawn with (Deepwater/UI Route Flow).</summary>
+    public const string RouteFlowMaterialPath = TackleArtSetup.Root + "Materials/RouteFlow.mat";
+    /// <summary>The brackets' nine-slice border (art pixels) and how many content units one art pixel covers.</summary>
+    public const int BracketBorder = 16;
+    public const float BracketUnitsPerPixel = 2;
     /// <summary>The name scroll's unroll frames (Tools/Art/make_navigate_name_scroll.py): name-scroll-00..11.png and name-scroll.json.</summary>
     public const string NameScrollRoot = ArtRoot + "NameScroll/";
     /// <summary>Map content units per name-scroll frame pixel: the open strip is about 1.6 icons wide, as in the owner's preview.</summary>
@@ -180,6 +187,11 @@ public static class DescentMapSetup
         foreach (string file in Directory.GetFiles(KelpForkArtRoot + "Routes", "route-*.png")) Import(file.Replace('\\', '/'), FilterMode.Bilinear, 2048);
         if (!File.Exists(NameScrollRoot + "name-scroll.json")) throw new InvalidOperationException("Generate the name scroll first (Tools/Art/make_navigate_name_scroll.py).");
         foreach (string frame in NameScrollFrames()) Import(frame, FilterMode.Bilinear, 2048);
+        if (!File.Exists(SelectionRoot + "selection-brackets.png") || !File.Exists(SelectionRoot + "selection-glow.png"))
+            throw new InvalidOperationException("Generate the selection marker first (Tools/Art/make_navigate_selection.py).");
+        Import(SelectionRoot + "selection-brackets.png", FilterMode.Point, 2048);
+        SetBorder(SelectionRoot + "selection-brackets.png", new Vector4(BracketBorder, BracketBorder, BracketBorder, BracketBorder));
+        Import(SelectionRoot + "selection-glow.png", FilterMode.Bilinear, 2048);
         foreach (string label in IconLabels)
         {
             if (!File.Exists(NodeIconPath(label))) throw new InvalidOperationException("Generate the Navigate node icons first (Tools/Art/make_navigate_node_icons.py).");
@@ -224,6 +236,45 @@ public static class DescentMapSetup
         importer.maxTextureSize = maxSize; importer.textureCompression = TextureImporterCompression.Uncompressed;
         importer.ReadTextureSettings(settings); settings.spriteMeshType = SpriteMeshType.FullRect; importer.SetTextureSettings(settings);
         importer.SaveAndReimport();
+    }
+
+    /// <summary>Gives an imported sprite its nine-slice border, re-importing only when it differs.</summary>
+    private static void SetBorder(string path, Vector4 border)
+    {
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (importer.spriteBorder == border) return;
+        importer.spriteBorder = border; importer.SaveAndReimport();
+    }
+
+    /// <summary>The chosen link's drifting-light material, created once and kept on its shader.</summary>
+    private static Material RouteFlowMaterial()
+    {
+        var shader = Shader.Find("Deepwater/UI Route Flow") ?? throw new InvalidOperationException("Missing shader Deepwater/UI Route Flow.");
+        var material = AssetDatabase.LoadAssetAtPath<Material>(RouteFlowMaterialPath);
+        if (material == null) { material = new Material(shader) { name = "RouteFlow" }; AssetDatabase.CreateAsset(material, RouteFlowMaterialPath); }
+        else if (material.shader != shader) { material.shader = shader; EditorUtility.SetDirty(material); }
+        return material;
+    }
+
+    /// <summary>
+    /// The chosen node's marker in the icon layer: a warm additive glow (drawn behind the chosen node) and brass corner brackets
+    /// (drawn in front of it, nine-sliced at two content units per art pixel), animated by DescentNodeSelectionMarker, which
+    /// also gives the chosen link its drifting light.
+    /// </summary>
+    private static DescentNodeSelectionMarker SelectionMarker(RectTransform layer)
+    {
+        var glow = Rect(layer, "Selection glow", new Rect(0, 0, 170, 170)).gameObject.AddComponent<Image>();
+        glow.raycastTarget = false; glow.sprite = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(SelectionRoot + "selection-glow.png");
+        glow.material = TackleBlackMarketSetup.CandleLightMaterial(); glow.rectTransform.pivot = new Vector2(.5f, .5f); glow.enabled = false;
+        var brackets = Rect(layer, "Selection brackets", new Rect(0, 0, 88, 88)).gameObject.AddComponent<Image>();
+        brackets.raycastTarget = false; brackets.sprite = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(SelectionRoot + "selection-brackets.png");
+        brackets.type = Image.Type.Sliced; brackets.fillCenter = false; brackets.pixelsPerUnitMultiplier = 1 / BracketUnitsPerPixel;
+        brackets.rectTransform.pivot = new Vector2(.5f, .5f); brackets.enabled = false;
+        var marker = brackets.gameObject.AddComponent<DescentNodeSelectionMarker>();
+        var data = new SerializedObject(marker);
+        Bind(data, "brackets", brackets); Bind(data, "glow", glow); Bind(data, "routeFlow", RouteFlowMaterial());
+        data.ApplyModifiedPropertiesWithoutUndo();
+        return marker;
     }
 
     /// <summary>
@@ -296,6 +347,7 @@ public static class DescentMapSetup
             route.raycastTarget = false; route.gameObject.SetActive(false);
             var nodeLayer = Stretch(content, "Encounter icons");
             var node = NodeTemplate(nodeLayer);
+            var marker = SelectionMarker(nodeLayer);
             var housing = Rect(stage, "Navigate machine", TackleMachineGeometry.StageBounds).gameObject.AddComponent<Image>();
             housing.sprite = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(MachinePath); housing.raycastTarget = false;
 
@@ -314,6 +366,7 @@ public static class DescentMapSetup
 
             Bind(view, "scroll", scroll); Bind(view, "content", content); Bind(view, "mapBackground", background); Bind(view, "mapConnections", connections);
             Bind(view, "routeLayer", routeLayer); Bind(view, "nodeLayer", nodeLayer); Bind(view, "routeTemplate", route); Bind(view, "nodeTemplate", node);
+            Bind(view, "selectionMarker", marker);
             var icons = view.FindProperty("nodeIcons"); icons.arraySize = IconLabels.Length;
             for (int i = 0; i < IconLabels.Length; i++)
             {

@@ -11,7 +11,8 @@ using UnityEngine.UI;
 /// template's painted map (DescentMapArt) fills the machine's window as one scrolling content: the biome painting, its quiet
 /// layer of every route drawn as a trail of pale bubbles, a layer of lit links (each link's own trail with yellowish rims), and a
 /// layer of encounter icons at their authored positions. The visited path's links (dimmed) and the link to the selected node
-/// light; the whole route layer never lights. A node's name shows only while the pointer is over it, on a parchment scroll that
+/// light; the whole route layer never lights. The chosen node is framed by DescentNodeSelectionMarker (brass brackets, a warm glow,
+/// a gentle bob and light drifting along its link) while the other open choices dim. A node's name shows only while the pointer is over it, on a parchment scroll that
 /// unrolls beside the icon (DescentNodeNameScroll); the console's detail names the selected node for keyboard and gamepad. Selecting a reachable node (click, or moving keyboard or gamepad focus onto it) shows what it promises;
 /// Descend (or Space) sends the choice to the controller with the map revision it was drawn from. It renders the controller's
 /// DescentMapRuntime and never decides guarantees, reachability or creatures.
@@ -31,6 +32,8 @@ public sealed class DescentMapView : MonoBehaviour
     [SerializeField] private Button nodeTemplate;
     [Tooltip("Painted encounter icons, by node label (DescentGuarantee.Label). A node whose label has none keeps its coloured marker.")]
     [SerializeField] private NodeIcon[] nodeIcons = Array.Empty<NodeIcon>();
+    [Tooltip("Frames the chosen node: brackets, glow, bob and the drifting light along its link.")]
+    [SerializeField] private DescentNodeSelectionMarker selectionMarker;
     [Header("Machine")]
     [SerializeField] private TMP_Text title, haul, notice, routesOpen, detail;
     [SerializeField] private Button descend;
@@ -53,8 +56,10 @@ public sealed class DescentMapView : MonoBehaviour
         public Sprite Icon;
     }
 
-    /// <summary>Content-unit size of a painted icon, and how much a selected one grows (it has no ring or halo).</summary>
+    /// <summary>Content-unit size of a painted icon, and how much a selected one grows (the selection marker frames it).</summary>
     public const float IconSize = 64, SelectedIconScale = 1.15f;
+    /// <summary>The tint of the open choices that are not chosen, so the chosen stone stands out among them.</summary>
+    public static readonly Color DimmedChoice = new Color(.62f, .62f, .62f, 1);
 
     /// <summary>Ring and halo colours, and the lit-link tints: a lit trail's rims are painted yellow, so the link to the selected node
     /// shows it as painted and a travelled link is dimmed and partly transparent, so the choice ahead stays the brightest.</summary>
@@ -118,6 +123,7 @@ public sealed class DescentMapView : MonoBehaviour
     /// <summary>Lays a newly generated map's painting, highlight layers and icons into the window's content.</summary>
     private void Build(DescentMapRuntime map)
     {
+        if (selectionMarker != null) selectionMarker.Hide();
         foreach (var button in nodeButtons) if (button != null) Destroy(button.gameObject);
         foreach (var route in routes.Values) if (route != null) Destroy(route.gameObject);
         nodeButtons.Clear(); routes.Clear();
@@ -184,26 +190,51 @@ public sealed class DescentMapView : MonoBehaviour
     }
 
     /// <summary>
-    /// The selected icon's halo, and the lit links: every link already travelled, and the one link from the current position to
-    /// the selected node. Each lights along its own bubble trail; every other link stays the quiet route layer.
+    /// The chosen node and the lit links: the selection marker frames the chosen stone (a node without a painted icon keeps its
+    /// halo) and the other open choices dim; every link already travelled lights dimmed, and the one link from the current
+    /// position to the chosen node lights with light drifting toward it. Every other link stays the quiet route layer.
     /// </summary>
     private void ShowSelection(DescentMapRuntime map)
     {
         var reachable = Reachable(map);
+        bool any = reachable.Contains(selected);
         for (int i = 0; i < nodeButtons.Count; i++)
         {
-            bool chosen = i == selected && reachable.Contains(i), icon = HasIcon(i);
+            bool chosen = i == selected && any, icon = HasIcon(i);
             nodeButtons[i].transform.Find("Selection").GetComponent<Image>().enabled = chosen && !icon;
-            nodeButtons[i].transform.Find("Icon").localScale = Vector3.one * (chosen && icon ? SelectedIconScale : 1);
+            var face = nodeButtons[i].transform.Find("Icon");
+            face.localScale = Vector3.one * (chosen && icon ? SelectedIconScale : 1);
+            face.GetComponent<Image>().color = any && !chosen && reachable.Contains(i) ? DimmedChoice : Color.white;
         }
+        Image chosenRoute = null;
         foreach (var entry in routes)
         {
             var a = map.Nodes[entry.Key.from]; var b = map.Nodes[entry.Key.to];
-            bool travelled = a.Visited && b.Visited, chosen = entry.Key.from == map.CurrentIndex && entry.Key.to == selected && reachable.Contains(selected);
+            bool travelled = a.Visited && b.Visited, chosen = entry.Key.from == map.CurrentIndex && entry.Key.to == selected && any;
             entry.Value.gameObject.SetActive(travelled || chosen);
             entry.Value.color = chosen ? Selected : Travelled;
+            if (chosen) chosenRoute = entry.Value;
         }
+        if (selectionMarker == null) return;
+        if (!any || !HasIcon(selected)) { selectionMarker.Hide(); return; }
+        Vector2 from = default, to = default;
+        if (chosenRoute != null)
+        {
+            var source = map.Art.FindRoute(map.Current.Id, map.Nodes[selected].Id);
+            from = RouteUnits(map, map.Current.Id, source.Rect); to = RouteUnits(map, map.Nodes[selected].Id, source.Rect);
+        }
+        selectionMarker.Show((RectTransform)nodeButtons[selected].transform, (RectTransform)nodeButtons[selected].transform.Find("Icon"), chosenRoute, from, to);
     }
+
+    /// <summary>A node's centre in a link sprite's own units (origin at the sprite's bottom-left, y up).</summary>
+    private static Vector2 RouteUnits(DescentMapRuntime map, string nodeId, Rect bounds)
+    {
+        map.Art.TryGetCenter(nodeId, out var center);
+        return new Vector2(center.x - bounds.x, bounds.height - (center.y - bounds.y));
+    }
+
+    /// <summary>The marker framing the chosen node (validation and tests).</summary>
+    public DescentNodeSelectionMarker SelectionMarker => selectionMarker;
 
     /// <summary>Keyboard or gamepad focus moving onto a reachable node selects it, like a click.</summary>
     private void Update()
