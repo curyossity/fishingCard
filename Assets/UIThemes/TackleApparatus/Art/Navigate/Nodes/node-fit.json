@@ -1,0 +1,501 @@
+{
+  "stones": [
+    "split-basalt",
+    "water-worn-slate",
+    "layered-shale",
+    "broken-ledge",
+    "mossed-slate"
+  ],
+  "runes": [
+    {
+      "label": "Schooling",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": -0.0390625,
+          "y": -0.015625
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 0.94,
+          "x": -0.0859375,
+          "y": 0.0390625
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": -0.0703125,
+          "y": 0.03125
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": -0.0234375,
+          "y": 0.0234375
+        }
+      ]
+    },
+    {
+      "label": "Predator",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": -0.0390625,
+          "y": 0.0
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 1,
+          "x": -0.03125,
+          "y": 0.03125
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": -0.0078125,
+          "y": 0.0
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "label": "Anchored",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0078125,
+          "y": -0.015625
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.015625
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "label": "Armored",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "label": "Elusive",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": -0.0078125,
+          "y": -0.015625
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.015625
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 0.88,
+          "x": -0.0390625,
+          "y": 0.03125
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": -0.0390625,
+          "y": 0.03125
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": -0.0078125,
+          "y": 0.015625
+        }
+      ]
+    },
+    {
+      "label": "Common",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 0.96,
+          "x": -0.0703125,
+          "y": 0.046875
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": -0.0390625,
+          "y": 0.0390625
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": -0.015625,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "label": "Uncommon",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 0.96,
+          "x": -0.0703125,
+          "y": 0.046875
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": -0.0390625,
+          "y": 0.0390625
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": -0.015625,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "label": "Rare",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 0.96,
+          "x": -0.0703125,
+          "y": 0.046875
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": -0.0390625,
+          "y": 0.0390625
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": -0.015625,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "label": "Legendary",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 0.96,
+          "x": -0.0703125,
+          "y": 0.046875
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": -0.0390625,
+          "y": 0.0390625
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": -0.015625,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "label": "Upgrade",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0,
+          "y": -0.0078125
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0078125
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 1,
+          "x": -0.0703125,
+          "y": 0.0625
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": -0.0390625,
+          "y": 0.0390625
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": -0.015625,
+          "y": 0.015625
+        }
+      ]
+    },
+    {
+      "label": "New Species",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0625
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": -0.015625,
+          "y": 0.03125
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "label": "High Value",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0,
+          "y": -0.0078125
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 1,
+          "x": -0.0234375,
+          "y": 0.015625
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "label": "Unknown",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0,
+          "y": -0.03125
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.015625
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ]
+    },
+    {
+      "label": "Apex",
+      "fits": [
+        {
+          "stone": "split-basalt",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "water-worn-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        },
+        {
+          "stone": "layered-shale",
+          "scale": 1,
+          "x": -0.0625,
+          "y": 0.03125
+        },
+        {
+          "stone": "broken-ledge",
+          "scale": 1,
+          "x": -0.03125,
+          "y": 0.0078125
+        },
+        {
+          "stone": "mossed-slate",
+          "scale": 1,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ]
+    }
+  ]
+}

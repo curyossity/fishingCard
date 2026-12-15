@@ -172,7 +172,19 @@ public static class DescentMapChecks
         var data = new SerializedObject(marker);
         if (!((UnityEngine.UI.Image)data.FindProperty("glow").objectReferenceValue).enabled) return false;
         var open = new HashSet<int>(map.Reachable().Select(n => n.Index));
-        return open.All(i => spots[i].transform.Find("Icon").GetComponent<UnityEngine.UI.Image>().color == (i == chosen ? Color.white : DescentMapView.DimmedChoice));
+        return open.All(i =>
+        {
+            var tint = i == chosen ? Color.white : DescentMapView.DimmedChoice;
+            return spots[i].transform.Find("Icon").GetComponent<UnityEngine.UI.Image>().color == tint && view.NodeRune(i).color == tint;
+        });
+    }
+
+    /// <summary>Whether a node's rune shows its label's sprite at that rune's fit on the node's stone.</summary>
+    private static bool RuneFitted(DescentMapView view, DescentMapRuntime.Node node, int stone, Sprite painted)
+    {
+        var rune = view.NodeRune(node.Index); var fit = view.FitFor(node.Guarantee, stone);
+        return rune.enabled && rune.sprite == painted && rune.rectTransform.rect.width == DescentMapView.IconSize
+            && rune.rectTransform.anchoredPosition == fit.Offset * DescentMapView.IconSize && rune.rectTransform.localScale == new Vector3(fit.Scale, fit.Scale, 1);
     }
 
     /// <summary>Profile, templates, map screen and the comparison scene's bindings. Returns the assertion count.</summary>
@@ -263,6 +275,28 @@ public static class DescentMapChecks
             return entry.FindPropertyRelative("Label").stringValue == DescentMapSetup.IconLabels[i] && sprite != null && AssetDatabase.GetAssetPath(sprite) == path
                 && importer.filterMode == FilterMode.Bilinear && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed;
         }), "A painted node icon is missing, misbound or imported lossy.");
+        // The stones: every one the art script lists, bound in its order and imported like the runes; each rune has a positive
+        // fit on every stone, and the template's rune sits hidden on the stone image so it grows and bobs with it.
+        var fitFile = DescentMapSetup.NodeFit(); var stonePaths = DescentMapSetup.NodeStonePaths(); var stoneList = view.FindProperty("nodeStones");
+        Check(stonePaths.Length == 5 && stoneList.arraySize == stonePaths.Length && Enumerable.Range(0, stonePaths.Length).All(i =>
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(stonePaths[i]);
+            return AssetDatabase.GetAssetPath(stoneList.GetArrayElementAtIndex(i).objectReferenceValue) == stonePaths[i]
+                && importer.filterMode == FilterMode.Bilinear && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed;
+        }), "A node stone is missing, misbound or imported lossy.");
+        Check(Enumerable.Range(0, nodeIcons.arraySize).All(i =>
+        {
+            var fits = nodeIcons.GetArrayElementAtIndex(i).FindPropertyRelative("Fits");
+            var source = fitFile.runes.FirstOrDefault(r => string.Equals(r.label, DescentMapSetup.IconLabels[i], StringComparison.OrdinalIgnoreCase));
+            return source != null && fits.arraySize == stonePaths.Length && Enumerable.Range(0, fits.arraySize).All(k =>
+            {
+                var fit = fits.GetArrayElementAtIndex(k); var want = source.fits.First(f => f.stone == fitFile.stones[k]);
+                return fit.FindPropertyRelative("Scale").floatValue == want.scale && want.scale > 0
+                    && fit.FindPropertyRelative("Offset").vector2Value == new Vector2(want.x, want.y);
+            });
+        }), "A rune has no fit, or the wrong fit, for a stone.");
+        var runeImage = iconImage != null ? iconImage.transform.Find("Rune")?.GetComponent<UnityEngine.UI.Image>() : null;
+        Check(runeImage != null && !runeImage.enabled && !runeImage.raycastTarget, "The node template's stone has no hidden rune image.");
         var hit = node.GetComponent<UnityEngine.UI.Image>(); var halo = node.transform.Find("Selection");
         Check(hit != null && hit.raycastTarget && halo != null && !halo.GetComponent<UnityEngine.UI.Image>().enabled,
             "The node template has no pointer hit area or no hidden selection halo.");
@@ -314,13 +348,19 @@ public static class DescentMapChecks
         Check(Lit(mapView, spots, map), "The chosen first node is not lit, or the other choices are not dimmed.");
         // Every placed kind has a painted stone; only a label without one (Treasure, never placed) would keep its coloured dot.
         Check(map.Nodes.All(n => DescentMapSetup.IconLabels.Contains(n.Guarantee.Label, StringComparer.OrdinalIgnoreCase)), "A placed node's label has no painted icon.");
+        // Each stone is the one its reading-order place gives it (neighbours along a depth differ, and all five appear), with the
+        // node's rune on it at that rune's fit for that stone.
+        var stones = DescentMapView.StoneOrder(map, mapView.NodeStones.Count);
+        Check(map.Nodes.GroupBy(n => n.Row).All(row => row.Select(n => stones[n.Index]).Distinct().Count() == row.Count())
+            && stones.Distinct().Count() == mapView.NodeStones.Count, "The node stones repeat along a depth, or a stone never appears.");
         Check(map.Nodes.All(n =>
         {
             var face = mapView.NodeFace(n.Index); var marker = spots[n.Index].transform.Find("Marker").GetComponent<UnityEngine.UI.Image>();
             var painted = mapView.IconFor(n.Guarantee);
             bool iconTag = DescentMapSetup.IconLabels.Contains(n.Guarantee.Label, StringComparer.OrdinalIgnoreCase);
             return iconTag == (painted != null) && (painted != null
-                ? face.name == "Icon" && face.sprite == painted && !marker.enabled && ((RectTransform)face.transform).rect.width == DescentMapView.IconSize
+                ? face.name == "Icon" && face.sprite == mapView.NodeStones[stones[n.Index]] && !marker.enabled && ((RectTransform)face.transform).rect.width == DescentMapView.IconSize
+                  && RuneFitted(mapView, n, stones[n.Index], painted)
                   && !spots[n.Index].transform.Find("Ring").GetComponent<UnityEngine.UI.Image>().enabled
                   && !spots[n.Index].transform.Find("Selection").GetComponent<UnityEngine.UI.Image>().enabled
                 : face == marker && marker.enabled);

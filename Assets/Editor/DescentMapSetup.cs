@@ -28,7 +28,8 @@ public static class DescentMapSetup
     public const string MachinePath = ArtRoot + "navigate-machine.png";
     public const string KelpForkArtRoot = ArtRoot + "KelpFork/";
     public const string KelpForkArtPath = CoastalRoot + "KelpForkArt.asset";
-    /// <summary>Painted encounter icons (Tools/Art/make_navigate_node_icons.py): node-&lt;label&gt;.png for each node label that has one.</summary>
+    /// <summary>Painted encounter runes (Tools/Art/make_navigate_node_icons.py): node-&lt;label&gt;.png for each node label that has one,
+    /// the stones they are laid on (Stones/stone-&lt;stone&gt;.png) and each rune's fit on each stone (node-fit.json).</summary>
     public const string NodeIconRoot = ArtRoot + "Nodes/";
     /// <summary>The chosen node's glow (Tools/Art/make_navigate_selection.py): selection-glow.png.</summary>
     public const string SelectionRoot = ArtRoot + "Selection/";
@@ -187,10 +188,11 @@ public static class DescentMapSetup
         if (!File.Exists(SelectionRoot + "selection-glow.png"))
             throw new InvalidOperationException("Generate the selection glow first (Tools/Art/make_navigate_selection.py).");
         Import(SelectionRoot + "selection-glow.png", FilterMode.Bilinear, 2048);
-        foreach (string label in IconLabels)
+        if (!File.Exists(NodeFitPath)) throw new InvalidOperationException("Generate the Navigate node icons first (Tools/Art/make_navigate_node_icons.py).");
+        foreach (string path in IconLabels.Select(NodeIconPath).Concat(NodeStonePaths()))
         {
-            if (!File.Exists(NodeIconPath(label))) throw new InvalidOperationException("Generate the Navigate node icons first (Tools/Art/make_navigate_node_icons.py).");
-            Import(NodeIconPath(label), FilterMode.Bilinear, 2048);
+            if (!File.Exists(path)) throw new InvalidOperationException("Generate the Navigate node icons first (Tools/Art/make_navigate_node_icons.py).");
+            Import(path, FilterMode.Bilinear, 2048);
         }
         var layout = Layout();
         var machine = AssetDatabase.LoadAssetAtPath<Sprite>(MachinePath);
@@ -201,8 +203,21 @@ public static class DescentMapSetup
         MapWindow = UnityEngine.Rect.MinMaxRect(Mathf.Floor(left) - 2, Mathf.Floor(top) - 2, Mathf.Ceil(left + w[2] * scale) + 2, Mathf.Ceil(top + w[3] * scale) + 2);
     }
 
-    /// <summary>The prepared icon file for nodes with this label.</summary>
+    /// <summary>The prepared rune file for nodes with this label.</summary>
     public static string NodeIconPath(string label) => NodeIconRoot + "node-" + label.ToLowerInvariant().Replace(' ', '-') + ".png";
+
+    /// <summary>Each rune's fit on each stone, written by the art script.</summary>
+    public const string NodeFitPath = NodeIconRoot + "node-fit.json";
+
+    /// <summary>The stone files, in the order nodes cycle through them.</summary>
+    public static string[] NodeStonePaths() => NodeFit().stones.Select(s => NodeIconRoot + "Stones/stone-" + s + ".png").ToArray();
+
+    /// <summary>The art script's stone order and rune fits.</summary>
+    public static NodeFitFile NodeFit() => JsonUtility.FromJson<NodeFitFile>(File.ReadAllText(NodeFitPath));
+
+    [Serializable] public sealed class NodeFitFile { public string[] stones; public RuneFits[] runes; }
+    [Serializable] public sealed class RuneFits { public string label; public StoneFit[] fits; }
+    [Serializable] public sealed class StoneFit { public string stone; public float scale, x, y; }
 
     /// <summary>The name scroll's frame files, in order.</summary>
     public static string[] NameScrollFrames() =>
@@ -349,12 +364,27 @@ public static class DescentMapSetup
             Bind(view, "scroll", scroll); Bind(view, "content", content); Bind(view, "mapBackground", background); Bind(view, "mapConnections", connections);
             Bind(view, "routeLayer", routeLayer); Bind(view, "nodeLayer", nodeLayer); Bind(view, "routeTemplate", route); Bind(view, "nodeTemplate", node);
             Bind(view, "selectionMarker", marker);
+            var fitFile = NodeFit();
+            var stonePaths = NodeStonePaths();
+            var stones = view.FindProperty("nodeStones"); stones.arraySize = stonePaths.Length;
+            for (int i = 0; i < stonePaths.Length; i++)
+                stones.GetArrayElementAtIndex(i).objectReferenceValue = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(stonePaths[i]);
             var icons = view.FindProperty("nodeIcons"); icons.arraySize = IconLabels.Length;
             for (int i = 0; i < IconLabels.Length; i++)
             {
                 var entry = icons.GetArrayElementAtIndex(i);
                 entry.FindPropertyRelative("Label").stringValue = IconLabels[i];
                 entry.FindPropertyRelative("Icon").objectReferenceValue = AssetDatabase.LoadAssetAtPath<UnityEngine.Sprite>(NodeIconPath(IconLabels[i]));
+                var rune = fitFile.runes.FirstOrDefault(r => string.Equals(r.label, IconLabels[i], StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidOperationException("node-fit.json has no fit for " + IconLabels[i] + ".");
+                var fits = entry.FindPropertyRelative("Fits"); fits.arraySize = fitFile.stones.Length;
+                for (int k = 0; k < fitFile.stones.Length; k++)
+                {
+                    var stoneFit = rune.fits.FirstOrDefault(f => f.stone == fitFile.stones[k])
+                        ?? throw new InvalidOperationException("node-fit.json has no fit for " + IconLabels[i] + " on " + fitFile.stones[k] + ".");
+                    fits.GetArrayElementAtIndex(k).FindPropertyRelative("Scale").floatValue = stoneFit.scale;
+                    fits.GetArrayElementAtIndex(k).FindPropertyRelative("Offset").vector2Value = new Vector2(stoneFit.x, stoneFit.y);
+                }
             }
             Bind(view, "title", title); Bind(view, "haul", haul); Bind(view, "notice", notice); Bind(view, "routesOpen", routesOpen); Bind(view, "detail", detail);
             Bind(view, "descend", descend); Bind(view, "descendLabel", descendLabel);
@@ -387,6 +417,8 @@ public static class DescentMapSetup
         var marker = Circle(rect, "Marker", new Rect(16, 16, 44, 44));
         // A painted icon for nodes whose kind has one; the view enables it (and hides the marker) per node.
         var icon = Rect(rect, "Icon", new Rect(6, 6, 64, 64)).gameObject.AddComponent<Image>(); icon.raycastTarget = false; icon.preserveAspect = true; icon.enabled = false;
+        // The rune laid on the stone, a child so it grows and bobs with it; the view fits it to the node's stone.
+        var rune = Rect(icon.rectTransform, "Rune", new Rect(0, 0, 64, 64)).gameObject.AddComponent<Image>(); rune.raycastTarget = false; rune.preserveAspect = true; rune.enabled = false;
         var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic = marker; button.transition = Selectable.Transition.ColorTint;
         var colors = button.colors; colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f); colors.disabledColor = Color.white; button.colors = colors;
         // The name scroll: each frame keeps its whole cell, vertically centred on the node, its left edge just right of the icon.

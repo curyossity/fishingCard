@@ -30,8 +30,10 @@ public sealed class DescentMapView : MonoBehaviour
     [SerializeField] private Image routeTemplate;
     [Tooltip("Inactive node template: a Button with 'Selection', 'Ring', 'Marker' and 'Icon' Images and a DescentNodeNameScroll.")]
     [SerializeField] private Button nodeTemplate;
-    [Tooltip("Painted encounter icons, by node label (DescentGuarantee.Label). A node whose label has none keeps its coloured marker.")]
+    [Tooltip("Painted encounter runes, by node label (DescentGuarantee.Label), each fitted to every stone. A node whose label has none keeps its coloured marker.")]
     [SerializeField] private NodeIcon[] nodeIcons = Array.Empty<NodeIcon>();
+    [Tooltip("The carved stones a rune is laid on; the nodes of a map cycle through them in reading order.")]
+    [SerializeField] private Sprite[] nodeStones = Array.Empty<Sprite>();
     [Tooltip("Lights the chosen node: glow, bob and the drifting light along its link.")]
     [SerializeField] private DescentNodeSelectionMarker selectionMarker;
     [Header("Machine")]
@@ -48,12 +50,23 @@ public sealed class DescentMapView : MonoBehaviour
     [Tooltip("Where in the window (0 top .. 1 bottom) the nodes to choose from are scrolled to.")]
     [SerializeField, Range(0, 1)] private float focusHeight = .62f;
 
-    /// <summary>One painted encounter icon and the node label (a creature tag, a rarity or an encounter kind) that shows it.</summary>
+    /// <summary>One painted encounter rune, the node label (a creature tag, a rarity or an encounter kind) that shows it, and
+    /// where it sits on each stone (Fits[i] belongs to nodeStones[i]).</summary>
     [Serializable]
     public struct NodeIcon
     {
         public string Label;
         public Sprite Icon;
+        public RuneFit[] Fits;
+    }
+
+    /// <summary>A rune's placement on one stone so the whole rune lies on the stone's flat face: its scale about the node's centre
+    /// and its offset as a fraction of the node's size (y up).</summary>
+    [Serializable]
+    public struct RuneFit
+    {
+        public float Scale;
+        public Vector2 Offset;
     }
 
     /// <summary>Content-unit size of a painted icon, and how much a selected one grows (the selection marker also lights it).</summary>
@@ -146,6 +159,7 @@ public sealed class DescentMapView : MonoBehaviour
                 line.gameObject.SetActive(false);
                 routes[(node.Index, next)] = line;
             }
+        var stones = StoneOrder(map, nodeStones != null ? nodeStones.Length : 0);
         foreach (var node in map.Nodes)
         {
             var button = Instantiate(nodeTemplate, nodeLayer); button.gameObject.SetActive(true); button.name = "Node " + node.Id;
@@ -153,14 +167,21 @@ public sealed class DescentMapView : MonoBehaviour
             ((RectTransform)button.transform).anchoredPosition = new Vector2(center.x, -center.y);
             var marker = button.transform.Find("Marker").GetComponent<Image>();
             marker.color = KindColor(node.Guarantee.Kind);
-            var painted = IconFor(node.Guarantee);
+            var painted = nodeStones != null && nodeStones.Length > 0 ? IconFor(node.Guarantee) : null;
             var icon = button.transform.Find("Icon").GetComponent<Image>();
-            icon.sprite = painted; icon.enabled = painted != null; marker.enabled = painted == null;
+            var rune = icon.transform.Find("Rune").GetComponent<Image>();
+            icon.enabled = rune.enabled = painted != null; marker.enabled = painted == null;
             if (painted != null)
             {
-                // The painted stone replaces the dot and its circles: no reachable ring or selection halo; a selected icon grows.
+                // The painted stone with its rune replaces the dot and its circles: no reachable ring or selection halo; a
+                // selected stone grows, carrying its rune.
                 button.targetGraphic = icon;
                 Centre(icon.rectTransform, IconSize);
+                int stone = stones[node.Index];
+                icon.sprite = nodeStones[stone]; rune.sprite = painted;
+                var place = FitFor(node.Guarantee, stone);
+                Centre(rune.rectTransform, IconSize);
+                rune.rectTransform.anchoredPosition = place.Offset * IconSize; rune.rectTransform.localScale = new Vector3(place.Scale, place.Scale, 1);
             }
             button.GetComponent<DescentNodeNameScroll>().SetName(node.Guarantee.Label.ToUpperInvariant());
             int nodeIndex = node.Index;
@@ -204,7 +225,8 @@ public sealed class DescentMapView : MonoBehaviour
             nodeButtons[i].transform.Find("Selection").GetComponent<Image>().enabled = chosen && !icon;
             var face = nodeButtons[i].transform.Find("Icon");
             face.localScale = Vector3.one * (chosen && icon ? SelectedIconScale : 1);
-            face.GetComponent<Image>().color = any && !chosen && reachable.Contains(i) ? DimmedChoice : Color.white;
+            var tint = any && !chosen && reachable.Contains(i) ? DimmedChoice : Color.white;
+            face.GetComponent<Image>().color = tint; face.Find("Rune").GetComponent<Image>().color = tint;
         }
         Image chosenRoute = null;
         foreach (var entry in routes)
@@ -342,7 +364,7 @@ public sealed class DescentMapView : MonoBehaviour
         emptyRig.gameObject.SetActive(rig.Length == 0);
     }
 
-    /// <summary>The painted icon for a node's guarantee, or null while its kind still uses the coloured marker.</summary>
+    /// <summary>The painted rune for a node's guarantee, or null while its kind still uses the coloured marker.</summary>
     public Sprite IconFor(DescentGuarantee guarantee)
     {
         if (nodeIcons == null) return null;
@@ -350,6 +372,39 @@ public sealed class DescentMapView : MonoBehaviour
             if (entry.Icon != null && string.Equals(entry.Label, guarantee.Label, StringComparison.OrdinalIgnoreCase)) return entry.Icon;
         return null;
     }
+
+    /// <summary>
+    /// Which stone each node is carved on, by node index: the nodes in reading order (depth by depth, left to right) cycle through
+    /// the stones from a start fixed by the layout, so neighbours along a depth always differ and a layout always looks the same.
+    /// Presentation only: no gameplay randomness is consumed.
+    /// </summary>
+    public static int[] StoneOrder(DescentMapRuntime map, int stoneCount)
+    {
+        var result = new int[map.Nodes.Count];
+        if (stoneCount <= 0) return result;
+        int start = 0;
+        foreach (char c in map.TemplateId ?? "") start = (start * 31 + c) % stoneCount;
+        var order = new List<DescentMapRuntime.Node>(map.Nodes);
+        order.Sort((a, b) => a.Row != b.Row ? a.Row.CompareTo(b.Row) : a.X.CompareTo(b.X));
+        for (int i = 0; i < order.Count; i++) result[order[i].Index] = (start + i) % stoneCount;
+        return result;
+    }
+
+    /// <summary>Where a label's rune sits on a stone; centred at full size when no fit was authored.</summary>
+    public RuneFit FitFor(DescentGuarantee guarantee, int stone)
+    {
+        foreach (var entry in nodeIcons)
+            if (entry.Icon != null && string.Equals(entry.Label, guarantee.Label, StringComparison.OrdinalIgnoreCase))
+                return entry.Fits != null && stone >= 0 && stone < entry.Fits.Length ? entry.Fits[stone] : new RuneFit { Scale = 1 };
+        return new RuneFit { Scale = 1 };
+    }
+
+    /// <summary>The stone sprites nodes are carved on (validation).</summary>
+    public IReadOnlyList<Sprite> NodeStones => nodeStones;
+
+    /// <summary>The rune image laid on a node's stone (validation).</summary>
+    public Image NodeRune(int index) =>
+        index < 0 || index >= nodeButtons.Count ? null : nodeButtons[index].transform.Find("Icon/Rune").GetComponent<Image>();
 
     /// <summary>Whether a node shows a painted icon (and so has no ring or halo).</summary>
     private bool HasIcon(int index) => nodeButtons[index].transform.Find("Icon").GetComponent<Image>().enabled;

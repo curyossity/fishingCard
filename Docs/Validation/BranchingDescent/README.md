@@ -132,3 +132,10 @@ Results after the brackets were removed (14 December 2026):
 - Live check: 48 passed on Kelp Fork, 12 depths.
 
 The two live runs before that stopped at the opening "no name shows without hovering" step. That step depends on the real pointer over the Game view. The same step passed on the rerun, and the scrolls were rolled up when inspected by hand.
+
+## Layered node stones (15 December 2026)
+
+Each node is now one of five carved stones with its rune laid on the flat face, from the owner's Layered Reef Runes set.
+- **`ValidateAssets`** checks every stone is bound in the art script's order and imported without loss. It checks each rune carries its face fit for every stone, and that the template's rune sits hidden on the stone image. 45 assertions passed.
+- **The live check** checks that the stones along a depth differ and all five appear. Each node must show its reading-order stone with its rune at that rune's fit, and a dimmed choice must dim its rune too. 48 checks passed on Kelp Fork, 12 depths.
+- `ValidateRules` (115) and the selection marker check (11) still pass.

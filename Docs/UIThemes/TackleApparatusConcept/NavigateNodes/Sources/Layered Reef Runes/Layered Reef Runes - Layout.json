@@ -1,0 +1,625 @@
+{
+  "family": "Reef Runes",
+  "canvasPx": {
+    "width": 512,
+    "height": 512
+  },
+  "pivotNormalized": {
+    "x": 0.5,
+    "y": 0.5
+  },
+  "paintedStoneBoundsPx": {
+    "x": 24,
+    "y": 24,
+    "width": 464,
+    "height": 464
+  },
+  "sharedIconSafeAreaPx": {
+    "x": 110,
+    "y": 135,
+    "width": 292,
+    "height": 266
+  },
+  "layering": "Draw the stone first. Draw the icon above it with exactly the same RectTransform size, position and centered pivot. Inner padding and optical placement are in the 512 px files.",
+  "clearanceMeasurement": "Minimum conservative distance in source pixels from any visible icon pixel to the stone's outer alpha edge. All combinations use the same canvas registration.",
+  "checkedCombinations": 70,
+  "minimumIconClearancePx": 25,
+  "stones": {
+    "split-basalt": {
+      "label": "Split Basalt",
+      "file": "stones/split-basalt.png"
+    },
+    "water-worn-slate": {
+      "label": "Water-worn Slate",
+      "file": "stones/water-worn-slate.png"
+    },
+    "layered-shale": {
+      "label": "Layered Shale",
+      "file": "stones/layered-shale.png"
+    },
+    "broken-ledge": {
+      "label": "Broken Ledge",
+      "file": "stones/broken-ledge.png"
+    },
+    "mossed-slate": {
+      "label": "Mossed Slate",
+      "file": "stones/mossed-slate.png"
+    }
+  },
+  "icons": {
+    "schooling": {
+      "file": "icons/schooling.png",
+      "label": "Schooling",
+      "boundsPx": {
+        "x": 118,
+        "y": 150,
+        "width": 276,
+        "height": 233
+      },
+      "sizePctOfStone": {
+        "width": 59.48,
+        "height": 50.22
+      },
+      "sizePctOfCanvas": {
+        "width": 53.91,
+        "height": 45.51
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 30,
+          "averageInlayContrast": 136.3
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 56,
+          "averageInlayContrast": 139.3
+        },
+        "layered-shale": {
+          "safeClearancePixels": 48,
+          "averageInlayContrast": 138
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 65,
+          "averageInlayContrast": 138.2
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 39,
+          "averageInlayContrast": 139.9
+        }
+      }
+    },
+    "armored": {
+      "file": "icons/armored.png",
+      "label": "Armored",
+      "boundsPx": {
+        "x": 117,
+        "y": 162,
+        "width": 278,
+        "height": 208
+      },
+      "sizePctOfStone": {
+        "width": 59.91,
+        "height": 44.83
+      },
+      "sizePctOfCanvas": {
+        "width": 54.3,
+        "height": 40.63
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 46,
+          "averageInlayContrast": 107
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 65,
+          "averageInlayContrast": 109.9
+        },
+        "layered-shale": {
+          "safeClearancePixels": 52,
+          "averageInlayContrast": 109.5
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 75,
+          "averageInlayContrast": 109
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 61,
+          "averageInlayContrast": 110.5
+        }
+      }
+    },
+    "predator": {
+      "file": "icons/predator.png",
+      "label": "Predator",
+      "boundsPx": {
+        "x": 119,
+        "y": 152,
+        "width": 275,
+        "height": 228
+      },
+      "sizePctOfStone": {
+        "width": 59.27,
+        "height": 49.14
+      },
+      "sizePctOfCanvas": {
+        "width": 53.71,
+        "height": 44.53
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 32,
+          "averageInlayContrast": 144.9
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 58,
+          "averageInlayContrast": 147.9
+        },
+        "layered-shale": {
+          "safeClearancePixels": 50,
+          "averageInlayContrast": 147.4
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 76,
+          "averageInlayContrast": 147
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 41,
+          "averageInlayContrast": 148.5
+        }
+      }
+    },
+    "anchored": {
+      "file": "icons/anchored.png",
+      "label": "Anchored",
+      "boundsPx": {
+        "x": 146,
+        "y": 141,
+        "width": 220,
+        "height": 251
+      },
+      "sizePctOfStone": {
+        "width": 47.41,
+        "height": 54.09
+      },
+      "sizePctOfCanvas": {
+        "width": 42.97,
+        "height": 49.02
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 25,
+          "averageInlayContrast": 146.2
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 68,
+          "averageInlayContrast": 149.2
+        },
+        "layered-shale": {
+          "safeClearancePixels": 60,
+          "averageInlayContrast": 148.7
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 92,
+          "averageInlayContrast": 148.3
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 77,
+          "averageInlayContrast": 149.6
+        }
+      }
+    },
+    "elusive": {
+      "file": "icons/elusive.png",
+      "label": "Elusive",
+      "boundsPx": {
+        "x": 147,
+        "y": 141,
+        "width": 218,
+        "height": 250
+      },
+      "sizePctOfStone": {
+        "width": 46.98,
+        "height": 53.88
+      },
+      "sizePctOfCanvas": {
+        "width": 42.58,
+        "height": 48.83
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 29,
+          "averageInlayContrast": 144.2
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 53,
+          "averageInlayContrast": 147.4
+        },
+        "layered-shale": {
+          "safeClearancePixels": 52,
+          "averageInlayContrast": 146.9
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 77,
+          "averageInlayContrast": 146.4
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 55,
+          "averageInlayContrast": 148
+        }
+      }
+    },
+    "upgrade": {
+      "file": "icons/upgrade.png",
+      "label": "Upgrade",
+      "boundsPx": {
+        "x": 139,
+        "y": 145,
+        "width": 235,
+        "height": 242
+      },
+      "sizePctOfStone": {
+        "width": 50.65,
+        "height": 52.16
+      },
+      "sizePctOfCanvas": {
+        "width": 45.9,
+        "height": 47.27
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 29,
+          "averageInlayContrast": 144.7
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 55,
+          "averageInlayContrast": 147.6
+        },
+        "layered-shale": {
+          "safeClearancePixels": 60,
+          "averageInlayContrast": 146.9
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 75,
+          "averageInlayContrast": 146.8
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 59,
+          "averageInlayContrast": 148.2
+        }
+      }
+    },
+    "new_species": {
+      "file": "icons/new-species.png",
+      "label": "New Species",
+      "boundsPx": {
+        "x": 122,
+        "y": 164,
+        "width": 269,
+        "height": 205
+      },
+      "sizePctOfStone": {
+        "width": 57.97,
+        "height": 44.18
+      },
+      "sizePctOfCanvas": {
+        "width": 52.54,
+        "height": 40.04
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 61,
+          "averageInlayContrast": 154.9
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 68,
+          "averageInlayContrast": 157.9
+        },
+        "layered-shale": {
+          "safeClearancePixels": 53,
+          "averageInlayContrast": 157.2
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 75,
+          "averageInlayContrast": 157
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 62,
+          "averageInlayContrast": 158.4
+        }
+      }
+    },
+    "high_value": {
+      "file": "icons/high-value.png",
+      "label": "High Value",
+      "boundsPx": {
+        "x": 124,
+        "y": 156,
+        "width": 264,
+        "height": 221
+      },
+      "sizePctOfStone": {
+        "width": 56.9,
+        "height": 47.63
+      },
+      "sizePctOfCanvas": {
+        "width": 51.56,
+        "height": 43.16
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 40,
+          "averageInlayContrast": 113.8
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 68,
+          "averageInlayContrast": 116.7
+        },
+        "layered-shale": {
+          "safeClearancePixels": 56,
+          "averageInlayContrast": 116.2
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 82,
+          "averageInlayContrast": 115.8
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 65,
+          "averageInlayContrast": 117.3
+        }
+      }
+    },
+    "unknown": {
+      "file": "icons/unknown.png",
+      "label": "Unknown",
+      "boundsPx": {
+        "x": 165,
+        "y": 141,
+        "width": 182,
+        "height": 250
+      },
+      "sizePctOfStone": {
+        "width": 39.22,
+        "height": 53.88
+      },
+      "sizePctOfCanvas": {
+        "width": 35.55,
+        "height": 48.83
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 25,
+          "averageInlayContrast": 172.3
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 61,
+          "averageInlayContrast": 175.5
+        },
+        "layered-shale": {
+          "safeClearancePixels": 60,
+          "averageInlayContrast": 175.1
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 92,
+          "averageInlayContrast": 174.6
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 69,
+          "averageInlayContrast": 176.2
+        }
+      }
+    },
+    "apex": {
+      "file": "icons/apex.png",
+      "label": "Apex",
+      "boundsPx": {
+        "x": 121,
+        "y": 162,
+        "width": 271,
+        "height": 208
+      },
+      "sizePctOfStone": {
+        "width": 58.41,
+        "height": 44.83
+      },
+      "sizePctOfCanvas": {
+        "width": 52.93,
+        "height": 40.63
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 46,
+          "averageInlayContrast": 63.9
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 63,
+          "averageInlayContrast": 66.8
+        },
+        "layered-shale": {
+          "safeClearancePixels": 52,
+          "averageInlayContrast": 66.1
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 78,
+          "averageInlayContrast": 66.1
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 61,
+          "averageInlayContrast": 67.3
+        }
+      }
+    },
+    "common": {
+      "file": "icons/common.png",
+      "label": "Common",
+      "boundsPx": {
+        "x": 179,
+        "y": 149,
+        "width": 151,
+        "height": 228
+      },
+      "sizePctOfStone": {
+        "width": 32.54,
+        "height": 49.14
+      },
+      "sizePctOfCanvas": {
+        "width": 29.49,
+        "height": 44.53
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 40,
+          "averageInlayContrast": 130.3
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 79,
+          "averageInlayContrast": 133.4
+        },
+        "layered-shale": {
+          "safeClearancePixels": 68,
+          "averageInlayContrast": 133.1
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 106,
+          "averageInlayContrast": 132.4
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 70,
+          "averageInlayContrast": 134.1
+        }
+      }
+    },
+    "uncommon": {
+      "file": "icons/uncommon.png",
+      "label": "Uncommon",
+      "boundsPx": {
+        "x": 179,
+        "y": 149,
+        "width": 151,
+        "height": 228
+      },
+      "sizePctOfStone": {
+        "width": 32.54,
+        "height": 49.14
+      },
+      "sizePctOfCanvas": {
+        "width": 29.49,
+        "height": 44.53
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 40,
+          "averageInlayContrast": 128.9
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 79,
+          "averageInlayContrast": 131.9
+        },
+        "layered-shale": {
+          "safeClearancePixels": 68,
+          "averageInlayContrast": 131.5
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 100,
+          "averageInlayContrast": 131
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 70,
+          "averageInlayContrast": 132.5
+        }
+      }
+    },
+    "rare": {
+      "file": "icons/rare.png",
+      "label": "Rare",
+      "boundsPx": {
+        "x": 154,
+        "y": 149,
+        "width": 204,
+        "height": 228
+      },
+      "sizePctOfStone": {
+        "width": 43.97,
+        "height": 49.14
+      },
+      "sizePctOfCanvas": {
+        "width": 39.84,
+        "height": 44.53
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 40,
+          "averageInlayContrast": 127.7
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 77,
+          "averageInlayContrast": 130.7
+        },
+        "layered-shale": {
+          "safeClearancePixels": 68,
+          "averageInlayContrast": 130.3
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 93,
+          "averageInlayContrast": 129.8
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 70,
+          "averageInlayContrast": 131.3
+        }
+      }
+    },
+    "legendary": {
+      "file": "icons/legendary.png",
+      "label": "Legendary",
+      "boundsPx": {
+        "x": 117,
+        "y": 149,
+        "width": 278,
+        "height": 235
+      },
+      "sizePctOfStone": {
+        "width": 59.91,
+        "height": 50.65
+      },
+      "sizePctOfCanvas": {
+        "width": 54.3,
+        "height": 45.9
+      },
+      "origin": "top left",
+      "pairs": {
+        "split-basalt": {
+          "safeClearancePixels": 40,
+          "averageInlayContrast": 126.8
+        },
+        "water-worn-slate": {
+          "safeClearancePixels": 48,
+          "averageInlayContrast": 129.7
+        },
+        "layered-shale": {
+          "safeClearancePixels": 67,
+          "averageInlayContrast": 127.7
+        },
+        "broken-ledge": {
+          "safeClearancePixels": 71,
+          "averageInlayContrast": 128.8
+        },
+        "mossed-slate": {
+          "safeClearancePixels": 63,
+          "averageInlayContrast": 130.3
+        }
+      }
+    }
+  }
+}
