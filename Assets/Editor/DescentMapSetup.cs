@@ -130,21 +130,25 @@ public static class DescentMapSetup
         N("A10", 10, .50f),
     };
 
-    /// <summary>12 depths opening three ways, with a wide middle and the Apex on depth 11, converging to one final encounter.</summary>
+    /// <summary>15 depths opening three ways, weaving between two- and three-way depths, the Apex among three choices on depth 14
+    /// (the owner's drawing), converging to one final encounter.</summary>
     private static Node[] KelpFork() => new[]
     {
-        N("A0", 0, .20f, "A1"), N("B0", 0, .55f, "A1", "B1"), N("C0", 0, .85f, "C1"),
-        N("A1", 1, .30f, "A2", "B2"), N("B1", 1, .60f, "B2"), N("C1", 1, .90f, "B2", "C2"),
-        N("A2", 2, .15f, "A3"), N("B2", 2, .50f, "A3", "B3", "C3"), N("C2", 2, .85f, "C3"),
-        N("A3", 3, .25f, "A4", "B4"), N("B3", 3, .55f, "B4"), N("C3", 3, .80f, "B4"),
-        N("A4", 4, .35f, "A5"), N("B4", 4, .70f, "A5", "B5"),
-        N("A5", 5, .20f, "A6", "B6"), N("B5", 5, .75f, "B6", "C6"),
-        N("A6", 6, .15f, "A7"), N("B6", 6, .50f, "A7", "B7"), N("C6", 6, .85f, "B7"),
-        N("A7", 7, .30f, "A8"), N("B7", 7, .70f, "A8", "B8"),
-        N("A8", 8, .25f, "A9", "B9"), N("B8", 8, .80f, "B9", "C9"),
-        N("A9", 9, .15f, "A10"), N("B9", 9, .50f, "A10", "B10"), N("C9", 9, .85f, "B10"),
-        N("A10", 10, .35f, "A11"), Apex("B10", 10, .75f, "A11"),
-        N("A11", 11, .50f),
+        N("A0", 0, .40f, "A1"), N("B0", 0, .56f, "A1", "B1"), N("C0", 0, .71f, "B1"),
+        N("A1", 1, .42f, "A2", "B2"), N("B1", 1, .63f, "B2", "C2"),
+        N("A2", 2, .29f, "A3", "B3"), N("B2", 2, .50f, "B3"), N("C2", 2, .68f, "B3", "C3"),
+        N("A3", 3, .36f, "A4"), N("B3", 3, .54f, "A4", "B4"), N("C3", 3, .69f, "B4"),
+        N("A4", 4, .39f, "A5", "B5"), N("B4", 4, .61f, "B5", "C5"),
+        N("A5", 5, .27f, "A6"), N("B5", 5, .45f, "A6", "B6"), N("C5", 5, .61f, "B6"),
+        N("A6", 6, .40f, "A7", "B7"), N("B6", 6, .61f, "B7"),
+        N("A7", 7, .28f, "A8"), N("B7", 7, .56f, "A8", "B8", "C8"),
+        N("A8", 8, .33f, "A9"), N("B8", 8, .51f, "A9", "B9"), N("C8", 8, .69f, "B9"),
+        N("A9", 9, .41f, "A10", "B10"), N("B9", 9, .63f, "B10", "C10"),
+        N("A10", 10, .26f, "A11"), N("B10", 10, .48f, "A11", "B11"), N("C10", 10, .73f, "B11", "C11"),
+        N("A11", 11, .35f, "A12"), N("B11", 11, .56f, "A12", "B12"), N("C11", 11, .74f, "B12"),
+        N("A12", 12, .43f, "A13", "B13"), N("B12", 12, .64f, "B13", "C13"),
+        N("A13", 13, .30f, "A14"), Apex("B13", 13, .50f, "A14"), N("C13", 13, .68f, "A14"),
+        N("A14", 14, .47f),
     };
 
     /// <summary>10 depths that spiral between narrow and wide rows, the Apex among three choices on depth 9 and two endings.</summary>

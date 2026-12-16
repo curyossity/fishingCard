@@ -139,3 +139,12 @@ Each node is now one of five carved stones with its rune laid on the flat face, 
 - **`ValidateAssets`** checks every stone is bound in the art script's order and imported without loss. It checks each rune carries its face fit for every stone, and that the template's rune sits hidden on the stone image. 45 assertions passed.
 - **The live check** checks that the stones along a depth differ and all five appear. Each node must show its reading-order stone with its rune at that rune's fit, and a dimmed choice must dim its rune too. 48 checks passed on Kelp Fork, 12 depths.
 - `ValidateRules` (115) and the selection marker check (11) still pass.
+
+## Kelp Fork at 15 depths (15 December 2026)
+
+The owner redrew Kelp Fork's routes for 15 depths: 37 nodes, 56 links, and the Apex at B13 among three choices on the second-to-last depth. The painting is unchanged.
+- **The art script** reproduced the composite exactly from the two layers. It traced all 390 dashes into the 56 link chains (most uneven step 1.14x).
+- **`ValidateAssets`** now expects 37 icons, 56 links and 15 depths, with A0 at its new centre. 45 assertions passed.
+- **`ValidateRules`**: 121 passed.
+- **Selection marker check**: 11 passed.
+- **The live check** passed 51 checks on Kelp Fork, 15 depths.

@@ -201,9 +201,9 @@ public static class DescentMapChecks
         foreach (var template in biome.DescentMaps)
             Check(template.Art != null && template.Art.Validate(template) == null, "A map in the pool has no matching painted map: " + template.name + " " + template.Art?.Validate(template));
         var kelp = AssetDatabase.LoadAssetAtPath<DescentMapTemplate>(DescentMapSetup.CoastalRoot + "KelpFork.asset");
-        Check(biome.DescentMaps.Contains(kelp) && kelp.Art.ContentSize == DescentMapSetup.ContentSize && kelp.Art.Nodes.Count == 29 && kelp.Art.Routes.Count == 42,
+        Check(biome.DescentMaps.Contains(kelp) && kelp.Art.ContentSize == DescentMapSetup.ContentSize && kelp.Art.Nodes.Count == 37 && kelp.Art.Routes.Count == 56 && kelp.RowCount == 15,
             "Kelp Fork's painted map is not in the pool or has the wrong size, icon positions or links.");
-        Check(kelp.Art.TryGetCenter("A0", out var a0) && a0 == new Vector2(573, 403) * .4f, "Kelp Fork's icons are not at their authored centres (x 0.4).");
+        Check(kelp.Art.TryGetCenter("A0", out var a0) && a0 == new Vector2(804, 334) * .4f, "Kelp Fork's icons are not at their authored centres (x 0.4).");
         foreach (var sprite in new[] { kelp.Art.Background, kelp.Art.Connections })
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(sprite));

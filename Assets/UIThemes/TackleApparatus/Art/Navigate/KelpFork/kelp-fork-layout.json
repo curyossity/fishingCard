@@ -17,232 +17,296 @@
    "id": "A0",
    "depth": 0,
    "center": [
-    573,
-    403
+    804,
+    334
    ]
   },
   {
    "id": "B0",
    "depth": 0,
    "center": [
-    1048,
-    263
+    1110,
+    246
    ]
   },
   {
    "id": "C0",
    "depth": 0,
    "center": [
-    1501,
-    406
+    1430,
+    365
    ]
   },
   {
    "id": "A1",
    "depth": 1,
    "center": [
-    710,
-    891
+    835,
+    875
    ]
   },
   {
    "id": "B1",
    "depth": 1,
    "center": [
-    1180,
-    1041
-   ]
-  },
-  {
-   "id": "C1",
-   "depth": 1,
-   "center": [
-    1573,
-    908
+    1260,
+    760
    ]
   },
   {
    "id": "A2",
    "depth": 2,
    "center": [
-    476,
-    1678
+    590,
+    1295
    ]
   },
   {
    "id": "B2",
    "depth": 2,
    "center": [
-    953,
-    1558
+    997,
+    1410
    ]
   },
   {
    "id": "C2",
    "depth": 2,
    "center": [
-    1511,
-    1643
+    1358,
+    1240
    ]
   },
   {
    "id": "A3",
    "depth": 3,
    "center": [
-    623,
-    2166
+    714,
+    1880
    ]
   },
   {
    "id": "B3",
    "depth": 3,
    "center": [
-    1123,
-    2258
+    1075,
+    1745
    ]
   },
   {
    "id": "C3",
    "depth": 3,
    "center": [
-    1453,
-    2141
+    1390,
+    1830
    ]
   },
   {
    "id": "A4",
    "depth": 4,
    "center": [
-    743,
-    2898
+    775,
+    2255
    ]
   },
   {
    "id": "B4",
    "depth": 4,
    "center": [
-    1323,
-    2753
+    1215,
+    2390
    ]
   },
   {
    "id": "A5",
    "depth": 5,
    "center": [
-    610,
-    3366
+    545,
+    2815
    ]
   },
   {
    "id": "B5",
    "depth": 5,
    "center": [
-    1321,
-    3526
+    898,
+    2905
+   ]
+  },
+  {
+   "id": "C5",
+   "depth": 5,
+   "center": [
+    1226,
+    2730
    ]
   },
   {
    "id": "A6",
    "depth": 6,
    "center": [
-    438,
-    4163
+    805,
+    3280
    ]
   },
   {
    "id": "B6",
    "depth": 6,
    "center": [
-    1038,
-    4033
-   ]
-  },
-  {
-   "id": "C6",
-   "depth": 6,
-   "center": [
-    1491,
-    4101
+    1225,
+    3390
    ]
   },
   {
    "id": "A7",
    "depth": 7,
    "center": [
-    678,
-    4641
+    555,
+    3860
    ]
   },
   {
    "id": "B7",
    "depth": 7,
    "center": [
-    1313,
-    4801
+    1110,
+    3750
    ]
   },
   {
    "id": "A8",
    "depth": 8,
    "center": [
-    568,
-    5401
+    650,
+    4270
    ]
   },
   {
    "id": "B8",
    "depth": 8,
    "center": [
-    1478,
-    5291
+    1025,
+    4400
+   ]
+  },
+  {
+   "id": "C8",
+   "depth": 8,
+   "center": [
+    1380,
+    4270
    ]
   },
   {
    "id": "A9",
    "depth": 9,
    "center": [
-    493,
-    5873
+    823,
+    4800
    ]
   },
   {
    "id": "B9",
    "depth": 9,
    "center": [
-    1063,
-    6016
-   ]
-  },
-  {
-   "id": "C9",
-   "depth": 9,
-   "center": [
-    1506,
-    5928
+    1255,
+    4910
    ]
   },
   {
    "id": "A10",
    "depth": 10,
    "center": [
-    791,
-    6626
+    522,
+    5280
    ]
   },
   {
    "id": "B10",
    "depth": 10,
    "center": [
-    1356,
-    6506
+    955,
+    5380
+   ]
+  },
+  {
+   "id": "C10",
+   "depth": 10,
+   "center": [
+    1470,
+    5255
    ]
   },
   {
    "id": "A11",
    "depth": 11,
    "center": [
-    955,
-    7288
+    702,
+    5870
+   ]
+  },
+  {
+   "id": "B11",
+   "depth": 11,
+   "center": [
+    1127,
+    5750
+   ]
+  },
+  {
+   "id": "C11",
+   "depth": 11,
+   "center": [
+    1480,
+    5845
+   ]
+  },
+  {
+   "id": "A12",
+   "depth": 12,
+   "center": [
+    865,
+    6240
+   ]
+  },
+  {
+   "id": "B12",
+   "depth": 12,
+   "center": [
+    1270,
+    6350
+   ]
+  },
+  {
+   "id": "A13",
+   "depth": 13,
+   "center": [
+    594,
+    6830
+   ]
+  },
+  {
+   "id": "B13",
+   "depth": 13,
+   "center": [
+    995,
+    6745
+   ]
+  },
+  {
+   "id": "C13",
+   "depth": 13,
+   "center": [
+    1360,
+    6800
+   ]
+  },
+  {
+   "id": "A14",
+   "depth": 14,
+   "center": [
+    950,
+    7290
    ]
   }
  ],
@@ -252,130 +316,118 @@
    "to": "A1",
    "sprite": "route-A0-A1",
    "rect": [
-    553,
-    470,
-    174,
-    356
+    753,
+    403,
+    103,
+    402
    ],
-   "bubbles": 7
+   "bubbles": 8
   },
   {
    "from": "B0",
    "to": "A1",
    "sprite": "route-B0-A1",
    "rect": [
-    709,
-    326,
-    347,
-    505
+    828,
+    306,
+    288,
+    508
    ],
-   "bubbles": 12
+   "bubbles": 11
   },
   {
    "from": "B0",
    "to": "B1",
    "sprite": "route-B0-B1",
    "rect": [
-    1018,
-    331,
-    190,
-    643
+    1094,
+    311,
+    181,
+    383
    ],
-   "bubbles": 13
+   "bubbles": 8
   },
   {
    "from": "C0",
-   "to": "C1",
-   "sprite": "route-C0-C1",
+   "to": "B1",
+   "sprite": "route-C0-B1",
    "rect": [
-    1471,
-    474,
-    131,
-    367
+    1275,
+    427,
+    174,
+    270
    ],
-   "bubbles": 7
+   "bubbles": 6
   },
   {
    "from": "A1",
    "to": "A2",
    "sprite": "route-A1-A2",
    "rect": [
-    458,
-    958,
-    275,
-    655
+    577,
+    929,
+    234,
+    311
    ],
-   "bubbles": 14
+   "bubbles": 7
   },
   {
    "from": "A1",
    "to": "B2",
    "sprite": "route-A1-B2",
    "rect": [
-    693,
-    957,
-    274,
-    537
+    829,
+    939,
+    192,
+    406
    ],
-   "bubbles": 12
+   "bubbles": 8
   },
   {
    "from": "B1",
    "to": "B2",
    "sprite": "route-B1-B2",
    "rect": [
-    948,
-    1105,
-    244,
-    391
-   ],
-   "bubbles": 8
-  },
-  {
-   "from": "C1",
-   "to": "B2",
-   "sprite": "route-C1-B2",
-   "rect": [
-    973,
-    963,
-    588,
-    546
-   ],
-   "bubbles": 16
-  },
-  {
-   "from": "C1",
-   "to": "C2",
-   "sprite": "route-C1-C2",
-   "rect": [
-    1477,
     977,
-    132,
-    599
+    821,
+    281,
+    527
    ],
-   "bubbles": 12
+   "bubbles": 11
+  },
+  {
+   "from": "B1",
+   "to": "C2",
+   "sprite": "route-B1-C2",
+   "rect": [
+    1257,
+    827,
+    142,
+    345
+   ],
+   "bubbles": 7
   },
   {
    "from": "A2",
    "to": "A3",
    "sprite": "route-A2-A3",
    "rect": [
-    457,
-    1745,
-    182,
-    356
+    553,
+    1361,
+    169,
+    451
    ],
-   "bubbles": 7
+   "bubbles": 9
   },
   {
-   "from": "B2",
-   "to": "A3",
-   "sprite": "route-B2-A3",
+   "from": "A2",
+   "to": "B3",
+   "sprite": "route-A2-B3",
    "rect": [
-    623,
-    1621,
-    337,
-    485
+    600,
+    1329,
+    443,
+    381
    ],
    "bubbles": 11
   },
@@ -384,298 +436,310 @@
    "to": "B3",
    "sprite": "route-B2-B3",
    "rect": [
-    929,
-    1625,
-    216,
-    567
+    990,
+    1478,
+    112,
+    198
    ],
-   "bubbles": 12
+   "bubbles": 4
   },
   {
-   "from": "B2",
-   "to": "C3",
-   "sprite": "route-B2-C3",
+   "from": "C2",
+   "to": "B3",
+   "sprite": "route-C2-B3",
    "rect": [
-    962,
-    1614,
-    475,
-    475
+    1091,
+    1295,
+    279,
+    394
    ],
-   "bubbles": 13
+   "bubbles": 9
   },
   {
    "from": "C2",
    "to": "C3",
    "sprite": "route-C2-C3",
    "rect": [
-    1423,
-    1711,
-    120,
-    363
+    1333,
+    1309,
+    103,
+    451
    ],
-   "bubbles": 7
+   "bubbles": 9
   },
   {
    "from": "A3",
    "to": "A4",
    "sprite": "route-A3-A4",
    "rect": [
-    594,
-    2234,
-    177,
-    597
+    674,
+    1949,
+    108,
+    236
    ],
-   "bubbles": 12
+   "bubbles": 4
   },
   {
-   "from": "A3",
-   "to": "B4",
-   "sprite": "route-A3-B4",
+   "from": "B3",
+   "to": "A4",
+   "sprite": "route-B3-A4",
    "rect": [
-    645,
-    2215,
-    650,
-    496
+    778,
+    1799,
+    293,
+    401
    ],
-   "bubbles": 16
+   "bubbles": 9
   },
   {
    "from": "B3",
    "to": "B4",
    "sprite": "route-B3-B4",
    "rect": [
-    1111,
-    2323,
-    220,
-    367
+    1052,
+    1811,
+    185,
+    511
    ],
-   "bubbles": 8
+   "bubbles": 10
   },
   {
    "from": "C3",
    "to": "B4",
    "sprite": "route-C3-B4",
    "rect": [
-    1300,
-    2208,
-    180,
-    479
+    1214,
+    1894,
+    204,
+    431
    ],
-   "bubbles": 10
+   "bubbles": 9
   },
   {
    "from": "A4",
    "to": "A5",
    "sprite": "route-A4-A5",
    "rect": [
-    594,
-    2965,
-    169,
-    336
+    520,
+    2316,
+    246,
+    437
    ],
-   "bubbles": 7
+   "bubbles": 9
   },
   {
-   "from": "B4",
-   "to": "A5",
-   "sprite": "route-B4-A5",
+   "from": "A4",
+   "to": "B5",
+   "sprite": "route-A4-B5",
    "rect": [
-    638,
-    2803,
-    665,
-    519
+    745,
+    2322,
+    173,
+    515
    ],
-   "bubbles": 17
+   "bubbles": 10
   },
   {
    "from": "B4",
    "to": "B5",
    "sprite": "route-B4-B5",
    "rect": [
-    1281,
-    2821,
-    83,
-    637
+    907,
+    2443,
+    308,
+    408
    ],
-   "bubbles": 13
+   "bubbles": 9
+  },
+  {
+   "from": "B4",
+   "to": "C5",
+   "sprite": "route-B4-C5",
+   "rect": [
+    1195,
+    2461,
+    82,
+    197
+   ],
+   "bubbles": 4
   },
   {
    "from": "A5",
    "to": "A6",
    "sprite": "route-A5-A6",
    "rect": [
-    414,
-    3434,
-    224,
-    663
+    535,
+    2870,
+    254,
+    354
    ],
-   "bubbles": 14
+   "bubbles": 8
   },
   {
-   "from": "A5",
-   "to": "B6",
-   "sprite": "route-A5-B6",
+   "from": "B5",
+   "to": "A6",
+   "sprite": "route-B5-A6",
    "rect": [
-    608,
-    3428,
-    427,
-    547
+    776,
+    2972,
+    125,
+    239
    ],
-   "bubbles": 13
+   "bubbles": 5
   },
   {
    "from": "B5",
    "to": "B6",
    "sprite": "route-B5-B6",
    "rect": [
-    1040,
-    3588,
-    285,
-    387
+    915,
+    2955,
+    311,
+    384
    ],
    "bubbles": 9
   },
   {
-   "from": "B5",
-   "to": "C6",
-   "sprite": "route-B5-C6",
+   "from": "C5",
+   "to": "B6",
+   "sprite": "route-C5-B6",
    "rect": [
-    1301,
-    3592,
-    207,
-    444
+    1200,
+    2799,
+    93,
+    521
    ],
-   "bubbles": 9
+   "bubbles": 10
   },
   {
    "from": "A6",
    "to": "A7",
    "sprite": "route-A6-A7",
    "rect": [
-    432,
-    4226,
-    247,
-    355
+    531,
+    3340,
+    263,
+    459
    ],
-   "bubbles": 8
+   "bubbles": 10
   },
   {
-   "from": "B6",
-   "to": "A7",
-   "sprite": "route-B6-A7",
+   "from": "A6",
+   "to": "B7",
+   "sprite": "route-A6-B7",
    "rect": [
-    681,
-    4095,
-    362,
-    488
+    826,
+    3331,
+    291,
+    367
    ],
-   "bubbles": 12
+   "bubbles": 9
   },
   {
    "from": "B6",
    "to": "B7",
    "sprite": "route-B6-B7",
    "rect": [
-    1020,
-    4099,
-    308,
-    639
+    1114,
+    3455,
+    134,
+    228
    ],
-   "bubbles": 14
-  },
-  {
-   "from": "C6",
-   "to": "B7",
-   "sprite": "route-C6-B7",
-   "rect": [
-    1292,
-    4168,
-    224,
-    567
-   ],
-   "bubbles": 12
+   "bubbles": 4
   },
   {
    "from": "A7",
    "to": "A8",
    "sprite": "route-A7-A8",
    "rect": [
-    539,
-    4709,
-    171,
-    625
+    521,
+    3928,
+    131,
+    273
    ],
-   "bubbles": 13
+   "bubbles": 5
   },
   {
    "from": "B7",
    "to": "A8",
    "sprite": "route-B7-A8",
    "rect": [
-    599,
-    4849,
-    692,
-    510
+    659,
+    3792,
+    430,
+    435
    ],
-   "bubbles": 17
+   "bubbles": 12
   },
   {
    "from": "B7",
    "to": "B8",
    "sprite": "route-B7-B8",
    "rect": [
-    1297,
-    4867,
-    194,
-    360
+    1001,
+    3818,
+    144,
+    513
    ],
-   "bubbles": 7
+   "bubbles": 10
+  },
+  {
+   "from": "B7",
+   "to": "C8",
+   "sprite": "route-B7-C8",
+   "rect": [
+    1124,
+    3807,
+    271,
+    405
+   ],
+   "bubbles": 9
   },
   {
    "from": "A8",
    "to": "A9",
    "sprite": "route-A8-A9",
    "rect": [
-    467,
-    5468,
-    130,
-    338
+    625,
+    4334,
+    199,
+    401
    ],
-   "bubbles": 7
+   "bubbles": 8
   },
   {
-   "from": "A8",
-   "to": "B9",
-   "sprite": "route-A8-B9",
+   "from": "B8",
+   "to": "A9",
+   "sprite": "route-B8-A9",
    "rect": [
-    575,
-    5459,
-    475,
-    503
+    825,
+    4459,
+    197,
+    281
    ],
-   "bubbles": 13
+   "bubbles": 6
   },
   {
    "from": "B8",
    "to": "B9",
    "sprite": "route-B8-B9",
    "rect": [
-    1063,
-    5354,
-    422,
-    603
+    1020,
+    4460,
+    239,
+    389
    ],
-   "bubbles": 14
+   "bubbles": 8
   },
   {
-   "from": "B8",
-   "to": "C9",
-   "sprite": "route-B8-C9",
+   "from": "C8",
+   "to": "B9",
+   "sprite": "route-C8-B9",
    "rect": [
-    1441,
-    5360,
-    103,
-    500
+    1242,
+    4337,
+    173,
+    505
    ],
    "bubbles": 10
   },
@@ -684,72 +748,240 @@
    "to": "A10",
    "sprite": "route-A9-A10",
    "rect": [
-    477,
-    5939,
-    326,
-    623
+    508,
+    4852,
+    289,
+    375
    ],
-   "bubbles": 14
+   "bubbles": 9
   },
   {
-   "from": "B9",
-   "to": "A10",
-   "sprite": "route-B9-A10",
+   "from": "A9",
+   "to": "B10",
+   "sprite": "route-A9-B10",
    "rect": [
-    785,
-    6081,
-    290,
-    483
+    798,
+    4867,
+    175,
+    446
    ],
-   "bubbles": 11
+   "bubbles": 9
   },
   {
    "from": "B9",
    "to": "B10",
    "sprite": "route-B9-B10",
    "rect": [
-    1062,
-    6077,
-    289,
-    372
+    975,
+    4962,
+    287,
+    365
    ],
-   "bubbles": 9
+   "bubbles": 8
   },
   {
-   "from": "C9",
-   "to": "B10",
-   "sprite": "route-C9-B10",
+   "from": "B9",
+   "to": "C10",
+   "sprite": "route-B9-C10",
    "rect": [
-    1337,
-    5995,
+    1284,
+    4964,
     193,
-    445
+    236
    ],
-   "bubbles": 9
+   "bubbles": 5
   },
   {
    "from": "A10",
    "to": "A11",
    "sprite": "route-A10-A11",
    "rect": [
-    767,
-    6693,
+    497,
+    5344,
     210,
-    529
+    461
    ],
-   "bubbles": 11
+   "bubbles": 10
   },
   {
    "from": "B10",
    "to": "A11",
    "sprite": "route-B10-A11",
    "rect": [
-    951,
-    6570,
-    416,
-    656
+    696,
+    5437,
+    253,
+    375
    ],
-   "bubbles": 15
+   "bubbles": 8
+  },
+  {
+   "from": "B10",
+   "to": "B11",
+   "sprite": "route-B10-B11",
+   "rect": [
+    963,
+    5440,
+    171,
+    249
+   ],
+   "bubbles": 5
+  },
+  {
+   "from": "C10",
+   "to": "B11",
+   "sprite": "route-C10-B11",
+   "rect": [
+    1133,
+    5305,
+    326,
+    395
+   ],
+   "bubbles": 9
+  },
+  {
+   "from": "C10",
+   "to": "C11",
+   "sprite": "route-C10-C11",
+   "rect": [
+    1446,
+    5324,
+    95,
+    451
+   ],
+   "bubbles": 9
+  },
+  {
+   "from": "A11",
+   "to": "A12",
+   "sprite": "route-A11-A12",
+   "rect": [
+    682,
+    5931,
+    164,
+    247
+   ],
+   "bubbles": 5
+  },
+  {
+   "from": "B11",
+   "to": "A12",
+   "sprite": "route-B11-A12",
+   "rect": [
+    865,
+    5806,
+    261,
+    377
+   ],
+   "bubbles": 8
+  },
+  {
+   "from": "B11",
+   "to": "B12",
+   "sprite": "route-B11-B12",
+   "rect": [
+    1106,
+    5816,
+    184,
+    467
+   ],
+   "bubbles": 10
+  },
+  {
+   "from": "C11",
+   "to": "B12",
+   "sprite": "route-C11-B12",
+   "rect": [
+    1276,
+    5906,
+    223,
+    382
+   ],
+   "bubbles": 8
+  },
+  {
+   "from": "A12",
+   "to": "A13",
+   "sprite": "route-A12-A13",
+   "rect": [
+    572,
+    6299,
+    281,
+    471
+   ],
+   "bubbles": 10
+  },
+  {
+   "from": "A12",
+   "to": "B13",
+   "sprite": "route-A12-B13",
+   "rect": [
+    843,
+    6306,
+    166,
+    372
+   ],
+   "bubbles": 7
+  },
+  {
+   "from": "B12",
+   "to": "B13",
+   "sprite": "route-B12-B13",
+   "rect": [
+    1009,
+    6400,
+    253,
+    295
+   ],
+   "bubbles": 7
+  },
+  {
+   "from": "B12",
+   "to": "C13",
+   "sprite": "route-B12-C13",
+   "rect": [
+    1270,
+    6419,
+    132,
+    312
+   ],
+   "bubbles": 6
+  },
+  {
+   "from": "A13",
+   "to": "A14",
+   "sprite": "route-A13-A14",
+   "rect": [
+    590,
+    6876,
+    330,
+    367
+   ],
+   "bubbles": 9
+  },
+  {
+   "from": "B13",
+   "to": "A14",
+   "sprite": "route-B13-A14",
+   "rect": [
+    916,
+    6813,
+    112,
+    407
+   ],
+   "bubbles": 8
+  },
+  {
+   "from": "C13",
+   "to": "A14",
+   "sprite": "route-C13-A14",
+   "rect": [
+    978,
+    6843,
+    382,
+    402
+   ],
+   "bubbles": 10
   }
  ]
 }

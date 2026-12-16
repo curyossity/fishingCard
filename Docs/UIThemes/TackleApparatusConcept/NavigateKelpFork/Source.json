@@ -10,7 +10,7 @@
     "Sources/Kelp Fork - Background.png": "Kelp Fork's biome painting (2000 x 7675), the map's bottom layer. Supplied as 'output/Deepwater Navigation Art/Kelp Fork/'.",
     "Sources/Kelp Fork - Connections.png": "Kelp Fork's fixed dashed routes on a transparent layer of the same size and placement; used only for the routes' path.",
     "Sources/Kelp Fork - With Connections.png": "The two layers together: the alignment reference the art script checks the layers against.",
-    "Sources/Kelp Fork - Layout.json": "Each node's authored icon centre (image pixels, top-left origin) and the 42 links, matching Assets/Descent/Coastal/KelpFork.asset.",
+    "Sources/Kelp Fork - Layout.json": "Each node's authored icon centre (image pixels, top-left origin) and the 56 links of the 15-depth layout (37 nodes, the Apex at B13), matching Assets/Descent/Coastal/KelpFork.asset. Redrawn by the owner on 15 December 2026: Connections, With Connections and Layout were replaced, and the background is unchanged.",
     "Sources/Navigate Machine.png": "The Navigate machine housing with an empty, opaque interior (1739 x 904, the Landing housing's size and placement).",
     "Sources/Navigate Machine - Open Housing.png": "The same housing with its window cut out and the inner gold trim kept. Superseded by the recessed interior v2.",
     "Sources/Navigate Machine - Untrimmed Housing.png": "The same open housing without the inner gold trim. Supplied as an alternative; not used.",

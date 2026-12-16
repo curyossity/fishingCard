@@ -5,7 +5,7 @@ Sources (supplied by the project owner, Docs/UIThemes/TackleApparatusConcept/Nav
   Kelp Fork - Background.png        the biome painting, 2000 x 7675, the map's bottom layer
   Kelp Fork - Connections.png       the fixed dashed routes, transparent, the same size and placement; only their path is used
   Kelp Fork - With Connections.png  the two together, the alignment reference
-  Kelp Fork - Layout.json           each node's authored centre (image pixels, top-left origin) and the 42 links
+  Kelp Fork - Layout.json           each node's authored centre (image pixels, top-left origin) and the 56 links
   Navigate Machine - Recessed Interior v3.png  the Navigate machine housing with a painted, opaque recessed interior
                                     (1739 x 904, the Landing size)
 
