@@ -134,11 +134,12 @@ public static class TackleBlackMarketSetup
     }
 
     /// <summary>
-    /// Art filtered smoothly instead of point-sampled: the soft glows, outline and vignette, and the two supplied HUD plates
-    /// (Docs/UIThemes/TackleApparatusConcept/BlackMarketButtons), which are painted at twice their screen size.
+    /// Art filtered smoothly instead of point-sampled: the soft glows, outline and vignette, the two supplied HUD plates
+    /// (Docs/UIThemes/TackleApparatusConcept/BlackMarketButtons) and the supplied wax seal (Tools/Art/make_wax_seal.py), which
+    /// are painted at twice their screen size.
     /// </summary>
     public static bool IsSoft(string path) => new[] { "contract-glow.png", "contract-outline.png", "back-room.png", "candle-glow.png",
-        BackPlate + ".png", SailPlate + ".png" }.Any(path.EndsWith);
+        BackPlate + ".png", SailPlate + ".png", "wax-seal.png" }.Any(path.EndsWith);
 
     /// <summary>The supplied Back and Set Sail plates.</summary>
     public const string BackPlate = "market-back-button", SailPlate = "market-set-sail-button";

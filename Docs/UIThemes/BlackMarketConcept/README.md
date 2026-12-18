@@ -28,7 +28,7 @@ During the expedition, the concept placed a slim contract tab at the foot of the
 | [BlackMarket-Landing.png](BlackMarket-Landing.png) | Tracker on the Landing screen, in the rig cabinet. The base capture (commit `64735bc`) predates the empty tank. |
 | `Assets/contract-card.png` | Contract frame, 220 x 270 native at 2x, without text |
 | `Assets/emblem-*.png` | Buyer stamps (32 x 32 native): collector, predator, shipment, armored, extremes |
-| `Assets/wax-seal.png`, `Assets/signed-stamp.png` | Seal (36 x 36 native) and SIGNED stamp |
+| `Assets/wax-seal.png`, `Assets/signed-stamp.png` | Concept seal (36 x 36 native; the game now uses the supplied seal, below) and SIGNED stamp |
 | `Assets/contract-tracker.png` | In-expedition tab (150 x 34 native) |
 | `Assets/layout.json` | Native rectangles of the text slots, emblem, seal and pips for a future Unity setup |
 
@@ -56,6 +56,15 @@ The project owner generated painted contract bills with an AI image generator an
 - The bills' quotes and buyers differ from the contracts' native buyer text. Only the native bill shows that text.
 - **The numbers are baked in.** `TackleBlackMarketSetup.PaintedBills` records the requirement number and bonus read off each bill. If a contract's threshold or bonus changes, `BlackMarketChecks.ValidateAssets` fails and names the bill to regenerate.
 - **Supplied file name:** `the-collector.png` was supplied under that name and saved as `collector.png`, to match the contract id.
+
+### Wax seal (18 December 2026)
+
+The project owner generated a red wax seal with a hook mark to match the painted bills, and supplied it as `Seal/wax-seal-source.png` (1254 × 1254, transparent). [`Tools/Art/make_wax_seal.py`](../../../Tools/Art/make_wax_seal.py) does the following:
+- crops it tight to the wax;
+- makes the slightly translucent wax opaque;
+- scales it to 144 × 144, twice its largest screen size.
+
+The result is written over the game's earlier pixel `wax-seal.png`, so every use keeps its reference and shows the new seal: the Set Sail plate, the contract drawer's ear, the native bill's seal and the HAUL PAID contract line. It is now filtered smoothly. The concept's own `Assets/wax-seal.png` is unchanged. `make_black_market_art.py` would overwrite the game seal if it ran again, but it no longer runs.
 
 Ocean's Extremes uses the balance-scale emblem with no final tag pair; the supplement keeps the pair open.
 

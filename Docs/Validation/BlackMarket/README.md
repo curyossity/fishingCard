@@ -137,3 +137,9 @@ Ten contracts now show the owner's painted bills (see the [concept README](../..
 - **`DescentMapChecks.ValidateAssets`**, 45 assertions passed. The Navigate prefab's drawer was rebuilt.
 
 The captures in this folder were not replaced. The native bill was not shown in this run, because no offer lacked a painted bill.
+
+### Supplied wax seal
+
+The game's wax seal is now the owner's supplied seal: it appears on Set Sail, the drawer's ear, the native bill and the HAUL PAID line. After the swap:
+- **`ValidateAssets`**, 72 assertions passed. The seal is now in the smoothly filtered set.
+- **Live check**, 36 assertions passed. The captures showed the new seal in all three screens. The captures were not replaced.
