@@ -198,6 +198,9 @@ public static class BlackMarketChecks
                 && new[] { glow, core }.All(g => g.GetComponent<UnityEngine.UI.Image>().material.shader.name == "Deepwater/UI Light"),
                 "The candle does not have its eight flame frames, rest frame and both additive lights bound.");
         }
+        Check(view.FindProperty("nativeOutline").objectReferenceValue == AssetDatabase.LoadAssetAtPath<Sprite>(TackleBlackMarketSetup.ArtRoot + "contract-outline.png")
+            && view.FindProperty("paintedOutline").objectReferenceValue == TackleBlackMarketSetup.BillOutline(),
+            "The screen does not have both selection rings (native and painted bill) bound.");
         Check(new[] { "confirm", "back", "status", "statusDetail", "sound" }.All(f => view.FindProperty(f).objectReferenceValue != null), "The screen's controls are unbound.");
         foreach (string path in Directory.GetFiles(TackleBlackMarketSetup.ArtRoot, "*.png"))
         {
@@ -287,6 +290,9 @@ public static class BlackMarketChecks
         market.Sign(1);
         var signed = owner.SignedContract; var cardData = new SerializedObject(market).FindProperty("cards");
         GameObject State(int i, string f) => (GameObject)cardData.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue;
+        var ringSprite = State(1, "signedOutline").GetComponent<UnityEngine.UI.Image>().sprite;
+        Check(ringSprite == (Sprite)new SerializedObject(market).FindProperty(signed.Bill != null ? "paintedOutline" : "nativeOutline").objectReferenceValue,
+            "The signed contract's ring does not follow its bill's edge.");
         Check(signed == owner.BlackMarketOffers[1] && market.Confirm.interactable && !State(1, "stamp").activeSelf && State(1, "signedOutline").activeSelf && !State(1, "dim").activeSelf
             && State(0, "dim").activeSelf && State(2, "dim").activeSelf, "Choosing did not outline the chosen contract (unstamped) and pass over the others.");
         // Set Sail stamps the contract first; the expedition starts only after the stamp has landed and held.

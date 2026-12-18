@@ -32,6 +32,9 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
     }
 
     [SerializeField] private ContractCard[] cards = Array.Empty<ContractCard>();
+    [Tooltip("The signed contract's selection ring for the native bill and for the painted bills (traced on their shared torn " +
+        "edge); both are drawn in the same rectangle.")]
+    [SerializeField] private Sprite nativeOutline, paintedOutline;
     [SerializeField] private Button confirm, back;
     [SerializeField] private TMP_Text status, statusDetail;
     [SerializeField] private CanvasGroup blockedHarborContent;
@@ -222,6 +225,7 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
             var contract = offers[i];
             bool painted = contract.Bill != null;
             card.paintedBill.sprite = contract.Bill; card.paintedBill.enabled = painted; card.nativeFace.SetActive(!painted);
+            card.signedOutline.GetComponent<Image>().sprite = painted ? paintedOutline : nativeOutline;
             card.name.text = contract.DisplayName.ToUpperInvariant();
             card.buyer.text = contract.Buyer;
             card.wanted.text = contract.Wanted;

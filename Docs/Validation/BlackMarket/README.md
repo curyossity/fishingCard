@@ -150,3 +150,26 @@ The last two painted bills were added, so all twelve contracts now show painted 
 - **`ValidateRules`**, 27 assertions passed.
 - **`ValidateAssets`**, 74 assertions passed.
 - **Live check**, 34 assertions passed. Rare Haul was among the first offers and rendered its bill. Prize Specimen was signed. The captures were not replaced.
+
+### Bill edges and hover shadow
+
+Two fixes for a dark band under the contracts:
+- **Bill edges:** the bills are re-cut so the generator's black backdrop between the torn edge's teeth is gone.
+- **Hover shadow:** it is smaller and lighter, so its flat dark core stays under the lifted bill.
+
+Results after both fixes:
+- **`ValidateRules`**, 27 assertions passed.
+- **`ValidateAssets`**, 74 assertions passed.
+- **Live check**, 33 assertions passed.
+- **Hover capture:** a hovered offer, taken in a separate Play session, showed only a soft shadow past the torn edge.
+
+The captures were not replaced.
+
+### Selection ring on the painted bills
+
+The signed contract's yellow ring was the native bill's and did not follow the painted bills' torn edge. The bills now have their own ring, traced on their shared edge, and the screen picks the ring that matches the signed bill.
+- **`ValidateRules`**, 27 assertions passed.
+- **`ValidateAssets`**, 76 assertions passed. New check: both rings are bound.
+- **Live check**, 34 assertions passed. New check: the signed contract's ring matches its bill. The signed contract was Rare Haul, and its ring followed the torn edge in the capture.
+
+The captures were not replaced.

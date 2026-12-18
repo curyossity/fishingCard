@@ -126,6 +126,13 @@ public static class TackleBlackMarketSetup
         ("full-ledger", 8, 65), ("prize-specimen", 3, 60), ("rare-haul", 2, 65), ("tight-school", 3, 65),
     };
 
+    /// <summary>The signed contract's selection ring traced on the painted bills' shared torn edge.</summary>
+    public static Sprite BillOutline()
+    {
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(BillRoot + "bill-outline.png");
+        return sprite != null ? sprite : throw new InvalidOperationException("Missing the painted bills' outline (Tools/Art/make_contract_bills.py).");
+    }
+
     /// <summary>A contract's painted bill sprite.</summary>
     public static Sprite Bill(string id)
     {
@@ -231,6 +238,7 @@ public static class TackleBlackMarketSetup
             var view = new SerializedObject(root.GetComponent<TackleBlackMarketView>());
             var cards = view.FindProperty("cards"); cards.arraySize = CardX.Length;
             for (int i = 0; i < CardX.Length; i++) BuildCard(stage, i, cards.GetArrayElementAtIndex(i));
+            Bind(view, "nativeOutline", Art("contract-outline")); Bind(view, "paintedOutline", BillOutline());
             // The supplied plates stand free on the desk: Back on the teal plate, Set Sail on the oxblood one with the Black Market's
             // wax seal (dimmed until a contract is chosen), and between them the chosen buyer and its best reward, in plain type.
             var back = Button(stage, "Back", new Rect(262, 944, 320, 92), BackPlate, out var backVisual, out _);
@@ -315,15 +323,17 @@ public static class TackleBlackMarketSetup
         var button = Button(stage, "Contract " + (index + 1), rect, null, out var press, out _);
         var lift = (RectTransform)press.parent; // Button() nests: root > Lift > Press
         // Hover raises the bill a little (a Hover layer between Lift and Press) over a soft shadow that deepens beneath it.
-        // The glow keeps a flat core and fades over its outer 15%, so this size puts the soft edge just outside the bill, offset
-        // down-right as a lifted card's shadow would fall.
-        var hoverShadow = Image(lift, "Hover shadow", "contract-glow", new Rect(-88, -96, CardWidth + 188, CardHeight + 232));
+        // The glow keeps a flat core and fades over its outer 15%; this size keeps the flat core under the bill, so only the
+        // fade shows past its torn edge, a little down and to the right as a lifted card's shadow would fall (a larger rect
+        // pushed the dark core past the bottom edge, where it read as a thick black border).
+        var hoverShadow = Image(lift, "Hover shadow", "contract-glow", new Rect(-30, -14, CardWidth + 70, CardHeight + 70));
         hoverShadow.color = new Color32(0, 0, 0, 255); hoverShadow.transform.SetAsFirstSibling();
         var shadowGroup = hoverShadow.gameObject.AddComponent<CanvasGroup>(); shadowGroup.alpha = 0; shadowGroup.blocksRaycasts = false; shadowGroup.interactable = false;
         var hoverLayer = Rect(lift, "Hover", new Rect(0, 0, CardWidth, CardHeight));
         press.SetParent(hoverLayer, false);
         var hoverLift = new SerializedObject(button.gameObject.AddComponent<TackleHoverLift>());
         hoverLift.FindProperty("face").objectReferenceValue = hoverLayer; hoverLift.FindProperty("shadow").objectReferenceValue = shadowGroup;
+        hoverLift.FindProperty("shadowAlpha").floatValue = .7f;
         hoverLift.ApplyModifiedPropertiesWithoutUndo();
         var face = Rect(press, "Native face", new Rect(0, 0, CardWidth, CardHeight));
         Image(face, "Bill", "contract-card", new Rect(0, 0, CardWidth, CardHeight));
