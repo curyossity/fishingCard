@@ -8,7 +8,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Validates the Black Market: unique-species counting, tiers, the rounded-up bonus, eligibility and seeded offers (rules);
+/// Validates the Black Market: how each requirement reads the rig, meeting it, the rounded-up bonus, eligibility and seeded offers (rules);
 /// the contract pool, screen, phase tabs and scene bindings (assets); and a real expedition in a fresh comparison Play session
 /// (persistence disabled) from setting out through signing, the rig tab, a failed Landing and the paid bonus (live).
 /// Also provides the helper other live checks use to set sail through the Black Market.
@@ -36,16 +36,22 @@ public static class BlackMarketChecks
     }
 
     // ------------------------------------------------------------------------------------------------------------- rules
-    /// <summary>Pure rules: counting, tiers, rounding, eligibility, offers, payout, outcome schedule and tab text.</summary>
+    /// <summary>Pure rules: counting each requirement, meeting it, rounding, eligibility, offers, payout, outcome schedule and tab text.</summary>
     [MenuItem("Fishing Cards/Validation/Black Market (Rules)")]
     public static int ValidateRules()
     {
         checks = 0;
         CardDefinition sardine = Card("Sardine"), mackerel = Card("Mackerel"), minnow = Card("Glass Minnow"), cod = Card("Cod"), bass = Card("Sea Bass");
         CardDefinition garfish = Card("Garfish"), mussel = Card("Mussel"), barnacle = Card("Acorn Barnacle"), flounder = Card("Flounder");
-        var predators = Make("p", BlackMarketRequirement.SpeciesWithTag, new[] { "Predator" }, 2, 30, 3, 70);
-        var distinct = Make("d", BlackMarketRequirement.DistinctTags, new string[0], 0, 0, 4, 60);
-        var pair = Make("e", BlackMarketRequirement.EachTag, new[] { "Anchored", "Elusive" }, 0, 0, 2, 50);
+        CardDefinition lionfish = Card("Lionfish"), lanternfish = Card("Lanternfish"), octopus = Card("Small Octopus");
+        var predators = Make("p", BlackMarketRequirement.SpeciesWithTag, new[] { "Predator" }, 3, 70);
+        var distinct = Make("d", BlackMarketRequirement.DistinctTags, new string[0], 4, 60);
+        var pair = Make("e", BlackMarketRequirement.EachTag, new[] { "Anchored", "Elusive" }, 2, 50);
+        var ledger = Make("l", BlackMarketRequirement.DistinctSpecies, new string[0], 3, 65);
+        var rare = Make("r", BlackMarketRequirement.SpeciesOfRarity, new string[0], 2, 65, CardRarity.Rare);
+        var prize = Make("z", BlackMarketRequirement.SpeciesAtLevel, new string[0], 3, 60);
+        var school = Make("t", BlackMarketRequirement.AdjacentTag, new[] { "Schooling" }, 3, 65);
+        var made = new[] { predators, distinct, pair, ledger, rare, prize, school };
         try
         {
             // Unique species: duplicates of one species (several copies or the same definition twice) count once.
@@ -53,40 +59,57 @@ public static class BlackMarketChecks
                 "Predator species are not counted once each.");
             Check(BlackMarketRuntime.Count(distinct, new[] { sardine, mackerel, cod, mussel }) == 3 && BlackMarketRuntime.Count(distinct, new[] { sardine, cod, mussel, barnacle }) == 4,
                 "Distinct tags are miscounted.");
-            Check(BlackMarketRuntime.Count(pair, new[] { barnacle }) == 1 && BlackMarketRuntime.Count(pair, new[] { barnacle, flounder, flounder }) == 2, "A tag combination is miscounted.");
-            // Tiers: none below partial, partial, full at or above full; not cumulative.
-            Check(BlackMarketRuntime.TierFor(predators, 1) == BlackMarketTier.None && BlackMarketRuntime.TierFor(predators, 2) == BlackMarketTier.Partial
-                && BlackMarketRuntime.TierFor(predators, 5) == BlackMarketTier.Full && BlackMarketRuntime.BonusPercent(predators, BlackMarketTier.Full) == 70,
-                "Tiers or percentages are wrong (or cumulative).");
-            Check(BlackMarketRuntime.TierFor(distinct, 3) == BlackMarketTier.None, "A contract without a partial threshold paid a partial reward.");
+            // A combination counts each tag's species up to the threshold: 2 Anchored + 2 Elusive is 4 / 4; extra species of one tag do not cover the other.
+            Check(pair.Target == 4 && BlackMarketRuntime.Count(pair, new[] { barnacle, flounder, flounder }) == 2
+                && BlackMarketRuntime.Count(pair, new[] { barnacle, Card("Sea Anemone"), Card("Sea Sponge"), flounder }) == 3
+                && BlackMarketRuntime.Evaluate(pair, new[] { barnacle, Card("Sea Anemone"), flounder, octopus }).Complete, "A tag combination is miscounted.");
+            Check(BlackMarketRuntime.Count(ledger, new[] { sardine, sardine, cod, mussel }) == 3, "Different species are miscounted.");
+            Check(BlackMarketRuntime.Count(rare, new[] { lionfish, lanternfish, cod }) == 2 && BlackMarketRuntime.Count(rare, new[] { cod, bass }) == 0
+                && BlackMarketRuntime.Count(rare, new[] { Card("Harbor Leviathan") }) == 1, "Rare-or-rarer species are miscounted.");
+            // Levels come from duplicate captures in the rig; side by side reads the rig's order.
+            var rig = new RigRuntime();
+            foreach (var c in new[] { sardine, mackerel, cod, minnow, sardine, sardine })
+                Check(rig.TryAcquire(rig.Revision, c, rig.Members.Length, out _, out string error), "Could not build the level fixture: " + error);
+            Check(BlackMarketRuntime.Count(prize, rig.Members) == 3 && BlackMarketRuntime.Evaluate(prize, rig.Members).Complete
+                && BlackMarketRuntime.Count(prize, new[] { sardine, sardine }) == 1, "A species' upgrade level is not read from the rig.");
+            Check(BlackMarketRuntime.Count(school, rig.Members) == 2 && BlackMarketRuntime.Count(school, new[] { sardine, mackerel, minnow, cod }) == 3
+                && BlackMarketRuntime.Count(school, new[] { sardine, cod, mackerel, minnow }) == 2, "Side-by-side species are miscounted.");
+            // One requirement: met pays its bonus, short of it pays nothing.
+            Check(!BlackMarketRuntime.Evaluate(predators, new[] { cod, bass }).Complete && BlackMarketRuntime.Evaluate(predators, new[] { cod, bass }).BonusPercent == 0
+                && BlackMarketRuntime.Evaluate(predators, new[] { cod, bass, garfish, lionfish }).BonusPercent == 70, "Meeting the requirement does not pay its bonus alone.");
             // Rounded up, never negative, saturating.
             Check(BlackMarketRuntime.Bonus(200, 70) == 140 && BlackMarketRuntime.Bonus(101, 30) == 31 && BlackMarketRuntime.Bonus(1, 1) == 1 && BlackMarketRuntime.Bonus(0, 70) == 0
                 && BlackMarketRuntime.Bonus(57, 0) == 0 && BlackMarketRuntime.Bonus(int.MaxValue, 100) == int.MaxValue, "The bonus is not rounded up (or overflows).");
             var settled = BlackMarketRuntime.Settle(predators, new[] { cod, bass, garfish, sardine }, 101);
-            Check(settled.Progress.Tier == BlackMarketTier.Full && settled.Bonus == 71 && settled.Total == 172, "Settlement does not apply the reached tier to the normal haul.");
+            Check(settled.Progress.Complete && settled.Bonus == 71 && settled.Total == 172, "Settlement does not apply the met contract to the normal haul.");
+            Check(BlackMarketRuntime.Settle(predators, new[] { cod, bass }, 101).Bonus == 0, "An unmet contract paid a bonus.");
             // Eligibility against available species, and offers.
-            var schoolingFour = Make("s4", BlackMarketRequirement.SpeciesWithTag, new[] { "Schooling" }, 2, 20, 4, 50);
-            Check(!BlackMarketRuntime.IsEligible(schoolingFour, new[] { sardine, mackerel, minnow }) && BlackMarketRuntime.IsEligible(predators, new[] { cod, bass, garfish }),
-                "Eligibility ignores what the player can find.");
-            Check(Make("bad", BlackMarketRequirement.SpeciesWithTag, new[] { "Predator" }, 3, 70, 3, 70).Validate() != null
-                && Make("bad2", BlackMarketRequirement.SpeciesWithTag, new[] { "Small" }, 0, 0, 2, 40).Validate() != null
-                && Make("bad3", BlackMarketRequirement.EachTag, new[] { "Anchored", "Elusive" }, 0, 0, 1, 40).Validate() != null && predators.Validate() == null,
-                "Authoring validation accepts broken contracts or rejects a good one.");
+            var schoolingFour = Make("s4", BlackMarketRequirement.SpeciesWithTag, new[] { "Schooling" }, 4, 50);
+            Check(!BlackMarketRuntime.IsEligible(schoolingFour, new[] { sardine, mackerel, minnow }) && BlackMarketRuntime.IsEligible(predators, new[] { cod, bass, garfish })
+                && BlackMarketRuntime.IsEligible(prize, new[] { cod }) && !BlackMarketRuntime.IsEligible(prize, new CardDefinition[0])
+                && BlackMarketRuntime.IsEligible(school, new[] { cod, sardine, mussel, mackerel, minnow }) && !BlackMarketRuntime.IsEligible(school, new[] { sardine, mackerel })
+                && !BlackMarketRuntime.IsEligible(rare, new[] { lionfish, cod }), "Eligibility ignores what the player can find.");
+            Check(Make("bad", BlackMarketRequirement.SpeciesWithTag, new[] { "Predator" }, 3, 0).Validate() != null
+                && Make("bad2", BlackMarketRequirement.SpeciesWithTag, new[] { "Small" }, 2, 40).Validate() != null
+                && Make("bad3", BlackMarketRequirement.EachTag, new[] { "Anchored" }, 1, 40).Validate() != null
+                && Make("bad4", BlackMarketRequirement.SpeciesAtLevel, new string[0], 1, 40).Validate() != null
+                && Make("bad5", BlackMarketRequirement.AdjacentTag, new string[0], 3, 40).Validate() != null
+                && made.All(c => c.Validate() == null), "Authoring validation accepts broken contracts or rejects a good one.");
             var pool = ScriptableObject.CreateInstance<BlackMarketContractPool>();
             pool.Author(new[] { predators, distinct, pair, schoolingFour }, 3);
-            var available = new[] { sardine, mackerel, minnow, cod, bass, garfish, mussel, barnacle, flounder };
+            var available = new[] { sardine, mackerel, minnow, cod, bass, garfish, mussel, barnacle, flounder, Card("Sea Anemone"), octopus };
             var offers = BlackMarketRuntime.Offer(pool, available, new System.Random(5));
             var again = BlackMarketRuntime.Offer(pool, available, new System.Random(5));
             Check(offers.Length == 3 && offers.Distinct().Count() == 3 && !offers.Contains(schoolingFour) && offers.SequenceEqual(again),
                 "Offers are not three distinct eligible contracts, or not reproducible for a seed.");
-            UnityEngine.Object.DestroyImmediate(pool);
+            UnityEngine.Object.DestroyImmediate(pool); UnityEngine.Object.DestroyImmediate(schoolingFour);
             // The payout carries the bonus; the normal haul is unchanged.
-            var result = new FishingRunResult(); var haul = new[] { new CardInstance(1, cod), new CardInstance(2, bass) };
+            var result = new FishingRunResult(); var haul = new[] { new CardInstance(1, cod), new CardInstance(2, bass), new CardInstance(3, garfish) };
             result.RecordLandingFailure(haul, 0); int normal = result.HaulValue;
-            result.RecordBlackMarket(BlackMarketRuntime.Settle(predators, new[] { cod, bass }, normal));
+            result.RecordBlackMarket(BlackMarketRuntime.Settle(predators, new[] { cod, bass, garfish }, normal));
             var rewards = new RunRewardRuntime(); int gold = rewards.AwardGold(result);
-            Check(result.HaulValue == normal && result.BlackMarketBonus == BlackMarketRuntime.Bonus(normal, 30) && result.Payout == normal + result.BlackMarketBonus && gold == result.Payout
-                && result.BlackMarketContract == predators.DisplayName && result.BlackMarketPercent == 30, "The payout does not add the rounded-up bonus to the normal haul.");
+            Check(result.HaulValue == normal && result.BlackMarketBonus == BlackMarketRuntime.Bonus(normal, 70) && result.Payout == normal + result.BlackMarketBonus && gold == result.Payout
+                && result.BlackMarketContract == predators.DisplayName && result.BlackMarketPercent == 70, "The payout does not add the rounded-up bonus to the normal haul.");
             // The Escaped beat adds a contract step after the haul tally and ends on haul + bonus.
             var plain = LandingOutcomeTiming.For(LandingOutcomeKind.Escaped, 3); var withBonus = LandingOutcomeTiming.For(LandingOutcomeKind.Escaped, 3, true);
             int[] values = { 10, 20, 30 };
@@ -95,16 +118,22 @@ public static class BlackMarketChecks
             Check(withBonus.Payout(withBonus.ContractAt - .01f, values, 60, 42) == 60 && withBonus.Payout(withBonus.ContractRollEnd + .01f, values, 60, 42) == 102
                 && withBonus.ContractOpacity(withBonus.ContractAt - .01f) == 0 && withBonus.ContractOpacity(withBonus.ContractRollEnd) == 1 && withBonus.ContractStamp(withBonus.ContractAt + 1) == 1,
                 "The bonus does not stamp in after the haul and roll into the total.");
-            Check(BlackMarketTracker.NoteFor(BlackMarketRuntime.Evaluate(predators, new[] { cod, bass })) == "+30%"
-                && BlackMarketTracker.NoteFor(BlackMarketRuntime.Evaluate(predators, new[] { cod })) == "1/3"
-                && BlackMarketTracker.ProgressFor(BlackMarketRuntime.Evaluate(predators, new[] { cod, bass, garfish })) == "3 / 3  \u00b7  FULL +70%",
+            Check(BlackMarketTracker.NoteFor(BlackMarketRuntime.Evaluate(predators, new[] { cod, bass })) == "2/3"
+                && BlackMarketTracker.NoteFor(BlackMarketRuntime.Evaluate(predators, new[] { cod, bass, garfish })) == "+70%"
+                && BlackMarketTracker.ProgressFor(BlackMarketRuntime.Evaluate(predators, new[] { cod, bass, garfish })) == "3 / 3  \u00b7  MET +70%"
+                && BlackMarketTracker.ProgressFor(BlackMarketRuntime.Evaluate(predators, new[] { cod })) == "1 / 3",
                 "The ear's count or the contract's progress line is wrong.");
             Check(BlackMarketTracker.Ease(0) == 0 && BlackMarketTracker.Ease(1) == 1 && Mathf.Approximately(BlackMarketTracker.Ease(.5f), .5f) && BlackMarketTracker.Ease(.1f) < .1f,
                 "The drawer does not ease in and settle.");
-            Check(TackleBlackMarketView.Need(predators, 2) == "2 Predator species" && TackleBlackMarketView.Need(distinct, 4) == "4 different tags"
-                && TackleBlackMarketView.Need(pair, 2) == "Anchored + Elusive", "Contract requirements are not phrased by unique species.");
+            Check(TackleBlackMarketView.Need(predators) == "3 Predator species" && TackleBlackMarketView.Need(distinct) == "4 different tags"
+                && TackleBlackMarketView.Need(pair) == "2 Anchored + 2 Elusive" && TackleBlackMarketView.Need(ledger) == "3 different species"
+                && TackleBlackMarketView.Need(rare) == "2 Rare species" && TackleBlackMarketView.Need(prize) == "1 species at Lv 3"
+                && TackleBlackMarketView.Need(school) == "3 Schooling side by side", "Contract requirements are not phrased plainly.");
+            Check(TackleBlackMarketView.Counting(predators) == "COUNTS UNIQUE SPECIES" && TackleBlackMarketView.Counting(rare) == "COUNTS RARE OR RARER"
+                && TackleBlackMarketView.Counting(prize) == "COUNTS UPGRADE LEVELS" && TackleBlackMarketView.Counting(school) == "COUNTS RIG POSITIONS",
+                "A contract's counting chip does not say how it reads the rig.");
         }
-        finally { foreach (var c in new[] { predators, distinct, pair }) UnityEngine.Object.DestroyImmediate(c); }
+        finally { foreach (var c in made) UnityEngine.Object.DestroyImmediate(c); }
         return checks;
     }
 
@@ -115,15 +144,16 @@ public static class BlackMarketChecks
     {
         checks = 0;
         var pool = AssetDatabase.LoadAssetAtPath<BlackMarketContractPool>(TackleBlackMarketSetup.PoolPath);
-        Check(pool != null && pool.OfferCount == 3 && pool.Contracts.Length >= 3 && pool.Contracts.All(c => c != null && c.Validate() == null && c.Emblem != null),
-            "The contract pool is missing, invalid, or offers other than three.");
+        Check(pool != null && pool.OfferCount == 3 && pool.Contracts.Length == 12 && pool.Contracts.All(c => c != null && c.Validate() == null && c.Emblem != null)
+            && pool.Contracts.Select(c => c.ContractId).Distinct().Count() == 12 && pool.Contracts.Select(c => c.Emblem).Distinct().Count() == 12,
+            "The contract pool is missing, invalid, offers other than three, or is not the twelve contracts with their own emblems.");
         var available = AvailableShallows();
         Check(pool.Contracts.All(c => BlackMarketRuntime.IsEligible(c, available)), "A pooled contract cannot be completed with the creatures in Shallows.");
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TackleBlackMarketSetup.PrefabPath);
         var view = new SerializedObject(prefab.GetComponent<TackleBlackMarketView>());
         var cards = view.FindProperty("cards");
-        Check(cards.arraySize == 3 && Enumerable.Range(0, 3).All(i => new[] { "button", "lift", "dim", "stamp", "signedOutline", "partialRow", "noPartial", "name", "buyer", "wanted",
-            "counting", "emblem", "partialNeed", "partialReward", "fullNeed", "fullReward" }.All(f => cards.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue != null)),
+        Check(cards.arraySize == 3 && Enumerable.Range(0, 3).All(i => new[] { "button", "lift", "dim", "stamp", "signedOutline", "name", "buyer", "wanted",
+            "counting", "emblem", "need", "reward" }.All(f => cards.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue != null)),
             "A contract card is missing a binding.");
         // The signed contract is outlined exactly like a selected item in the tackle shop: the same yellow, a thin ring around
         // the bill, riding on the bill and hidden until signed.
@@ -177,8 +207,8 @@ public static class BlackMarketChecks
             Check(tracker != null && tracker.transform.GetSiblingIndex() == stage.childCount - 1 && stage.Find("Contract Tracker") == null && drawer != null && !drawer.gameObject.activeSelf
                 && ear != null && ear.transform.parent == drawer && card != null && card.parent == drawer && card.GetSiblingIndex() > ear.transform.GetSiblingIndex()
                 && data.FindProperty("shadow").objectReferenceValue != null && tracker.GetComponent<UnityEngine.UI.RectMask2D>() != null
-                && new[] { "earCount", "card", "cardGroup", "title", "buyer", "wanted", "counting", "partialNeed", "partialReward", "fullNeed", "fullReward", "progress", "emblem",
-                    "partialRow", "noPartial", "partialMark", "fullMark" }.All(f => data.FindProperty(f).objectReferenceValue != null)
+                && new[] { "earCount", "card", "cardGroup", "title", "buyer", "wanted", "counting", "need", "reward", "progress", "emblem",
+                    "metMark" }.All(f => data.FindProperty(f).objectReferenceValue != null)
                 && new SerializedObject(host).FindProperty("contractTracker").objectReferenceValue == tracker, "The contract bookmark is missing, unbound or showing at rest on " + path);
             var earArt = earRect.Find("Visual").GetComponent<UnityEngine.UI.Image>();
             float drawerX = drawer.anchoredPosition.x, travel = data.FindProperty("travel").floatValue;
@@ -253,17 +283,22 @@ public static class BlackMarketChecks
             : fields.FindProperty("stampFall").floatValue + fields.FindProperty("stampHold").floatValue;
         Check(owner.RunActive && !market.IsOpen && owner.ActiveContract == signed && owner.BlackMarketOffers.Count == 0 && Time.unscaledTime - sailPressed >= minimum,
             "Set Sail did not start the expedition with the signed contract after the stamp landed and held.");
-        // Seed the rig with species that fully satisfy the contract (the rig is the only thing it is judged on).
+        // Seed the rig with species that meet the contract (the rig is the only thing it is judged on): a level contract catches
+        // its one species again until it reaches the level.
         var species = Satisfying(signed, owner.BlackMarketAvailableSpecies());
         foreach (var card in species) Check(owner.Rig.TryAcquire(owner.Rig.Revision, card, owner.Rig.Members.Length, out _, out _), "Could not seed the rig fixture.");
+        if (signed.Requirement == BlackMarketRequirement.SpeciesAtLevel)
+            for (int level = 1; level < signed.Threshold; level++)
+                Check(owner.Rig.TryAcquire(owner.Rig.Revision, species[0], owner.Rig.Members.Length, out _, out _), "Could not upgrade the rig fixture.");
         // A duplicate copy upgrades its species in place; unique-species counting must not count it again.
         Check(owner.Rig.TryAcquire(owner.Rig.Revision, species[0], owner.Rig.Members.Length, out bool upgraded, out _) && upgraded && owner.Rig.Members.Length == species.Length,
             "A duplicate did not upgrade its species in place."); 
         typeof(FishingRunController).GetMethod("RefreshViews", Private).Invoke(owner, null); yield return null;
         var progress = owner.ActiveContractProgress;
-        Check(progress.Tier == BlackMarketTier.Full && progress.Count == signed.FullThreshold, "Duplicate copies or the seeded species did not reach the full threshold by unique species.");
+        Check(progress.Complete && (signed.Requirement == BlackMarketRequirement.SpeciesAtLevel ? progress.Count == signed.Threshold + 1 : progress.Count == signed.Target),
+            "Duplicate copies or the seeded species did not meet the contract (each species read once).");
         var tracker = UnityEngine.Object.FindObjectsByType<BlackMarketTracker>(FindObjectsSortMode.None).FirstOrDefault(t => t.isActiveAndEnabled);
-        Check(tracker != null && tracker.Showing && !tracker.IsOpen && tracker.Note == "+" + signed.FullBonusPercent + "%",
+        Check(tracker != null && tracker.Showing && !tracker.IsOpen && tracker.Note == "+" + signed.BonusPercent + "%",
             "The bookmark ear does not show the contract's secured share.");
         yield return new WaitForEndOfFrame(); Capture("Bookmark");
         // Pressing the ear slides the contract out of it: mid-way it is still small, tilted and on its way; then it rests open.
@@ -312,8 +347,8 @@ public static class BlackMarketChecks
         var outcome = UnityEngine.Object.FindAnyObjectByType<TackleLandingPresentation>().Outcome;
         while (!outcome.IsPlaying && Time.realtimeSinceStartupAsDouble < wait) yield return null;
         var settlement = owner.LastBlackMarketSettlement;
-        Check(!owner.RunActive && settlement.Contract == signed && settlement.Progress.Tier == BlackMarketTier.Full
-            && settlement.Bonus == BlackMarketRuntime.Bonus(owner.LastHaulValue, signed.FullBonusPercent) && owner.LastPayout == owner.LastHaulValue + settlement.Bonus
+        Check(!owner.RunActive && settlement.Contract == signed && settlement.Progress.Complete
+            && settlement.Bonus == BlackMarketRuntime.Bonus(owner.LastHaulValue, signed.BonusPercent) && owner.LastPayout == owner.LastHaulValue + settlement.Bonus
             && owner.LastGoldAwarded == owner.LastPayout && owner.TotalGold == goldBefore + owner.LastPayout, "The failed expedition did not pay the contract's rounded-up bonus with the haul.");
         Check(owner.ActiveContract == null && !tracker.Showing, "The bookmark outlived the expedition.");
         Check(owner.LandingOutcomePending && owner.LandingOutcomeTiming.Contract && outcome.IsPlaying, "The Escaped beat has no Black Market step.");
@@ -349,15 +384,20 @@ public static class BlackMarketChecks
         Check(model.State == LandingChallengeState.Failed, "The Landing fixture did not fail.");
     }
 
-    /// <summary>Species from the available pool that fully satisfy a contract, counting unique species.</summary>
+    /// <summary>Species from the available pool that meet a contract, each once, in the order to attach them.</summary>
     private static CardDefinition[] Satisfying(BlackMarketContractDefinition contract, CardDefinition[] available)
     {
+        int n = contract.Threshold;
         switch (contract.Requirement)
         {
-            case BlackMarketRequirement.SpeciesWithTag: return available.Where(c => CreaturePool.HasTag(c, contract.Tags[0])).Take(contract.FullThreshold).ToArray();
+            case BlackMarketRequirement.SpeciesWithTag:
+            case BlackMarketRequirement.AdjacentTag: return available.Where(c => CreaturePool.HasTag(c, contract.Tags[0])).Take(n).ToArray();
             case BlackMarketRequirement.DistinctTags:
-                return CreatureTagVocabulary.All.Select(t => available.FirstOrDefault(c => CreaturePool.HasTag(c, t))).Where(c => c != null).Take(contract.FullThreshold).ToArray();
-            default: return contract.Tags.Select(t => available.First(c => CreaturePool.HasTag(c, t))).ToArray();
+                return CreatureTagVocabulary.All.Select(t => available.FirstOrDefault(c => CreaturePool.HasTag(c, t))).Where(c => c != null).Take(n).ToArray();
+            case BlackMarketRequirement.EachTag: return contract.Tags.SelectMany(t => available.Where(c => CreaturePool.HasTag(c, t)).Take(n)).ToArray();
+            case BlackMarketRequirement.DistinctSpecies: return available.Take(n).ToArray();
+            case BlackMarketRequirement.SpeciesOfRarity: return available.Where(c => c.Rarity >= contract.Rarity).Take(n).ToArray();
+            default: return available.Take(1).ToArray();
         }
     }
 
@@ -368,10 +408,10 @@ public static class BlackMarketChecks
         return CreaturePool.EligiblePool(biome.GetStandardCreaturePool(), biome.BiomeId, null);
     }
 
-    private static BlackMarketContractDefinition Make(string id, BlackMarketRequirement kind, string[] tags, int partial, int partialPercent, int full, int fullPercent)
+    private static BlackMarketContractDefinition Make(string id, BlackMarketRequirement kind, string[] tags, int need, int percent, CardRarity rarity = CardRarity.Common)
     {
         var c = ScriptableObject.CreateInstance<BlackMarketContractDefinition>();
-        c.Author(id, "Contract " + id, "Buyer", "Wanted", null, kind, tags, partial, partialPercent, full, fullPercent);
+        c.Author(id, "Contract " + id, "Buyer", "Wanted", null, kind, tags, rarity, need, percent);
         return c;
     }
 

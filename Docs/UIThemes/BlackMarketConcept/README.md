@@ -46,6 +46,8 @@ During the expedition, the concept placed a slim contract tab at the foot of the
 - **Fonts:** Press Start 2P and VT323, both OFL, from `TackleApparatusConcept/AssetLibrary/Fonts`.
 - **Emblems:** original icons (magnifier, shark fin, fish crate, scallop, balance scale); no game artwork was copied.
 
+Seven later emblems (reef coral, ghost fish, hunter and prey, ledger, rosette, cut gem, packed school) are drawn in the same stamp style by `Tools/Art/make_contract_emblems.py` (18 December 2026). They are original icons, and they go straight to the production folder without concept mockups. `make_black_market_art.py` no longer runs, because `make_combat_cards.py` was rewritten for the new combat cards and dropped the helpers it imports.
+
 Ocean's Extremes uses the balance-scale emblem with no final tag pair; the supplement keeps the pair open.
 
 ## Not yet decided

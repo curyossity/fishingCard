@@ -1,12 +1,12 @@
 # Deepwater — Black Market
 
-Status: design supplied 28 November 2026; decisions the same day: no biome contracts, every contract counts unique species, and the bonus is rounded up. **Implemented** the same day (see [validation](Validation/BlackMarket/README.md)). Thresholds, reward percentages and the contract pool are prototype values for balancing, authored in editable game data, not final content. The [GDD](Fishing_Card_Roguelike_GDD_with_image/Fishing_Card_Roguelike_GDD.md#black-market-contracts) summarizes this system; this supplement holds the detail. [Alignment with the current GDD](#17-alignment-with-the-current-gdd) lists where the supplied text was adapted to current rules, and [open design questions](#15-open-design-questions) lists what remains undecided. Concept artwork: [Black Market concept](UIThemes/BlackMarketConcept/README.md).
+Status: design supplied 28 November 2026; decisions the same day: no biome contracts, every contract counts unique species, and the bonus is rounded up. **Implemented** the same day (see [validation](Validation/BlackMarket/README.md)). Revised 18 December 2026: one requirement per contract (no partial and full tiers) and a pool of twelve, adding upgrade, positional and rarity contracts. Thresholds, reward percentages and the contract pool are prototype values for balancing, authored in editable game data, not final content. The [GDD](Fishing_Card_Roguelike_GDD_with_image/Fishing_Card_Roguelike_GDD.md#black-market-contracts) summarizes this system; this supplement holds the detail. [Alignment with the current GDD](#17-alignment-with-the-current-gdd) lists where the supplied text was adapted to current rules, and [open design questions](#15-open-design-questions) lists what remains undecided. Concept artwork: [Black Market concept](UIThemes/BlackMarketConcept/README.md).
 
 ## 1. Overview
 
 The Black Market is a pre-expedition system. Before an expedition, the player is offered three randomly selected contracts from buyers who want particular kinds of sea creatures, and accepts one.
 
-Each contract is an optional objective. It rewards the player for finishing the expedition with a rig that contains particular tags, a variety of tags, or a combination of tags. Fulfilling it adds a percentage to the expedition's final haul value.
+Each contract is an optional objective. It rewards the player for finishing the expedition with a rig that meets one requirement: particular tags, a variety of tags or species, a combination of tags, rarer species, a well-upgraded species, or a group placed side by side. Meeting it adds a percentage to the expedition's final haul value.
 
 The Black Market never decides whether an expedition succeeds or fails. It adds an economic incentive and encourages different builds.
 
@@ -42,9 +42,8 @@ Each contract contains:
 - Contract name.
 - Buyer identity or description.
 - Requested creature characteristics.
-- Completion requirement(s). Every contract counts unique species (see [section 7](#7-interaction-with-duplicate-creatures)).
-- Partial completion requirement, when applicable.
-- Reward percentage for each threshold.
+- One completion requirement. Every contract reads each species once (see [section 7](#7-interaction-with-duplicate-creatures)).
+- One reward percentage, paid when the requirement is met.
 - Current completion progress.
 
 Contracts generally ask for broad characteristics rather than specific creatures. Requirement categories:
@@ -54,10 +53,12 @@ Contracts generally ask for broad characteristics rather than specific creatures
 | Tag | Creatures with a particular tag, such as Schooling, Predator or Armored. | Initial pool |
 | Diversity | A variety of different tags or species. | Initial pool |
 | Combination | Several tag requirements satisfied at the same time. Every species has exactly one tag, so a combination is met by the rig as a whole (for example, at least one Anchored and at least one Elusive creature), never by one creature carrying several tags. | Initial pool |
-| Positional | Specific rig arrangements, such as a contiguous group of Schooling creatures. | Possible extension |
+| Species variety | A number of different species, of any tags. | In the pool |
+| Rarity | Species of a rarity or rarer, never one specific creature. | In the pool |
+| Positional | Specific rig arrangements, such as a contiguous group of Schooling creatures. | In the pool |
 | Upgrade | Creatures reaching particular levels through duplicate captures. | Possible extension |
 
-Positional and upgrade contracts are possible extensions made available by the redesigned rig system. They are not part of the agreed initial pool.
+Positional and upgrade contracts, once possible extensions, joined the pool on 18 December 2026 (Tight School and Prize Specimen).
 
 ## 4. Contract completion
 
@@ -74,19 +75,18 @@ Only creatures attached to the rig when the expedition ends count toward complet
 
 The contract is evaluated when the expedition ends, whether the player completes the expedition or fails a Landing Challenge. Completing the expedition is not required for a Black Market reward. This replaces the earlier design, which evaluated contracts when the player voluntarily surfaced; voluntary surfacing is not part of the current design.
 
-## 5. Partial and full completion
+## 5. One requirement
 
-A contract may have two thresholds: a smaller reward for partial completion and a larger one for full completion. Partial completion keeps a contract worthwhile when the player cannot fully achieve the intended build.
+Decided 18 December 2026: every contract has **one requirement and one reward**. There is no partial threshold. When the requirement is met at expedition end, the contract pays its percentage; otherwise it pays nothing extra.
 
-**Example — Predator's Feast.** Requirement: unique Predator species.
+**Example: Predator's Feast.** Requirement: 4 unique Predator species.
 
 | Predator species at expedition end | Reward |
 | --- | --- |
-| 0–1 | None |
-| 2 (partial) | +30% total haul value |
-| 3 or more (full) | +70% total haul value |
+| 0–3 | None |
+| 4 or more | +60% total haul value |
 
-Rewards are not cumulative: full completion grants +70%, not +100%. Thresholds and percentages are subject to balancing.
+Thresholds and percentages are subject to balancing.
 
 ## 6. Contract rewards
 
@@ -106,7 +106,7 @@ The bonus then applies to that result:
 
 The bonus is **rounded up** to a whole unit.
 
-**Example.** Normal haul value 200 Gold; full completion bonus +70%; Black Market reward 140 Gold; final haul value 340 Gold. An unfulfilled contract pays the normal 200 Gold, with no deduction.
+**Example.** Normal haul value 200 Gold; contract bonus +70%; Black Market reward 140 Gold; final haul value 340 Gold. An unfulfilled contract pays the normal 200 Gold, with no deduction.
 
 The Black Market introduces no currency. Its reward is extra haul value paid by the selected buyer, on the same payout as the normal haul (both success and failure pay the full accumulated haul under the current GDD).
 
@@ -128,19 +128,28 @@ Under the rig system, every copy of a species occupies that species' single rig 
 
 This rig counts 2 unique Schooling species, so a contract asking for three is not complete. Upgrading Sardine again would not change that count. Unique species and rig positions give the same count today, because a species occupies at most one position.
 
+Two contracts read something other than a count, still taking each species once. **Prize Specimen** reads the highest level any one species has reached by duplicate captures. **Tight School** reads the longest run of Schooling species in consecutive rig positions.
+
 ## 8. Contract pool
 
-The implemented prototype pool. All counts are unique species; values are balancing placeholders sized so every contract can be completed in Shallows (3 Schooling, 4 Anchored, 5 Predator, 5 Armored and 6 Elusive species). Predator's Feast and The Collector use the supplied values.
+The implemented prototype pool of twelve contracts. Values are balancing placeholders, sized so every contract can be met in Coastal Waters on one descent. Its standard pool has 4 Schooling, 4 Anchored, 5 Predator, 5 Armored and 6 Elusive species, 6 of them Rare. Each tag also has a Trophy from High Value nodes.
 
-| Contract | Buyer | Requirement | Partial | Full |
-| --- | --- | --- | --- | --- |
-| The Collector | A private collector of unusual and diverse marine life. | Different tags among the rig's species | — | 4 tags, +60% |
-| Predator's Feast | A merchant of dangerous marine creatures. | Predator species | 2, +30% | 3, +70% |
-| Schooling Shipment | A merchant who buys schooling fish by the crate. | Schooling species | 2, +25% | 3, +60% |
-| Armored Collection | A specialist in shells and armored marine creatures. | Armored species | 3, +35% | 4, +80% |
-| Ocean's Extremes | A collector of contrasting marine characteristics. | Anchored and Elusive species together | — | both, +50% |
+| Contract | Buyer | Requirement | Bonus |
+| --- | --- | --- | --- |
+| Schooling Shipment | A merchant who buys schooling fish by the crate. | 3 Schooling species | +50% |
+| Reef Cuttings | An aquarium keeper who stocks living reefs. | 3 Anchored species | +50% |
+| Predator's Feast | A merchant of dangerous marine creatures. | 4 Predator species | +60% |
+| Armored Collection | A specialist in shells and armored marine creatures. | 4 Armored species | +60% |
+| Ghost Catch | A collector of creatures that are rarely seen. | 4 Elusive species | +55% |
+| The Collector | A private collector of unusual and diverse marine life. | All 5 tags among the rig's species | +70% |
+| Ocean's Extremes | A collector of contrasting marine characteristics. | 2 Anchored and 2 Elusive species | +60% |
+| Hunter and Prey | A naturalist studying the food chain. | 2 Predator and 2 Schooling species | +60% |
+| Full Ledger | A fish market that wants a bit of everything. | 8 different species, any tags | +65% |
+| Prize Specimen | A breeder who pays for well-grown stock. | One species upgraded to level 3 | +60% |
+| Rare Haul | A dealer in creatures few have ever landed. | 2 Rare (or rarer) species | +65% |
+| Tight School | A showman who displays schools as they swim. | 3 Schooling species in consecutive rig positions | +65% |
 
-Deep Sea Research (creatures from three biomes) was removed with the biome category. Ocean's Extremes uses Anchored and Elusive as a placeholder pair.
+Deep Sea Research (creatures from three biomes) was removed with the biome category.
 
 ## 9. Interaction with the Navigate map
 
@@ -174,7 +183,7 @@ Offered contracts must be realistically achievable with the content available to
 - Creature unlock requirements.
 - Potential expedition length.
 
-A contract is offered only when its full threshold can be reached with the species currently available (unlocked creatures in the starting biome's standard pool).
+A contract is offered only when its requirement can be met with the species currently available (unlocked creatures in the starting biome's standard pool).
 
 Contracts avoid requiring one specific Rare or Legendary creature, which would make completion depend on luck rather than strategy.
 
@@ -221,11 +230,11 @@ The Black Market must not become another permanent achievement system. Its purpo
 
 Include:
 
-- A pool of about six contracts.
+- A pool of twelve contracts.
 - Three random offers before each expedition.
 - Selection of one active contract.
-- Tag, diversity and combination requirements.
-- Partial and full thresholds where appropriate.
+- Tag, diversity and combination requirements, plus species variety, rarity, upgrade and positional requirements (18 December 2026).
+- One requirement and one reward per contract.
 - Contract progress tracking during the expedition.
 - Eligibility based on unlocked content.
 - Evaluation at expedition completion or failure.
@@ -234,8 +243,6 @@ Include:
 
 Not required initially:
 
-- Positional contracts.
-- Upgrade (level) contracts.
 - Multiple simultaneous contracts.
 - Contracts that change during an expedition.
 - Separate Black Market currencies.
@@ -247,8 +254,6 @@ These may be considered later if the baseline proves valuable.
 ## 15. Open design questions
 
 - Final contract pool, completion requirements and reward percentages.
-- Whether every contract has a partial threshold.
-- Whether positional and upgrade contracts are introduced.
 - How availability changes as creatures and later biomes unlock, and whether the player can unlock more contracts (for example through the Discovery Journal).
 - The tag pair for Ocean's Extremes.
 - How the Black Market evolves if Gold is replaced or reduced as the primary meta-progression resource. The design assumes accumulated haul value remains a meaningful expedition reward; if the economy moves toward achievement-based progression, the reward structure must be reconsidered.
@@ -277,16 +282,17 @@ The supplied text was adapted in these places; the intent is unchanged.
 - **Upgrade contracts.** The supplied scope list called them evolution-based contracts; they are the same possible extension.
 - **Flow.** Contract choice follows the shop in the Harbor and precedes setting sail.
 - **Decisions (28 November 2026).** Biome contracts are removed; every contract counts unique species; the bonus is rounded up.
+- **Decisions (18 December 2026).** One requirement and one reward per contract, with no partial threshold; the pool grows to twelve, adding Reef Cuttings, Ghost Catch, Hunter and Prey, Full Ledger, Prize Specimen, Rare Haul and Tight School.
 
 ## 18. Implementation
 
-- **Content:** `BlackMarketContractDefinition` assets in `Assets/BlackMarket/` (requirement, tags, partial and full thresholds and percentages, buyer, emblem) and a `BlackMarketContractPool` offering three. Each contract validates itself.
-- **Rules:** `BlackMarketRuntime` counts unique species, picks the tier (not cumulative), rounds the bonus up, checks eligibility against the available species and draws seeded offers from a dedicated random stream, never the expedition's.
+- **Content:** `BlackMarketContractDefinition` assets in `Assets/BlackMarket/` (requirement kind, tags, rarity, one threshold and one percentage, buyer, emblem) and a `BlackMarketContractPool` offering three. Each contract validates itself.
+- **Rules:** `BlackMarketRuntime` reads the rig species by species, in position order and at their own levels. It decides whether the requirement is met, rounds the bonus up, checks eligibility against the available species and draws seeded offers from a dedicated random stream, never the expedition's.
 - **Controller:** `FishingRunController` (Black Market partial) draws offers in the Harbor, signs one with the offer revision (stale offers are rejected), carries it into the expedition, exposes live progress, and settles it on the rig as it stands on both expedition endings before the payout. `FishingRunResult` records the contract, percentage and bonus; the Gold payout is the haul plus the bonus; the normal haul value is unchanged.
 - **Screens:**
   - The Black Market screen opens from the shop: Back returns to the shop, and the offers are redrawn next time.
   - **Choosing and signing:** choosing a contract lifts it and outlines it in the shop's selection yellow. It is stamped SIGNED only when the player sets sail. The stamp falls, thuds and jolts the card, the stamped contract holds for a moment, and then the expedition starts. The stamp cannot be skipped (pressing Set Sail again does nothing), and under reduced motion the stamp simply appears.
-  - During the expedition, a teal leather bookmark ear on the right edge of the screen (every phase) carries the wax seal and the progress (the secured share, or the count toward the full threshold). The ear is attached to the contract's left edge, with the contract waiting just off-screen behind it, like a drawer. Pressing the ear slides the ear and the whole contract in together, until the contract sits against the right edge of the screen with its right border just past it, showing its requirements, the reached tiers and its progress. Pressing the ear or the contract slides them back out. Reduced motion snaps open and closed.
+  - During the expedition, a teal leather bookmark ear on the right edge of the screen (every phase) carries the wax seal and the progress (the bonus once met, or the count toward the requirement). The ear is attached to the contract's left edge, with the contract waiting just off-screen behind it, like a drawer. Pressing the ear slides the ear and the whole contract in together, until the contract sits against the right edge of the screen with its right border just past it, showing its requirement (its box marked once met), its bonus and its progress. Pressing the ear or the contract slides them back out. Reduced motion snaps open and closed.
   - The Escaped beat stamps the Black Market line under HAUL PAID and rolls the bonus into the total.
 - **Successful ending:** a completed expedition (the bottom of the last biome) stamps NEW BIOME UNLOCKED on the Landing machine, then pays out like the Escaped beat, including the Black Market line.
 - **Not yet:** a reduced-motion variant of the signed card's lift on the Black Market screen, and sound beyond reused stamp and payout cues.

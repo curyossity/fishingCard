@@ -20,7 +20,6 @@ MonoBehaviour:
   requirement: 0
   tags:
   - Armored
-  partialThreshold: 3
-  partialBonusPercent: 35
-  fullThreshold: 4
-  fullBonusPercent: 80
+  rarity: 0
+  threshold: 4
+  bonusPercent: 60

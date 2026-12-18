@@ -15,11 +15,10 @@ MonoBehaviour:
   contractId: collector
   displayName: The Collector
   buyer: A private collector of unusual and diverse marine life.
-  wanted: Creatures of many tags
+  wanted: One of every tag
   emblem: {fileID: 21300000, guid: 1d14c7be8f0314e409fe936dc35e4953, type: 3}
   requirement: 1
   tags: []
-  partialThreshold: 0
-  partialBonusPercent: 0
-  fullThreshold: 4
-  fullBonusPercent: 60
+  rarity: 0
+  threshold: 5
+  bonusPercent: 70

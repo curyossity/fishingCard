@@ -18,10 +18,10 @@ public sealed class BlackMarketTracker : MonoBehaviour
     [SerializeField] private RectTransform cardRect;
     [SerializeField] private CanvasGroup cardGroup;
     [SerializeField] private Image shadow;
-    [SerializeField] private TMP_Text title, buyer, wanted, counting, partialNeed, partialReward, fullNeed, fullReward, progress;
+    [SerializeField] private TMP_Text title, buyer, wanted, counting, need, reward, progress;
     [SerializeField] private Image emblem;
-    [SerializeField] private GameObject partialRow, noPartial;
-    [SerializeField] private Image partialMark, fullMark;
+    [Tooltip("The mark in the need row's box once the requirement is met.")]
+    [SerializeField] private Image metMark;
     [Tooltip("Reference pixels the drawer travels left to bring the whole contract on screen.")]
     [SerializeField, Min(0)] private float travel = 458;
     [Tooltip("Seconds the drawer takes to slide in or out.")]
@@ -40,13 +40,13 @@ public sealed class BlackMarketTracker : MonoBehaviour
     public RectTransform Drawer => drawer;
     public RectTransform Contract => cardRect;
 
-    /// <summary>The ear's progress count: the bonus secured once a tier is reached, else the count toward the full threshold.</summary>
-    public static string NoteFor(BlackMarketProgress progress) => progress.Tier != BlackMarketTier.None
+    /// <summary>The ear's progress count: the bonus once the requirement is met, else the count toward it.</summary>
+    public static string NoteFor(BlackMarketProgress progress) => progress.Complete
         ? "+" + progress.BonusPercent + "%" : progress.Count + "/" + progress.Target;
 
-    /// <summary>The contract's progress line: the unique-species count and what it has secured so far.</summary>
+    /// <summary>The contract's progress line: the count toward the requirement, and the bonus once it is met.</summary>
     public static string ProgressFor(BlackMarketProgress progress) => progress.Count + " / " + progress.Target
-        + (progress.Tier == BlackMarketTier.Full ? "  ·  FULL +" + progress.BonusPercent + "%" : progress.Tier == BlackMarketTier.Partial ? "  ·  +" + progress.BonusPercent + "% secured" : "");
+        + (progress.Complete ? "  ·  MET +" + progress.BonusPercent + "%" : "");
 
     /// <summary>Drawer easing (smooth start and settle, like a drawer on runners).</summary>
     public static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3 - 2 * t); }
@@ -74,12 +74,10 @@ public sealed class BlackMarketTracker : MonoBehaviour
         var state = controller.ActiveContractProgress;
         earCount.text = NoteFor(state);
         title.text = contract.DisplayName.ToUpperInvariant();
-        buyer.text = contract.Buyer; wanted.text = contract.Wanted; counting.text = "COUNTS UNIQUE SPECIES";
+        buyer.text = contract.Buyer; wanted.text = contract.Wanted; counting.text = TackleBlackMarketView.Counting(contract);
         emblem.sprite = contract.Emblem; emblem.enabled = contract.Emblem != null;
-        partialRow.SetActive(contract.HasPartial); noPartial.SetActive(!contract.HasPartial);
-        if (contract.HasPartial) { partialNeed.text = TackleBlackMarketView.Need(contract, contract.PartialThreshold); partialReward.text = "+" + contract.PartialBonusPercent + "%"; }
-        fullNeed.text = TackleBlackMarketView.Need(contract, contract.FullThreshold); fullReward.text = "+" + contract.FullBonusPercent + "%";
-        partialMark.enabled = state.Tier != BlackMarketTier.None; fullMark.enabled = state.Tier == BlackMarketTier.Full;
+        need.text = TackleBlackMarketView.Need(contract); reward.text = "+" + contract.BonusPercent + "%";
+        metMark.enabled = state.Complete;
         progress.text = ProgressFor(state);
     }
 

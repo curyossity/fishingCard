@@ -202,8 +202,8 @@ Achievement unlocks are under consideration. Illustrative objectives: capture 25
 Designed and implemented 28 November 2026. See the [Black Market supplement](../Black%20Market%20Mechanic.md) for the full rules, the contract pool and open questions.
 
 - Before setting sail from the Harbor, the player is offered three random contracts from the eligible pool and accepts exactly one. It stays active for the whole expedition and cannot be replaced.
-- A contract is an optional objective about the rig at expedition end: tags, a variety of tags, or tag combinations (met by the rig as a whole, since each species has one tag). Every contract counts **unique species**; there are no biome contracts.
-- It is evaluated when the expedition ends, on success or failure, against the creatures attached at that moment. It may have a partial and a full threshold; rewards are not cumulative.
+- A contract is an optional objective about the rig at expedition end, with one requirement: tags, a variety of tags or species, tag combinations (met by the rig as a whole, since each species has one tag), rarer species, one species upgraded to a level, or a tag's species side by side. Every contract reads each species once; there are no biome contracts.
+- It is evaluated when the expedition ends, on success or failure, against the creatures attached at that moment. Meeting the requirement pays the contract's one percentage; there is no partial reward (decided 18 December 2026).
 - Reward: `Final Haul Value = Normal Haul Value + ⌈Normal Haul Value × Black Market Bonus⌉` (rounded up), applied after the normal haul is resolved. An unfulfilled contract costs nothing. No new currency.
 - Contracts never change map guarantees, rarity, eligibility or Landing difficulty, and never decide expedition success or failure. They stay separate from the Discovery Journal's permanent objectives.
 - Offers must be achievable with the available creatures, and avoid requiring one specific Rare or Legendary creature.
@@ -261,7 +261,7 @@ A focused playtest can evaluate proposed controls, attempt counts or formulas wi
 | Biomes | Completion, length, transitions, unlock entry timing and expedition success endpoint. |
 | Rewards | Additional biome/expedition rewards, currency representation/conversion and whether Gold remains; both success and failure already award full accumulated creature sale value at expedition end. |
 | Achievements | Whether used, counting, grants and persistence. |
-| Black Market | Final contract pool, thresholds and percentages, whether every contract has a partial threshold, the Ocean's Extremes tag pair, unlockable contracts, and the reward structure if Gold changes. Unique-species counting, rounding up and no biome contracts are decided. |
+| Black Market | Final contract pool, thresholds and percentages, the Ocean's Extremes tag pair, unlockable contracts, and the reward structure if Gold changes. Unique-species counting, one requirement per contract, rounding up and no biome contracts are decided. |
 | Other encounters | Events, treasure, Apex, chains, concealment and replacements. |
 | Presentation | Slot/landing layouts, Resistance display, weight fields and insertion feedback. |
 

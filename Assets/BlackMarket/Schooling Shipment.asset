@@ -20,7 +20,6 @@ MonoBehaviour:
   requirement: 0
   tags:
   - Schooling
-  partialThreshold: 2
-  partialBonusPercent: 25
-  fullThreshold: 3
-  fullBonusPercent: 60
+  rarity: 0
+  threshold: 3
+  bonusPercent: 50

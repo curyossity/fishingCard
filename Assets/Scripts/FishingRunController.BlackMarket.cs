@@ -28,8 +28,8 @@ public sealed partial class FishingRunController
     public BlackMarketContractDefinition SignedContract => signedContract;
     /// <summary>The contract the running expedition is pursuing, or null.</summary>
     public BlackMarketContractDefinition ActiveContract => runActive ? expeditionContract : null;
-    /// <summary>The active contract's standing against the creatures attached to the rig right now.</summary>
-    public BlackMarketProgress ActiveContractProgress => BlackMarketRuntime.Evaluate(ActiveContract, rig.Members.Select(m => m?.Definition));
+    /// <summary>The active contract's standing against the rig right now: its species in position order, at their own levels.</summary>
+    public BlackMarketProgress ActiveContractProgress => BlackMarketRuntime.Evaluate(ActiveContract, rig.Members);
     /// <summary>The contract settled when the last expedition ended (no contract when none was signed).</summary>
     public BlackMarketSettlement LastBlackMarketSettlement => lastBlackMarketSettlement;
     /// <summary>The last expedition's whole payout: its normal haul plus any Black Market bonus.</summary>
@@ -81,7 +81,7 @@ public sealed partial class FishingRunController
     private void SettleBlackMarket()
     {
         if (expeditionContract == null) { lastBlackMarketSettlement = default; return; }
-        lastBlackMarketSettlement = BlackMarketRuntime.Settle(expeditionContract, rig.Members.Select(m => m?.Definition), lastSurfaceResult.HaulValue);
+        lastBlackMarketSettlement = BlackMarketRuntime.Settle(expeditionContract, rig.Members, lastSurfaceResult.HaulValue);
         lastSurfaceResult.RecordBlackMarket(lastBlackMarketSettlement);
         expeditionContract = null;
     }

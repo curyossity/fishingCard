@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -20,10 +21,10 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
     {
         public Button button;
         public RectTransform lift;
-        public GameObject dim, stamp, signedOutline, partialRow, noPartial;
+        public GameObject dim, stamp, signedOutline;
         public TMP_Text name, buyer, wanted, counting;
         public Image emblem;
-        public TMP_Text partialNeed, partialReward, fullNeed, fullReward;
+        public TMP_Text need, reward;
     }
 
     [SerializeField] private ContractCard[] cards = Array.Empty<ContractCard>();
@@ -218,11 +219,9 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
             card.name.text = contract.DisplayName.ToUpperInvariant();
             card.buyer.text = contract.Buyer;
             card.wanted.text = contract.Wanted;
-            card.counting.text = "COUNTS UNIQUE SPECIES";
+            card.counting.text = Counting(contract);
             card.emblem.sprite = contract.Emblem; card.emblem.enabled = contract.Emblem != null;
-            card.partialRow.SetActive(contract.HasPartial); card.noPartial.SetActive(!contract.HasPartial);
-            if (contract.HasPartial) { card.partialNeed.text = Need(contract, contract.PartialThreshold); card.partialReward.text = "+" + contract.PartialBonusPercent + "%"; }
-            card.fullNeed.text = Need(contract, contract.FullThreshold); card.fullReward.text = "+" + contract.FullBonusPercent + "%";
+            card.need.text = Need(contract); card.reward.text = "+" + contract.BonusPercent + "%";
             bool signed = i == SignedIndex, passed = SignedIndex >= 0 && !signed;
             card.stamp.SetActive(i == StampedIndex); card.signedOutline.SetActive(signed); card.dim.SetActive(passed);
             card.button.interactable = !Stamping;
@@ -233,19 +232,37 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
         back.interactable = !Stamping;
         // Dims the Set Sail plaque (artwork and caption together) until a contract is signed.
         var feedback = confirm.GetComponent<TackleButtonFeedback>(); if (feedback != null) feedback.RefreshAvailability();
-        // Between Back and Set Sail: the chosen buyer and the most its contract can add to the haul.
+        // Between Back and Set Sail: the chosen buyer and what its contract adds to the haul when met.
         status.text = chosen != null ? chosen.DisplayName.ToUpperInvariant() : "NO BUYER CHOSEN";
-        statusDetail.text = chosen != null ? "UP TO +" + chosen.FullBonusPercent + "% HAUL" : "SIGN ONE TO SET SAIL";
+        statusDetail.text = chosen != null ? "+" + chosen.BonusPercent + "% HAUL IF MET" : "SIGN ONE TO SET SAIL";
     }
 
-    /// <summary>The requirement in plain words for a threshold: unique species of a tag, different tags, or the named tags.</summary>
-    public static string Need(BlackMarketContractDefinition contract, int threshold)
+    /// <summary>The requirement in plain words, as it reads on the bill.</summary>
+    public static string Need(BlackMarketContractDefinition contract)
+    {
+        int n = contract.Threshold; string tag = contract.Tags.Length > 0 ? contract.Tags[0] : "";
+        switch (contract.Requirement)
+        {
+            case BlackMarketRequirement.SpeciesWithTag: return n + " " + tag + " species";
+            case BlackMarketRequirement.DistinctTags: return n >= CreatureTagVocabulary.All.Length ? "All " + n + " tags" : n + " different tags";
+            case BlackMarketRequirement.EachTag: return string.Join(" + ", contract.Tags.Select(t => n + " " + t));
+            case BlackMarketRequirement.DistinctSpecies: return n + " different species";
+            case BlackMarketRequirement.SpeciesOfRarity: return n + " " + contract.Rarity + " species";
+            case BlackMarketRequirement.SpeciesAtLevel: return "1 species at Lv " + n;
+            case BlackMarketRequirement.AdjacentTag: return n + " " + tag + " side by side";
+            default: return "";
+        }
+    }
+
+    /// <summary>How the contract reads the rig, for the bill's counting chip.</summary>
+    public static string Counting(BlackMarketContractDefinition contract)
     {
         switch (contract.Requirement)
         {
-            case BlackMarketRequirement.SpeciesWithTag: return threshold + " " + contract.Tags[0] + (threshold == 1 ? " species" : " species");
-            case BlackMarketRequirement.DistinctTags: return threshold + " different tags";
-            default: return threshold >= contract.Tags.Length ? string.Join(" + ", contract.Tags) : threshold + " of " + string.Join(", ", contract.Tags);
+            case BlackMarketRequirement.SpeciesOfRarity: return contract.Rarity == CardRarity.Legendary ? "COUNTS LEGENDARY SPECIES" : "COUNTS " + contract.Rarity.ToString().ToUpperInvariant() + " OR RARER";
+            case BlackMarketRequirement.SpeciesAtLevel: return "COUNTS UPGRADE LEVELS";
+            case BlackMarketRequirement.AdjacentTag: return "COUNTS RIG POSITIONS";
+            default: return "COUNTS UNIQUE SPECIES";
         }
     }
 }

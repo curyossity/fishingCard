@@ -18,4 +18,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 944ea0f4b402f4140a971d16be2365f3, type: 2}
   - {fileID: 11400000, guid: 51ecdf606e1d2b540b4fc598e19e4ae7, type: 2}
   - {fileID: 11400000, guid: 9f45212107c232a4b9fe8996efc72103, type: 2}
+  - {fileID: 11400000, guid: e5cf67e6067b8834683630d4d03a0b29, type: 2}
+  - {fileID: 11400000, guid: 07f06429c76942140895c539d7ca8bd4, type: 2}
+  - {fileID: 11400000, guid: 49e3be68b6b3e5a4497fd2d5497d6b83, type: 2}
+  - {fileID: 11400000, guid: f3287802249572d448a4b2ab0ca647f1, type: 2}
+  - {fileID: 11400000, guid: 79c996c55abd50848bf453d23cb88b50, type: 2}
+  - {fileID: 11400000, guid: 83d1ab8910fe8e44c97a163f41b70f6e, type: 2}
+  - {fileID: 11400000, guid: 12d163a5c1d727442bb4a7e9a12922a8, type: 2}
   offerCount: 3

@@ -108,24 +108,40 @@ public static class TackleBlackMarketSetup
 
     // ------------------------------------------------------------------------------------------------------------- content
     /// <summary>
-    /// The prototype pool. Thresholds count unique species; percentages are balancing values. Predator's Feast and The Collector
-    /// use the supplied values; the rest are placeholders sized so every contract is reachable in Shallows.
+    /// The prototype pool: twelve contracts, each with one requirement and one bonus. Thresholds and percentages are balancing
+    /// values sized so every contract is reachable with the starting biome's creatures on one descent.
     /// </summary>
     public static void AuthorContent()
     {
         if (!AssetDatabase.IsValidFolder("Assets/BlackMarket")) AssetDatabase.CreateFolder("Assets", "BlackMarket");
+        const BlackMarketRequirement Tag = BlackMarketRequirement.SpeciesWithTag, Each = BlackMarketRequirement.EachTag;
+        var none = new string[0]; const CardRarity Any = CardRarity.Common;
         var contracts = new[]
         {
-            Contract("collector", "The Collector", "A private collector of unusual and diverse marine life.", "Creatures of many tags", "emblem-collector",
-                BlackMarketRequirement.DistinctTags, new string[0], 0, 0, 4, 60),
+            Contract("collector", "The Collector", "A private collector of unusual and diverse marine life.", "One of every tag", "emblem-collector",
+                BlackMarketRequirement.DistinctTags, none, Any, 5, 70),
             Contract("predators-feast", "Predator's Feast", "A merchant of dangerous marine creatures.", "Predator creatures", "emblem-predator",
-                BlackMarketRequirement.SpeciesWithTag, new[] { "Predator" }, 2, 30, 3, 70),
+                Tag, new[] { "Predator" }, Any, 4, 60),
             Contract("schooling-shipment", "Schooling Shipment", "A merchant who buys schooling fish by the crate.", "Schooling creatures", "emblem-shipment",
-                BlackMarketRequirement.SpeciesWithTag, new[] { "Schooling" }, 2, 25, 3, 60),
+                Tag, new[] { "Schooling" }, Any, 3, 50),
             Contract("armored-collection", "Armored Collection", "A specialist in shells and armored marine creatures.", "Armored creatures", "emblem-armored",
-                BlackMarketRequirement.SpeciesWithTag, new[] { "Armored" }, 3, 35, 4, 80),
+                Tag, new[] { "Armored" }, Any, 4, 60),
             Contract("oceans-extremes", "Ocean's Extremes", "A collector of contrasting marine characteristics.", "Anchored and Elusive together", "emblem-extremes",
-                BlackMarketRequirement.EachTag, new[] { "Anchored", "Elusive" }, 0, 0, 2, 50),
+                Each, new[] { "Anchored", "Elusive" }, Any, 2, 60),
+            Contract("reef-cuttings", "Reef Cuttings", "An aquarium keeper who stocks living reefs.", "Anchored creatures", "emblem-reef",
+                Tag, new[] { "Anchored" }, Any, 3, 50),
+            Contract("ghost-catch", "Ghost Catch", "A collector of creatures that are rarely seen.", "Elusive creatures", "emblem-ghost",
+                Tag, new[] { "Elusive" }, Any, 4, 55),
+            Contract("hunter-and-prey", "Hunter and Prey", "A naturalist studying the food chain.", "Predators and their prey", "emblem-hunt",
+                Each, new[] { "Predator", "Schooling" }, Any, 2, 60),
+            Contract("full-ledger", "Full Ledger", "A fish market that wants a bit of everything.", "Many different species", "emblem-ledger",
+                BlackMarketRequirement.DistinctSpecies, none, Any, 8, 65),
+            Contract("prize-specimen", "Prize Specimen", "A breeder who pays for well-grown stock.", "One well-grown specimen", "emblem-prize",
+                BlackMarketRequirement.SpeciesAtLevel, none, Any, 3, 60),
+            Contract("rare-haul", "Rare Haul", "A dealer in creatures few have ever landed.", "Rare creatures", "emblem-rare",
+                BlackMarketRequirement.SpeciesOfRarity, none, CardRarity.Rare, 2, 65),
+            Contract("tight-school", "Tight School", "A showman who displays schools as they swim.", "A school, side by side", "emblem-school",
+                BlackMarketRequirement.AdjacentTag, new[] { "Schooling" }, Any, 3, 65),
         };
         var pool = AssetDatabase.LoadAssetAtPath<BlackMarketContractPool>(PoolPath);
         if (pool == null) { pool = ScriptableObject.CreateInstance<BlackMarketContractPool>(); AssetDatabase.CreateAsset(pool, PoolPath); }
@@ -134,12 +150,12 @@ public static class TackleBlackMarketSetup
     }
 
     private static BlackMarketContractDefinition Contract(string id, string title, string buyer, string wanted, string emblem, BlackMarketRequirement kind,
-        string[] tags, int partial, int partialPercent, int full, int fullPercent)
+        string[] tags, CardRarity rarity, int need, int percent)
     {
         string path = ContentRoot + title.Replace("'", "") + ".asset";
         var contract = AssetDatabase.LoadAssetAtPath<BlackMarketContractDefinition>(path);
         if (contract == null) { contract = ScriptableObject.CreateInstance<BlackMarketContractDefinition>(); AssetDatabase.CreateAsset(contract, path); }
-        contract.Author(id, title, buyer, wanted, Art(emblem), kind, tags, partial, partialPercent, full, fullPercent);
+        contract.Author(id, title, buyer, wanted, Art(emblem), kind, tags, rarity, need, percent);
         EditorUtility.SetDirty(contract);
         return contract;
     }
@@ -273,9 +289,8 @@ public static class TackleBlackMarketSetup
         var wanted = Text(press, "Wanted", "Wanted", new Rect(28, 244, 384, 40), 31, false, Ink); wanted.enableAutoSizing = true; wanted.fontSizeMin = 24; wanted.fontSizeMax = 31;
         Box(press, "Counting chip", new Rect(80, 306, 280, 26), Ink, 2);
         var counting = Text(press, "Counting", "COUNTS UNIQUE SPECIES", new Rect(80, 308, 280, 24), 10, true, Ink);
-        var partialRow = Row(press, "Partial row", new Rect(28, 352, 384, 44), "PARTIAL", out var partialNeed, out var partialReward);
-        var noPartial = Text(press, "No partial", "NO PARTIAL REWARD", new Rect(28, 352, 384, 44), 9, true, new Color32(120, 108, 88, 255)).gameObject;
-        Row(press, "Full row", new Rect(28, 404, 384, 44), "FULL", out var fullNeed, out var fullReward);
+        NeedRow(press, out var need);
+        BonusRow(press, out var reward);
         Image(press, "Seal", "wax-seal", new Rect(336, 444, 72, 72));
         var stampSprite = Art("signed-stamp");
         var stampImage = Image(press, "Signed stamp", "signed-stamp", new Rect(34, 446, stampSprite.rect.width * 1.5f, stampSprite.rect.height * 1.5f));
@@ -290,19 +305,28 @@ public static class TackleBlackMarketSetup
         if (hover != null) { UnityEngine.Object.DestroyImmediate(hover.GetComponent<Image>()); var marks = hover.gameObject.AddComponent<Image>(); marks.sprite = Art("card-corners");
             marks.type = UnityEngine.UI.Image.Type.Sliced; marks.raycastTarget = false; Place(hover, new Rect(-8, -8, CardWidth + 16, CardHeight + 16)); }
         Bind(card, "button", button); Bind(card, "lift", lift); Bind(card, "dim", dim); Bind(card, "stamp", stamp); Bind(card, "signedOutline", outline.gameObject);
-        Bind(card, "partialRow", partialRow); Bind(card, "noPartial", noPartial);
         Bind(card, "name", name); Bind(card, "buyer", buyer); Bind(card, "wanted", wanted); Bind(card, "counting", counting); Bind(card, "emblem", emblem);
-        Bind(card, "partialNeed", partialNeed); Bind(card, "partialReward", partialReward); Bind(card, "fullNeed", fullNeed); Bind(card, "fullReward", fullReward);
+        Bind(card, "need", need); Bind(card, "reward", reward);
     }
 
-    /// <summary>A reward row over the bill's dark slot: a checkbox, the tier, the requirement and the percentage.</summary>
-    private static GameObject Row(RectTransform parent, string name, Rect bounds, string tier, out TMP_Text need, out TMP_Text reward)
+    /// <summary>The requirement over the bill's first dark slot: a checkbox (marked once met, on the tracker) and the need.</summary>
+    private static GameObject NeedRow(RectTransform parent, out TMP_Text need)
     {
-        var row = Rect(parent, name, bounds);
+        var row = Rect(parent, "Need row", new Rect(28, 352, 384, 44));
         Box(row, "Checkbox", new Rect(10, 15, 14, 14), Cream, 2);
-        var label = Text(row, "Tier", tier, new Rect(32, 10, 96, 26), 11, true, Cream); label.alignment = TextAlignmentOptions.MidlineLeft;
-        need = Text(row, "Need", "", new Rect(128, 6, 160, 34), 27, false, Cream); need.alignment = TextAlignmentOptions.MidlineLeft;
-        need.enableAutoSizing = true; need.fontSizeMin = 20; need.fontSizeMax = 27;
+        var label = Text(row, "Label", "NEED", new Rect(32, 10, 72, 26), 11, true, Cream); label.alignment = TextAlignmentOptions.MidlineLeft;
+        need = Text(row, "Need", "", new Rect(100, 6, 272, 34), 27, false, Cream); need.alignment = TextAlignmentOptions.MidlineLeft;
+        need.enableAutoSizing = true; need.fontSizeMin = 16; need.fontSizeMax = 27; need.textWrappingMode = TextWrappingModes.NoWrap;
+        return row.gameObject;
+    }
+
+    /// <summary>The reward over the bill's second dark slot: the share of the haul paid when the requirement is met.</summary>
+    private static GameObject BonusRow(RectTransform parent, out TMP_Text reward)
+    {
+        var row = Rect(parent, "Bonus row", new Rect(28, 404, 384, 44));
+        var label = Text(row, "Label", "BONUS", new Rect(32, 10, 72, 26), 11, true, Cream); label.alignment = TextAlignmentOptions.MidlineLeft;
+        var of = Text(row, "Of haul", "of the whole haul", new Rect(100, 6, 188, 34), 24, false, Cream); of.alignment = TextAlignmentOptions.MidlineLeft;
+        of.enableAutoSizing = true; of.fontSizeMin = 16; of.fontSizeMax = 24;
         reward = Text(row, "Reward", "", new Rect(288, 8, 84, 30), 14, true, Brass); reward.alignment = TextAlignmentOptions.MidlineRight;
         return row.gameObject;
     }
@@ -350,11 +374,9 @@ public static class TackleBlackMarketSetup
         var wanted = Text(card, "Wanted", "", new Rect(28, 244, 384, 40), 31, false, Ink); wanted.enableAutoSizing = true; wanted.fontSizeMin = 24; wanted.fontSizeMax = 31;
         Box(card, "Counting chip", new Rect(80, 306, 280, 26), Ink, 2);
         var counting = Text(card, "Counting", "COUNTS UNIQUE SPECIES", new Rect(80, 308, 280, 24), 10, true, Ink);
-        var partialRow = Row(card, "Partial row", new Rect(28, 352, 384, 44), "PARTIAL", out var partialNeed, out var partialReward);
-        var partialMark = Image(partialRow.transform, "Reached", "pip-full", new Rect(12, 17, 10, 10));
-        var noPartial = Text(card, "No partial", "NO PARTIAL REWARD", new Rect(28, 352, 384, 44), 9, true, new Color32(120, 108, 88, 255)).gameObject;
-        var fullRow = Row(card, "Full row", new Rect(28, 404, 384, 44), "FULL", out var fullNeed, out var fullReward);
-        var fullMark = Image(fullRow.transform, "Reached", "pip-full", new Rect(12, 17, 10, 10));
+        var needRow = NeedRow(card, out var need);
+        var metMark = Image(needRow.transform, "Met", "pip-full", new Rect(12, 17, 10, 10));
+        BonusRow(card, out var reward);
         Image(card, "Seal", "wax-seal", new Rect(336, 444, 72, 72));
         var progress = Text(card, "Progress", "", new Rect(34, 462, 296, 34), 26, false, Ink); progress.alignment = TextAlignmentOptions.MidlineLeft;
         drawer.gameObject.SetActive(false);
@@ -363,9 +385,8 @@ public static class TackleBlackMarketSetup
         Bind(data, "drawer", drawer); Bind(data, "shadow", shadow); data.FindProperty("travel").floatValue = DrawerTravel;
         Bind(data, "ear", ear); Bind(data, "earCount", count); Bind(data, "card", close); Bind(data, "cardRect", card); Bind(data, "cardGroup", group);
         Bind(data, "title", title); Bind(data, "buyer", buyer); Bind(data, "wanted", wanted); Bind(data, "counting", counting);
-        Bind(data, "partialNeed", partialNeed); Bind(data, "partialReward", partialReward); Bind(data, "fullNeed", fullNeed); Bind(data, "fullReward", fullReward);
-        Bind(data, "progress", progress); Bind(data, "emblem", emblem); Bind(data, "partialRow", partialRow); Bind(data, "noPartial", noPartial);
-        Bind(data, "partialMark", partialMark); Bind(data, "fullMark", fullMark);
+        Bind(data, "need", need); Bind(data, "reward", reward);
+        Bind(data, "progress", progress); Bind(data, "emblem", emblem); Bind(data, "metMark", metMark);
         data.ApplyModifiedPropertiesWithoutUndo();
         foreach (var view in new MonoBehaviour[] { root.GetComponentInChildren<LandingChallengeView>(true), root.GetComponentInChildren<RigBuildingView>(true), root.GetComponentInChildren<DescentMapView>(true) })
         {

@@ -21,7 +21,6 @@ MonoBehaviour:
   tags:
   - Anchored
   - Elusive
-  partialThreshold: 0
-  partialBonusPercent: 0
-  fullThreshold: 2
-  fullBonusPercent: 50
+  rarity: 0
+  threshold: 2
+  bonusPercent: 60

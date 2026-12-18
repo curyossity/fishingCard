@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b9d53171c43e0345b0d0b9b7a6b26ba, type: 3}
+  m_Name: Rare Haul
+  m_EditorClassIdentifier: Assembly-CSharp::BlackMarketContractDefinition
+  contractId: rare-haul
+  displayName: Rare Haul
+  buyer: A dealer in creatures few have ever landed.
+  wanted: Rare creatures
+  emblem: {fileID: 21300000, guid: 2d99e42ff0d0d8a4683a1d15c70359a4, type: 3}
+  requirement: 4
+  tags: []
+  rarity: 2
+  threshold: 2
+  bonusPercent: 65

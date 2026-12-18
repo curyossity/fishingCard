@@ -101,3 +101,20 @@ Every live check that starts an expedition by confirming Prepare the Reels now s
 | `DeepwaterAudioChecks.ValidateAssets` | 409 |
 | `LandingChallengeChecks.ValidateRules` | 73 |
 | `FiveTagAbilityChecks.Validate` | 374 |
+
+## One requirement, twelve contracts (18 December 2026)
+
+Each contract now has one requirement and one bonus; the partial tier is gone. The pool grew to twelve, adding Reef Cuttings, Ghost Catch, Hunter and Prey, Full Ledger, Prize Specimen, Rare Haul and Tight School. Each bill now shows a NEED row and a BONUS row, and the drawer marks the NEED box once the requirement is met.
+
+- **`ValidateRules`**, 27 assertions passed. Each requirement kind is counted from real data:
+  - A combination counts each tag up to its threshold.
+  - Different species and rare-or-rarer species are counted.
+  - The level is read from a real `RigRuntime` after duplicate captures.
+  - Side by side follows rig order.
+  - Meeting the requirement pays its bonus alone, and an unmet contract pays nothing.
+  - Eligibility and validation are checked for every kind, along with the ear, progress, need and counting texts.
+- **`ValidateAssets`**, 49 assertions passed. It checks the twelve contracts, each with its own id and emblem and each reachable with Coastal Waters' creatures, and the new card and drawer bindings.
+- **Live check**, 32 assertions passed. The signed offer was Reef Cuttings. Prize Specimen was among the drawn offers, and its bill rendered with COUNTS UPGRADE LEVELS and "1 species at Lv 3". The level and side-by-side kinds are covered against a real rig by the rules check, not yet by a live signing.
+
+The captures in this folder are from before this change and were not replaced.
+

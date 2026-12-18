@@ -20,7 +20,6 @@ MonoBehaviour:
   requirement: 0
   tags:
   - Predator
-  partialThreshold: 2
-  partialBonusPercent: 30
-  fullThreshold: 3
-  fullBonusPercent: 70
+  rarity: 0
+  threshold: 4
+  bonusPercent: 60
