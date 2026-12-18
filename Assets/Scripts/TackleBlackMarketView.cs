@@ -15,13 +15,17 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSystems.ICancelHandler
 {
-    /// <summary>One authored contract card's native fields.</summary>
+    /// <summary>One contract card: its painted bill, or the native bill and fields for a contract without one.</summary>
     [Serializable]
     public sealed class ContractCard
     {
         public Button button;
         public RectTransform lift;
         public GameObject dim, stamp, signedOutline;
+        [Tooltip("The contract's painted bill, shown in place of the native face when the contract has one.")]
+        public Image paintedBill;
+        [Tooltip("The native bill frame and its text, emblem and seal.")]
+        public GameObject nativeFace;
         public TMP_Text name, buyer, wanted, counting;
         public Image emblem;
         public TMP_Text need, reward;
@@ -206,7 +210,7 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
     /// <summary>Supports the input module's cancel action from any focused control.</summary>
     public void OnCancel(UnityEngine.EventSystems.BaseEventData data) { Back(); data.Use(); }
 
-    /// <summary>Binds each offer's native text and art, and the signed, passed-over and unsigned states.</summary>
+    /// <summary>Binds each offer's painted bill (or native text and art), and the signed, passed-over and unsigned states.</summary>
     private void Refresh()
     {
         var offers = controller.BlackMarketOffers;
@@ -216,6 +220,8 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
             card.button.gameObject.SetActive(shown);
             if (!shown) continue;
             var contract = offers[i];
+            bool painted = contract.Bill != null;
+            card.paintedBill.sprite = contract.Bill; card.paintedBill.enabled = painted; card.nativeFace.SetActive(!painted);
             card.name.text = contract.DisplayName.ToUpperInvariant();
             card.buyer.text = contract.Buyer;
             card.wanted.text = contract.Wanted;

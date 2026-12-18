@@ -48,6 +48,15 @@ During the expedition, the concept placed a slim contract tab at the foot of the
 
 Seven later emblems (reef coral, ghost fish, hunter and prey, ledger, rosette, cut gem, packed school) are drawn in the same stamp style by `Tools/Art/make_contract_emblems.py` (18 December 2026). They are original icons, and they go straight to the production folder without concept mockups. `make_black_market_art.py` no longer runs, because `make_combat_cards.py` was rewritten for the new combat cards and dropped the helpers it imports.
 
+### Painted bills (18 December 2026)
+
+The project owner generated painted contract bills with an AI image generator and supplied them as `Bills/<contract id>.png`: 1136 × 1385, the torn paper cut out on transparency, all with the same paper outline. Ten contracts have one. Rare Haul and Tight School still use the native bill until theirs arrive. Each bill letters its name, an illustration, a buyer's quote, the requirement, the bonus on a teal ribbon, and the wax seal. The game draws only the live progress (in the empty strip below the ribbon), the SIGNED stamp, the selection outline and the dimming.
+
+- [`Tools/Art/make_contract_bills.py`](../../../Tools/Art/make_contract_bills.py) crops each bill to the paper and scales it to 880 × 1080, twice its screen size, as `Assets/UIThemes/TackleApparatus/Art/BlackMarket/Bills/bill-<id>.png`. It stops if a bill's outline differs from the others.
+- The bills' quotes and buyers differ from the contracts' native buyer text. Only the native bill shows that text.
+- **The numbers are baked in.** `TackleBlackMarketSetup.PaintedBills` records the requirement number and bonus read off each bill. If a contract's threshold or bonus changes, `BlackMarketChecks.ValidateAssets` fails and names the bill to regenerate.
+- **Supplied file name:** `the-collector.png` was supplied under that name and saved as `collector.png`, to match the contract id.
+
 Ocean's Extremes uses the balance-scale emblem with no final tag pair; the supplement keeps the pair open.
 
 ## Not yet decided

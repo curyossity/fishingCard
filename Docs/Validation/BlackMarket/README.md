@@ -118,3 +118,22 @@ Each contract now has one requirement and one bonus; the partial tier is gone. T
 
 The captures in this folder are from before this change and were not replaced.
 
+
+## Painted bills (18 December 2026)
+
+Ten contracts now show the owner's painted bills (see the [concept README](../../UIThemes/BlackMarketConcept/README.md#painted-bills-18-december-2026)). Rare Haul and Tight School keep the native bill until their art arrives. The drawer writes the live progress and a met box in the bill's empty strip below the bonus ribbon. The SIGNED stamp lands in the same strip.
+
+- **`ValidateRules`**, 27 assertions passed (unchanged).
+- **`ValidateAssets`**, 72 assertions passed. New checks:
+  - Each listed contract shows its own bill.
+  - Every contract's threshold and bonus match the numbers lettered on its bill (`BillMismatch`).
+  - The bills are imported filtered smoothly and compressed at high quality.
+  - The cards and drawers bind the painted bill and native face layers.
+- **Live check**, 35 assertions passed. New checks:
+  - Each offer shows its painted bill, or the native bill when it has none.
+  - The open drawer shows the signed contract's bill with the met mark.
+
+  In this run the offers were Prize Specimen, Reef Cuttings and Ghost Catch, all painted. After Back, the redrawn offers were Ocean's Extremes, Ghost Catch and Full Ledger. Ghost Catch was signed, and the drawer showed "4 / 4 · MET +55%" in the strip.
+- **`DescentMapChecks.ValidateAssets`**, 45 assertions passed. The Navigate prefab's drawer was rebuilt.
+
+The captures in this folder were not replaced. The native bill was not shown in this run, because no offer lacked a painted bill.

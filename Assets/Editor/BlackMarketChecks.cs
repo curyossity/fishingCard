@@ -147,22 +147,34 @@ public static class BlackMarketChecks
         Check(pool != null && pool.OfferCount == 3 && pool.Contracts.Length == 12 && pool.Contracts.All(c => c != null && c.Validate() == null && c.Emblem != null)
             && pool.Contracts.Select(c => c.ContractId).Distinct().Count() == 12 && pool.Contracts.Select(c => c.Emblem).Distinct().Count() == 12,
             "The contract pool is missing, invalid, offers other than three, or is not the twelve contracts with their own emblems.");
+        // Painted bills: each listed contract shows its own bill, and every bill's lettering matches its contract's values.
+        Check(TackleBlackMarketSetup.PaintedBills.All(b => pool.Contracts.Any(c => c.ContractId == b.id && c.Bill != null && c.Bill == TackleBlackMarketSetup.Bill(b.id)))
+            && pool.Contracts.Where(c => c.Bill != null).Select(c => c.Bill).Distinct().Count() == TackleBlackMarketSetup.PaintedBills.Length,
+            "A contract with a painted bill does not show its own bill.");
+        foreach (var contract in pool.Contracts) Check(contract.BillMismatch() == null, contract.BillMismatch());
+        foreach (string path in Directory.GetFiles(TackleBlackMarketSetup.BillRoot, "bill-*.png"))
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path.Replace('\\', '/'));
+            Check(importer.filterMode == FilterMode.Bilinear && !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.CompressedHQ,
+                "A painted bill is not filtered smoothly and compressed at high quality: " + path);
+        }
         var available = AvailableShallows();
         Check(pool.Contracts.All(c => BlackMarketRuntime.IsEligible(c, available)), "A pooled contract cannot be completed with the creatures in Shallows.");
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TackleBlackMarketSetup.PrefabPath);
         var view = new SerializedObject(prefab.GetComponent<TackleBlackMarketView>());
         var cards = view.FindProperty("cards");
         Check(cards.arraySize == 3 && Enumerable.Range(0, 3).All(i => new[] { "button", "lift", "dim", "stamp", "signedOutline", "name", "buyer", "wanted",
-            "counting", "emblem", "need", "reward" }.All(f => cards.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue != null)),
+            "counting", "emblem", "need", "reward", "paintedBill", "nativeFace" }.All(f => cards.GetArrayElementAtIndex(i).FindPropertyRelative(f).objectReferenceValue != null)),
             "A contract card is missing a binding.");
         // The signed contract is outlined exactly like a selected item in the tackle shop: the same yellow, a thin ring around
         // the bill, riding on the bill and hidden until signed.
         Check(Enumerable.Range(0, 3).All(i =>
         {
             var outline = ((GameObject)cards.GetArrayElementAtIndex(i).FindPropertyRelative("signedOutline").objectReferenceValue).GetComponent<UnityEngine.UI.Image>();
-            var bill = outline.transform.parent.Find("Bill");
+            var painted = outline.transform.parent.Find("Painted bill");
             return !outline.gameObject.activeSelf && outline.color == TackleShopSetup.SelectionOutline && outline.sprite != null
-                && outline.sprite.name == "contract-outline" && bill != null && outline.transform.GetSiblingIndex() == bill.GetSiblingIndex() + 1;
+                && outline.sprite.name == "contract-outline" && outline.transform.parent.Find("Native face/Bill") != null && painted != null
+                && outline.transform.GetSiblingIndex() == painted.GetSiblingIndex() + 1;
         }), "The signed contract is not outlined like a selected shop item.");
         Check(Enumerable.Range(0, 3).All(i =>
         {
@@ -208,7 +220,7 @@ public static class BlackMarketChecks
                 && ear != null && ear.transform.parent == drawer && card != null && card.parent == drawer && card.GetSiblingIndex() > ear.transform.GetSiblingIndex()
                 && data.FindProperty("shadow").objectReferenceValue != null && tracker.GetComponent<UnityEngine.UI.RectMask2D>() != null
                 && new[] { "earCount", "card", "cardGroup", "title", "buyer", "wanted", "counting", "need", "reward", "progress", "emblem",
-                    "metMark" }.All(f => data.FindProperty(f).objectReferenceValue != null)
+                    "metMark", "paintedBill", "nativeFace" }.All(f => data.FindProperty(f).objectReferenceValue != null)
                 && new SerializedObject(host).FindProperty("contractTracker").objectReferenceValue == tracker, "The contract bookmark is missing, unbound or showing at rest on " + path);
             var earArt = earRect.Find("Visual").GetComponent<UnityEngine.UI.Image>();
             float drawerX = drawer.anchoredPosition.x, travel = data.FindProperty("travel").floatValue;
@@ -255,6 +267,16 @@ public static class BlackMarketChecks
             "The Black Market did not offer three distinct achievable contracts.");
         Check(!market.Confirm.interactable && owner.SignedContract == null, "Set Sail is available before a contract is signed.");
         market.Confirm.onClick.Invoke(); Check(!owner.RunActive, "An expedition started without a signed contract.");
+        // Each offer shows its painted bill, or the native bill for a contract that has none yet.
+        var offerCards = new SerializedObject(market).FindProperty("cards");
+        Check(Enumerable.Range(0, 3).All(i =>
+        {
+            var element = offerCards.GetArrayElementAtIndex(i);
+            var bill = (UnityEngine.UI.Image)element.FindPropertyRelative("paintedBill").objectReferenceValue;
+            var face = (GameObject)element.FindPropertyRelative("nativeFace").objectReferenceValue;
+            bool painted = offers[i].Bill != null;
+            return bill.enabled == painted && bill.sprite == offers[i].Bill && face.activeSelf == !painted;
+        }), "An offer does not show its painted bill (or the native bill when it has none).");
         yield return new WaitForEndOfFrame(); Capture("Offers");
         // Back returns to the Harbor's shop; setting out again draws fresh offers.
         ((UnityEngine.UI.Button)new SerializedObject(market).FindProperty("back").objectReferenceValue).onClick.Invoke(); yield return null;
@@ -320,6 +342,12 @@ public static class BlackMarketChecks
             "The drawer did not come to rest slid in by exactly its travel.");
         var progressText = (TMPro.TMP_Text)new SerializedObject(tracker).FindProperty("progress").objectReferenceValue;
         Check(progressText.text == BlackMarketTracker.ProgressFor(progress), "The open contract does not show its progress.");
+        var trackerFields = new SerializedObject(tracker);
+        var drawerBill = (UnityEngine.UI.Image)trackerFields.FindProperty("paintedBill").objectReferenceValue;
+        Check(drawerBill.enabled == (signed.Bill != null) && drawerBill.sprite == signed.Bill
+            && ((GameObject)trackerFields.FindProperty("nativeFace").objectReferenceValue).activeSelf == (signed.Bill == null)
+            && ((UnityEngine.UI.Image)trackerFields.FindProperty("metMark").objectReferenceValue).enabled,
+            "The open contract does not show its painted bill (or the native bill) with the met mark.");
         yield return new WaitForEndOfFrame(); Capture("Bookmark-Open");
         ((UnityEngine.UI.Button)new SerializedObject(tracker).FindProperty("card").objectReferenceValue).onClick.Invoke();
         settled = Time.realtimeSinceStartupAsDouble + .5;

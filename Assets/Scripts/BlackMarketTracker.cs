@@ -18,9 +18,13 @@ public sealed class BlackMarketTracker : MonoBehaviour
     [SerializeField] private RectTransform cardRect;
     [SerializeField] private CanvasGroup cardGroup;
     [SerializeField] private Image shadow;
+    [Tooltip("The contract's painted bill, shown in place of the native face when the contract has one.")]
+    [SerializeField] private Image paintedBill;
+    [Tooltip("The native bill frame and its text, emblem and seal.")]
+    [SerializeField] private GameObject nativeFace;
     [SerializeField] private TMP_Text title, buyer, wanted, counting, need, reward, progress;
     [SerializeField] private Image emblem;
-    [Tooltip("The mark in the need row's box once the requirement is met.")]
+    [Tooltip("The mark in the box beside the progress line once the requirement is met.")]
     [SerializeField] private Image metMark;
     [Tooltip("Reference pixels the drawer travels left to bring the whole contract on screen.")]
     [SerializeField, Min(0)] private float travel = 458;
@@ -64,7 +68,8 @@ public sealed class BlackMarketTracker : MonoBehaviour
         Render();
     }
 
-    /// <summary>Shows the running expedition's contract in the drawer, or hides the drawer when there is none.</summary>
+    /// <summary>Shows the running expedition's contract in the drawer (its painted bill, or the native face for a contract without
+    /// one, with the live progress written in the bill's empty strip), or hides the drawer when there is none.</summary>
     public void Present(FishingRunController controller)
     {
         Capture();
@@ -73,6 +78,8 @@ public sealed class BlackMarketTracker : MonoBehaviour
         if (!drawer.gameObject.activeSelf) { drawer.gameObject.SetActive(true); Render(); }
         var state = controller.ActiveContractProgress;
         earCount.text = NoteFor(state);
+        bool painted = contract.Bill != null;
+        paintedBill.sprite = contract.Bill; paintedBill.enabled = painted; nativeFace.SetActive(!painted);
         title.text = contract.DisplayName.ToUpperInvariant();
         buyer.text = contract.Buyer; wanted.text = contract.Wanted; counting.text = TackleBlackMarketView.Counting(contract);
         emblem.sprite = contract.Emblem; emblem.enabled = contract.Emblem != null;

@@ -44,6 +44,11 @@ public sealed class BlackMarketContractDefinition : ScriptableObject
     [Tooltip("Species, tags or a level, by requirement.")]
     [SerializeField, Min(1), FormerlySerializedAs("fullThreshold")] private int threshold = 1;
     [SerializeField, Min(0), FormerlySerializedAs("fullBonusPercent")] private int bonusPercent;
+    [Header("Painted bill")]
+    [Tooltip("The painted bill drawn in place of the native one, with its name, requirement and bonus lettered in; none draws the native bill.")]
+    [SerializeField] private Sprite bill;
+    [Tooltip("The requirement number and the bonus the painted bill shows, so a balance change that leaves the lettering out of date is caught.")]
+    [SerializeField] private int billThreshold, billBonusPercent;
 
     public string ContractId => contractId;
     public string DisplayName => displayName;
@@ -55,6 +60,8 @@ public sealed class BlackMarketContractDefinition : ScriptableObject
     public CardRarity Rarity => rarity;
     public int Threshold => threshold;
     public int BonusPercent => bonusPercent;
+    /// <summary>The painted bill, or null to draw the native bill from this contract's fields.</summary>
+    public Sprite Bill => bill;
 
     /// <summary>The progress number that meets the contract: the threshold, or for a combination the threshold for each tag.</summary>
     public int Target => requirement == BlackMarketRequirement.EachTag ? checked(threshold * Tags.Length) : threshold;
@@ -85,6 +92,15 @@ public sealed class BlackMarketContractDefinition : ScriptableObject
         return null;
     }
 
+    /// <summary>Describes how the painted bill's lettering disagrees with the contract's values, or returns null when it matches
+    /// (or there is no painted bill). A mismatch means the bill must be regenerated before it can ship.</summary>
+    public string BillMismatch()
+    {
+        if (bill == null || (billThreshold == threshold && billBonusPercent == bonusPercent)) return null;
+        return displayName + ": the painted bill shows " + billThreshold + " and +" + billBonusPercent + "% but the contract asks " + threshold
+            + " and pays +" + bonusPercent + "%; regenerate the bill.";
+    }
+
 #if UNITY_EDITOR
     /// <summary>Editor authoring: writes every field at once (used by the content setup).</summary>
     public void Author(string id, string title, string buyerText, string wantedText, Sprite stamp, BlackMarketRequirement kind, string[] requiredTags,
@@ -92,6 +108,12 @@ public sealed class BlackMarketContractDefinition : ScriptableObject
     {
         contractId = id; displayName = title; buyer = buyerText; wanted = wantedText; emblem = stamp; requirement = kind;
         tags = requiredTags ?? Array.Empty<string>(); rarity = lowestRarity; threshold = need; bonusPercent = percent;
+    }
+
+    /// <summary>Editor authoring: the painted bill and the requirement number and bonus lettered on it (null art clears it).</summary>
+    public void AuthorBill(Sprite art, int shownThreshold, int shownBonusPercent)
+    {
+        bill = art; billThreshold = art != null ? shownThreshold : 0; billBonusPercent = art != null ? shownBonusPercent : 0;
     }
 #endif
 }

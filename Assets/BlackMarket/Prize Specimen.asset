@@ -22,3 +22,6 @@ MonoBehaviour:
   rarity: 0
   threshold: 3
   bonusPercent: 60
+  bill: {fileID: 21300000, guid: 7a4ccb1f25b2ef446815202008658081, type: 3}
+  billThreshold: 3
+  billBonusPercent: 60

@@ -17,6 +17,8 @@ using UnityEngine.UI;
 public static class TackleBlackMarketSetup
 {
     public const string ArtRoot = TackleArtSetup.Root + "Art/BlackMarket/";
+    /// <summary>The painted contract bills (Tools/Art/make_contract_bills.py), one per contract id.</summary>
+    public const string BillRoot = ArtRoot + "Bills/";
     private const string CommonRoot = TackleArtSetup.Root + "Art/Common/";
     public const string PrefabPath = TackleArtSetup.Root + "Prefabs/BlackMarket.prefab";
     public const string ContentRoot = "Assets/BlackMarket/";
@@ -88,6 +90,47 @@ public static class TackleBlackMarketSetup
             var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings); settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings); importer.SaveAndReimport();
         }
+        ImportBills();
+    }
+
+    /// <summary>
+    /// Imports the painted bills: painted at twice their screen size, so filtered smoothly like the market's supplied plates,
+    /// and compressed at high quality (twelve full-size paintings are too heavy to keep uncompressed).
+    /// </summary>
+    public static void ImportBills()
+    {
+        if (!AssetDatabase.IsValidFolder(BillRoot.TrimEnd('/'))) return;
+        foreach (string file in Directory.GetFiles(BillRoot, "bill-*.png"))
+        {
+            string path = file.Replace('\\', '/');
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 100; importer.spritePivot = new Vector2(.5f, .5f); importer.spriteBorder = Vector4.zero;
+            importer.filterMode = FilterMode.Bilinear; importer.wrapMode = TextureWrapMode.Clamp; importer.mipmapEnabled = false;
+            importer.isReadable = false; importer.alphaIsTransparency = true; importer.npotScale = TextureImporterNPOTScale.None;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings); settings.spriteMeshType = SpriteMeshType.FullRect;
+            importer.SetTextureSettings(settings); importer.SaveAndReimport();
+        }
+    }
+
+    /// <summary>
+    /// The contracts with a painted bill, and the requirement number and bonus lettered on each (read off the art). A contract
+    /// whose threshold or bonus no longer matches its lettering fails BlackMarketChecks until the bill is regenerated.
+    /// </summary>
+    public static readonly (string id, int need, int percent)[] PaintedBills =
+    {
+        ("collector", 5, 70), ("predators-feast", 4, 60), ("schooling-shipment", 3, 50), ("armored-collection", 4, 60),
+        ("oceans-extremes", 2, 60), ("reef-cuttings", 3, 50), ("ghost-catch", 4, 55), ("hunter-and-prey", 2, 60),
+        ("full-ledger", 8, 65), ("prize-specimen", 3, 60),
+    };
+
+    /// <summary>A contract's painted bill sprite.</summary>
+    public static Sprite Bill(string id)
+    {
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(BillRoot + "bill-" + id + ".png");
+        return sprite != null ? sprite : throw new InvalidOperationException("Missing painted bill (Tools/Art/make_contract_bills.py): " + id);
     }
 
     /// <summary>
@@ -156,6 +199,8 @@ public static class TackleBlackMarketSetup
         var contract = AssetDatabase.LoadAssetAtPath<BlackMarketContractDefinition>(path);
         if (contract == null) { contract = ScriptableObject.CreateInstance<BlackMarketContractDefinition>(); AssetDatabase.CreateAsset(contract, path); }
         contract.Author(id, title, buyer, wanted, Art(emblem), kind, tags, rarity, need, percent);
+        var painted = PaintedBills.FirstOrDefault(b => b.id == id);
+        contract.AuthorBill(painted.id != null ? Bill(id) : null, painted.need, painted.percent);
         EditorUtility.SetDirty(contract);
         return contract;
     }
@@ -207,7 +252,6 @@ public static class TackleBlackMarketSetup
         AssetDatabase.SaveAssets();
     }
 
-    /// <summary>One contract: a button over the hanging bill, its lifted face, native text, emblem, seal and state layers.</summary>
     /// <summary>
     /// The background's candle burns: its painted flame was removed from the background (Tools/Art/make_black_market_candle.py),
     /// and an animated pixel flame stands on the wick over a soft warm glow, placed from the art's candle-layout.json.
@@ -260,6 +304,10 @@ public static class TackleBlackMarketSetup
     /// <summary>candle-layout.json: the flame's base on the 1920 x 1080 stage and the shared frame size.</summary>
     [Serializable] private sealed class CandleLayout { public float[] flameBase; public int[] frameSize; public int frames; }
 
+    /// <summary>
+    /// One contract: a button over the hanging bill, its lifted face (the painted bill, or the native bill with its text, emblem and
+    /// seal for a contract without one) and the state layers above both.
+    /// </summary>
     private static void BuildCard(RectTransform stage, int index, SerializedProperty card)
     {
         var rect = new Rect(CardX[index], CardY, CardWidth, CardHeight);
@@ -276,22 +324,25 @@ public static class TackleBlackMarketSetup
         var hoverLift = new SerializedObject(button.gameObject.AddComponent<TackleHoverLift>());
         hoverLift.FindProperty("face").objectReferenceValue = hoverLayer; hoverLift.FindProperty("shadow").objectReferenceValue = shadowGroup;
         hoverLift.ApplyModifiedPropertiesWithoutUndo();
-        Image(press, "Bill", "contract-card", new Rect(0, 0, CardWidth, CardHeight));
+        var face = Rect(press, "Native face", new Rect(0, 0, CardWidth, CardHeight));
+        Image(face, "Bill", "contract-card", new Rect(0, 0, CardWidth, CardHeight));
+        var name = Text(face, "Name", "CONTRACT", new Rect(32, 26, 376, 40), 18, true, Cream); name.enableAutoSizing = true; name.fontSizeMin = 12; name.fontSizeMax = 18;
+        var emblem = Image(face, "Emblem", "emblem-collector", new Rect(188, 84, 64, 64));
+        var buyer = Text(face, "Buyer", "Buyer", new Rect(32, 158, 376, 56), 25, false, Ink); buyer.lineSpacing = -18;
+        Text(face, "Wanted label", "WANTED", new Rect(32, 226, 376, 20), 10, true, Muted);
+        var wanted = Text(face, "Wanted", "Wanted", new Rect(28, 244, 384, 40), 31, false, Ink); wanted.enableAutoSizing = true; wanted.fontSizeMin = 24; wanted.fontSizeMax = 31;
+        Box(face, "Counting chip", new Rect(80, 306, 280, 26), Ink, 2);
+        var counting = Text(face, "Counting", "COUNTS UNIQUE SPECIES", new Rect(80, 308, 280, 24), 10, true, Ink);
+        NeedRow(face, true, out var need);
+        BonusRow(face, out var reward);
+        Image(face, "Seal", "wax-seal", new Rect(336, 444, 72, 72));
+        var painted = PaintedBill(press);
         // The signed contract is outlined like a selected item in the tackle shop: the same thin ring in the same yellow,
         // hugging the bill's deckled edge and riding on it.
         var outlineSprite = Art("contract-outline"); float pad = (outlineSprite.rect.width - CardWidth) / 2;
         var outline = Image(press, "Signed outline", "contract-outline", new Rect(-pad, -pad, CardWidth + 2 * pad, CardHeight + 2 * pad));
         outline.color = TackleShopSetup.SelectionOutline; outline.gameObject.SetActive(false);
-        var name = Text(press, "Name", "CONTRACT", new Rect(32, 26, 376, 40), 18, true, Cream); name.enableAutoSizing = true; name.fontSizeMin = 12; name.fontSizeMax = 18;
-        var emblem = Image(press, "Emblem", "emblem-collector", new Rect(188, 84, 64, 64));
-        var buyer = Text(press, "Buyer", "Buyer", new Rect(32, 158, 376, 56), 25, false, Ink); buyer.lineSpacing = -18;
-        Text(press, "Wanted label", "WANTED", new Rect(32, 226, 376, 20), 10, true, Muted);
-        var wanted = Text(press, "Wanted", "Wanted", new Rect(28, 244, 384, 40), 31, false, Ink); wanted.enableAutoSizing = true; wanted.fontSizeMin = 24; wanted.fontSizeMax = 31;
-        Box(press, "Counting chip", new Rect(80, 306, 280, 26), Ink, 2);
-        var counting = Text(press, "Counting", "COUNTS UNIQUE SPECIES", new Rect(80, 308, 280, 24), 10, true, Ink);
-        NeedRow(press, out var need);
-        BonusRow(press, out var reward);
-        Image(press, "Seal", "wax-seal", new Rect(336, 444, 72, 72));
+        // The SIGNED stamp lands on the bill's empty lower-left strip, left of the seal.
         var stampSprite = Art("signed-stamp");
         var stampImage = Image(press, "Signed stamp", "signed-stamp", new Rect(34, 446, stampSprite.rect.width * 1.5f, stampSprite.rect.height * 1.5f));
         // Pivot on its centre (same place) so the signing animation scales and twists it about its middle.
@@ -306,14 +357,27 @@ public static class TackleBlackMarketSetup
             marks.type = UnityEngine.UI.Image.Type.Sliced; marks.raycastTarget = false; Place(hover, new Rect(-8, -8, CardWidth + 16, CardHeight + 16)); }
         Bind(card, "button", button); Bind(card, "lift", lift); Bind(card, "dim", dim); Bind(card, "stamp", stamp); Bind(card, "signedOutline", outline.gameObject);
         Bind(card, "name", name); Bind(card, "buyer", buyer); Bind(card, "wanted", wanted); Bind(card, "counting", counting); Bind(card, "emblem", emblem);
-        Bind(card, "need", need); Bind(card, "reward", reward);
+        Bind(card, "need", need); Bind(card, "reward", reward); Bind(card, "paintedBill", painted); Bind(card, "nativeFace", face.gameObject);
     }
 
-    /// <summary>The requirement over the bill's first dark slot: a checkbox (marked once met, on the tracker) and the need.</summary>
-    private static GameObject NeedRow(RectTransform parent, out TMP_Text need)
+    /// <summary>The painted bill layer over the whole card; the view fills it for a contract with a painted bill.</summary>
+    private static Image PaintedBill(Transform parent)
+    {
+        var image = Rect(parent, "Painted bill", new Rect(0, 0, CardWidth, CardHeight)).gameObject.AddComponent<Image>();
+        image.raycastTarget = false; image.enabled = false; return image;
+    }
+
+    /// <summary>
+    /// The painted bills' empty strip, below the bonus ribbon and left of the seal (card pixels): the drawer writes the live
+    /// progress there, and the SIGNED stamp lands there.
+    /// </summary>
+    public static readonly Rect ProgressStrip = new Rect(30, 468, 300, 44);
+
+    /// <summary>The requirement over the native bill's first dark slot: an optional checkbox and the need.</summary>
+    private static GameObject NeedRow(RectTransform parent, bool checkbox, out TMP_Text need)
     {
         var row = Rect(parent, "Need row", new Rect(28, 352, 384, 44));
-        Box(row, "Checkbox", new Rect(10, 15, 14, 14), Cream, 2);
+        if (checkbox) Box(row, "Checkbox", new Rect(10, 15, 14, 14), Cream, 2);
         var label = Text(row, "Label", "NEED", new Rect(32, 10, 72, 26), 11, true, Cream); label.alignment = TextAlignmentOptions.MidlineLeft;
         need = Text(row, "Need", "", new Rect(100, 6, 272, 34), 27, false, Cream); need.alignment = TextAlignmentOptions.MidlineLeft;
         need.enableAutoSizing = true; need.fontSizeMin = 16; need.fontSizeMax = 27; need.textWrappingMode = TextWrappingModes.NoWrap;
@@ -366,19 +430,26 @@ public static class TackleBlackMarketSetup
         var group = card.gameObject.AddComponent<CanvasGroup>(); group.alpha = 1; group.blocksRaycasts = group.interactable = false;
         var hit = card.gameObject.AddComponent<Image>(); hit.color = Color.clear;
         var close = card.gameObject.AddComponent<UnityEngine.UI.Button>(); close.targetGraphic = hit; close.transition = Selectable.Transition.None;
-        Image(card, "Bill", "contract-card", new Rect(0, 0, ContractBounds.width, ContractBounds.height));
-        var title = Text(card, "Name", "CONTRACT", new Rect(32, 26, 376, 40), 18, true, Cream); title.enableAutoSizing = true; title.fontSizeMin = 12; title.fontSizeMax = 18;
-        var emblem = Image(card, "Emblem", "emblem-collector", new Rect(188, 84, 64, 64));
-        var buyer = Text(card, "Buyer", "", new Rect(32, 158, 376, 56), 25, false, Ink); buyer.lineSpacing = -18;
-        Text(card, "Wanted label", "WANTED", new Rect(32, 226, 376, 20), 10, true, Muted);
-        var wanted = Text(card, "Wanted", "", new Rect(28, 244, 384, 40), 31, false, Ink); wanted.enableAutoSizing = true; wanted.fontSizeMin = 24; wanted.fontSizeMax = 31;
-        Box(card, "Counting chip", new Rect(80, 306, 280, 26), Ink, 2);
-        var counting = Text(card, "Counting", "COUNTS UNIQUE SPECIES", new Rect(80, 308, 280, 24), 10, true, Ink);
-        var needRow = NeedRow(card, out var need);
-        var metMark = Image(needRow.transform, "Met", "pip-full", new Rect(12, 17, 10, 10));
-        BonusRow(card, out var reward);
-        Image(card, "Seal", "wax-seal", new Rect(336, 444, 72, 72));
-        var progress = Text(card, "Progress", "", new Rect(34, 462, 296, 34), 26, false, Ink); progress.alignment = TextAlignmentOptions.MidlineLeft;
+        // The painted bill, or for a contract without one the native bill and its fields; the progress line and its met box sit
+        // on top of either, in the bills' empty strip below the bonus.
+        var face = Rect(card, "Native face", new Rect(0, 0, ContractBounds.width, ContractBounds.height));
+        Image(face, "Bill", "contract-card", new Rect(0, 0, ContractBounds.width, ContractBounds.height));
+        var title = Text(face, "Name", "CONTRACT", new Rect(32, 26, 376, 40), 18, true, Cream); title.enableAutoSizing = true; title.fontSizeMin = 12; title.fontSizeMax = 18;
+        var emblem = Image(face, "Emblem", "emblem-collector", new Rect(188, 84, 64, 64));
+        var buyer = Text(face, "Buyer", "", new Rect(32, 158, 376, 56), 25, false, Ink); buyer.lineSpacing = -18;
+        Text(face, "Wanted label", "WANTED", new Rect(32, 226, 376, 20), 10, true, Muted);
+        var wanted = Text(face, "Wanted", "", new Rect(28, 244, 384, 40), 31, false, Ink); wanted.enableAutoSizing = true; wanted.fontSizeMin = 24; wanted.fontSizeMax = 31;
+        Box(face, "Counting chip", new Rect(80, 306, 280, 26), Ink, 2);
+        var counting = Text(face, "Counting", "COUNTS UNIQUE SPECIES", new Rect(80, 308, 280, 24), 10, true, Ink);
+        NeedRow(face, false, out var need);
+        BonusRow(face, out var reward);
+        Image(face, "Seal", "wax-seal", new Rect(336, 444, 72, 72));
+        var painted = PaintedBill(card);
+        var strip = Rect(card, "Progress strip", ProgressStrip);
+        Box(strip, "Met box", new Rect(6, 14, 16, 16), Ink, 2);
+        var metMark = Image(strip, "Met", "pip-full", new Rect(9, 17, 10, 10));
+        var progress = Text(strip, "Progress", "", new Rect(30, 4, ProgressStrip.width - 30, 36), 26, false, Ink); progress.alignment = TextAlignmentOptions.MidlineLeft;
+        progress.textWrappingMode = TextWrappingModes.NoWrap;
         drawer.gameObject.SetActive(false);
 
         var data = new SerializedObject(tracker);
@@ -387,6 +458,7 @@ public static class TackleBlackMarketSetup
         Bind(data, "title", title); Bind(data, "buyer", buyer); Bind(data, "wanted", wanted); Bind(data, "counting", counting);
         Bind(data, "need", need); Bind(data, "reward", reward);
         Bind(data, "progress", progress); Bind(data, "emblem", emblem); Bind(data, "metMark", metMark);
+        Bind(data, "paintedBill", painted); Bind(data, "nativeFace", face.gameObject);
         data.ApplyModifiedPropertiesWithoutUndo();
         foreach (var view in new MonoBehaviour[] { root.GetComponentInChildren<LandingChallengeView>(true), root.GetComponentInChildren<RigBuildingView>(true), root.GetComponentInChildren<DescentMapView>(true) })
         {
