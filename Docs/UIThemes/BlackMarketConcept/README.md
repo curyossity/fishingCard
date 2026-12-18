@@ -50,7 +50,7 @@ Seven later emblems (reef coral, ghost fish, hunter and prey, ledger, rosette, c
 
 ### Painted bills (18 December 2026)
 
-The project owner generated painted contract bills with an AI image generator and supplied them as `Bills/<contract id>.png`: 1136 × 1385, the torn paper cut out on transparency, all with the same paper outline. Ten contracts have one. Rare Haul and Tight School still use the native bill until theirs arrive. Each bill letters its name, an illustration, a buyer's quote, the requirement, the bonus on a teal ribbon, and the wax seal. The game draws only the live progress (in the empty strip below the ribbon), the SIGNED stamp, the selection outline and the dimming.
+The project owner generated painted contract bills with an AI image generator and supplied them as `Bills/<contract id>.png`: 1136 × 1385, the torn paper cut out on transparency, all with the same paper outline. All twelve contracts have one: ten arrived first, then Rare Haul and Tight School. The native bill remains only as the fallback for a contract added without a painted bill. Each bill letters its name, an illustration, a buyer's quote, the requirement, the bonus on a teal ribbon, and the wax seal. The game draws only the live progress (in the empty strip below the ribbon), the SIGNED stamp, the selection outline and the dimming.
 
 - [`Tools/Art/make_contract_bills.py`](../../../Tools/Art/make_contract_bills.py) crops each bill to the paper and scales it to 880 × 1080, twice its screen size, as `Assets/UIThemes/TackleApparatus/Art/BlackMarket/Bills/bill-<id>.png`. It stops if a bill's outline differs from the others.
 - The bills' quotes and buyers differ from the contracts' native buyer text. Only the native bill shows that text.

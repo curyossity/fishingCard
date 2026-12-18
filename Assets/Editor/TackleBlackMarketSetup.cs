@@ -123,7 +123,7 @@ public static class TackleBlackMarketSetup
     {
         ("collector", 5, 70), ("predators-feast", 4, 60), ("schooling-shipment", 3, 50), ("armored-collection", 4, 60),
         ("oceans-extremes", 2, 60), ("reef-cuttings", 3, 50), ("ghost-catch", 4, 55), ("hunter-and-prey", 2, 60),
-        ("full-ledger", 8, 65), ("prize-specimen", 3, 60),
+        ("full-ledger", 8, 65), ("prize-specimen", 3, 60), ("rare-haul", 2, 65), ("tight-school", 3, 65),
     };
 
     /// <summary>A contract's painted bill sprite.</summary>

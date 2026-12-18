@@ -143,3 +143,10 @@ The captures in this folder were not replaced. The native bill was not shown in 
 The game's wax seal is now the owner's supplied seal: it appears on Set Sail, the drawer's ear, the native bill and the HAUL PAID line. After the swap:
 - **`ValidateAssets`**, 72 assertions passed. The seal is now in the smoothly filtered set.
 - **Live check**, 36 assertions passed. The captures showed the new seal in all three screens. The captures were not replaced.
+
+### Rare Haul and Tight School bills
+
+The last two painted bills were added, so all twelve contracts now show painted bills.
+- **`ValidateRules`**, 27 assertions passed.
+- **`ValidateAssets`**, 74 assertions passed.
+- **Live check**, 34 assertions passed. Rare Haul was among the first offers and rendered its bill. Prize Specimen was signed. The captures were not replaced.
