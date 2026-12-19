@@ -2,6 +2,8 @@
 
 Started 29 November 2026; design only, with no game integration and no shop rules (stock, prices and currency stay open in the GDD).
 
+The stock in game is now the [Hanging Shop Pack](HangingShopPack/README.md) board (19 December 2026).
+
 ## Direction
 
 - **Style targets:** two references supplied by the user, a crocodile-bartender curiosity bar and a forest cottage.

@@ -2,6 +2,25 @@
 
 29 November 2026. Validation of the walrus's tackle shop as the Harbor's first screen (`TackleShopView`, `ShopKeeperIdle`, `TackleShopSetup`). The design and art sources are in [UIThemes/FishingShop](../../UIThemes/FishingShop/README.md).
 
+## Hanging shop board (19 December 2026)
+
+The stock became the hanging shop board from the Hanging Shop Pack ([source](../../UIThemes/FishingShop/HangingShopPack/README.md)). Both screen checks were rewritten for it:
+- **`ValidateAssets`:** passed 276 assertions.
+  - The board is the pack's 1060 x 1484 board, scaled uniformly to 720 x 1008 at stage (1192, 36).
+  - Every fixed layer of `layout.json` is drawn at its rectangle, with the layout's shadow, 9-sliced exactly where the pack gives a border, and never catches the pointer. No sample text or cursor is drawn.
+  - The selection light is additive; the EQUIPPED cloth, marker, light and tooltip start hidden, and the cloth and tooltip never block the pointer.
+  - Each of the six slots swings its item under its nail stem and head, casts the item's shadow, and draws no focus frame of its own (the tooltip marks focus).
+  - Every catalogue item has board art, a size and an eye pivot; the hooks use the pack's cutouts. Board art is imported bilinear, uncompressed, without mipmaps, with the pack's borders.
+- **`Begin` (live):** passed 75 assertions in a fresh comparison Play session (bought and equipped living_hook).
+  - Each category opens with nothing selected, the active tab over it, and CHOOSE A ROD / REEL / HOOK on the disabled button; three-item categories hang in one row, six-item ones in two.
+  - Every item hangs by its eye under its nail within its row's reach; the three hooks hang exactly at the pack's eyes and sizes.
+  - Selecting pops the item and moves the light and marker under it; the button offers BUY with the item's name.
+  - Hovering opens the tooltip (name, ability without its colour tags) with its pointer at the item; a second-row item's tooltip opens above it with the pointer flipped, clear of the button. Keyboard navigation opens it too.
+  - Buying spends Gold with the purchase flourish and offers EQUIP without a price; the Gold count settles on the balance. Equipping moves the cloth under the item (the marker hides, the light stays) with the equip flourish, and the cloth settles fully shown. Inspecting the equipped item drops the tooltip 26 board px and shows EQUIPPED.
+  - The Black Market hand-off, Back and setting sail behave as before.
+
+This run's captures were not kept; the captures below still show the earlier hanging stock. `BlackMarketChecks.ValidateAssets` (76) and `ValidateRules` (27) passed after the change. `TackleShopChecks.ValidateRules` still stops at the known "Pearlwind drew before the Bait's own effect finished".
+
 ## Hanging stock (4 December 2026)
 
 The pinned paper board was replaced by stock hanging on nails on the wall ([design](../../UIThemes/FishingShop/NewDirection/README.md#hanging-stock)). Both checks were rewritten for it:

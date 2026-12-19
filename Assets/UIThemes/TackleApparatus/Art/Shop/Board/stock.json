@@ -1,0 +1,259 @@
+{
+  "items": [
+    {
+      "id": "barbed_hook",
+      "sprite": "Board/Hooks/barbed",
+      "size": [
+        176,
+        380
+      ],
+      "pivot": [
+        0.767908,
+        0.891391
+      ],
+      "eye": [
+        21,
+        40
+      ],
+      "interim": false
+    },
+    {
+      "id": "living_hook",
+      "sprite": "Board/Hooks/living",
+      "size": [
+        280,
+        397
+      ],
+      "pivot": [
+        0.63587,
+        0.887468
+      ],
+      "eye": [
+        6,
+        38
+      ],
+      "interim": false
+    },
+    {
+      "id": "twinfang_hook",
+      "sprite": "Board/Hooks/twinfang",
+      "size": [
+        304,
+        383
+      ],
+      "pivot": [
+        0.507414,
+        0.881046
+      ],
+      "eye": [
+        -13,
+        44
+      ],
+      "interim": false
+    },
+    {
+      "id": "driftwood_rod",
+      "sprite": "Hanging/item-driftwood_rod",
+      "size": [
+        66.99,
+        362.9
+      ],
+      "pivot": [
+        0.443,
+        0.9348
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "ironback_rod",
+      "sprite": "Hanging/item-ironback_rod",
+      "size": [
+        57.42,
+        354.07
+      ],
+      "pivot": [
+        0.5132,
+        0.9337
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "stormbent_rod",
+      "sprite": "Hanging/item-stormbent_rod",
+      "size": [
+        80.97,
+        365.11
+      ],
+      "pivot": [
+        0.4679,
+        0.9423
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "tideglass_reel",
+      "sprite": "Hanging/item-tideglass_reel",
+      "size": [
+        272.36,
+        272.36
+      ],
+      "pivot": [
+        0.4835,
+        0.8679
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "clockwork_reel",
+      "sprite": "Hanging/item-clockwork_reel",
+      "size": [
+        272.36,
+        272.36
+      ],
+      "pivot": [
+        0.4922,
+        0.8737
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "pearlwind_reel",
+      "sprite": "Hanging/item-pearlwind_reel",
+      "size": [
+        272.36,
+        272.36
+      ],
+      "pivot": [
+        0.4799,
+        0.8956
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "bonecarve_rod",
+      "sprite": "Hanging/item-bonecarve_rod",
+      "size": [
+        69.19,
+        364.38
+      ],
+      "pivot": [
+        0.4326,
+        0.9332
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "vermilion_rod",
+      "sprite": "Hanging/item-vermilion_rod",
+      "size": [
+        67.72,
+        363.64
+      ],
+      "pivot": [
+        0.4487,
+        0.9456
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "brassbound_rod",
+      "sprite": "Hanging/item-brassbound_rod",
+      "size": [
+        56.68,
+        354.07
+      ],
+      "pivot": [
+        0.4866,
+        0.9325
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "oakspool_reel",
+      "sprite": "Hanging/item-oakspool_reel",
+      "size": [
+        272.36,
+        272.36
+      ],
+      "pivot": [
+        0.498,
+        0.8489
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "silverwake_reel",
+      "sprite": "Hanging/item-silverwake_reel",
+      "size": [
+        272.36,
+        272.36
+      ],
+      "pivot": [
+        0.4803,
+        0.8943
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    },
+    {
+      "id": "emberline_reel",
+      "sprite": "Hanging/item-emberline_reel",
+      "size": [
+        272.36,
+        272.36
+      ],
+      "pivot": [
+        0.4858,
+        0.861
+      ],
+      "eye": [
+        0,
+        40
+      ],
+      "interim": true
+    }
+  ]
+}

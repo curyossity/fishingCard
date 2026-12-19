@@ -1,0 +1,797 @@
+{
+  "canvas": [
+    1060,
+    1484
+  ],
+  "units": "pixels; top-left origin, +Y down. Rectangles are x, y, width, height. Shadows are dx,dy,opacity. Pivot and border use Unity conventions (Y up, left/bottom/right/top). Draw layers in array order.",
+  "tabCenters": [
+    233,
+    524,
+    817
+  ],
+  "slotCenters": [
+    187,
+    515,
+    861
+  ],
+  "hooks": [
+    {
+      "id": "barbed",
+      "eyeCenter": [
+        208,
+        412
+      ],
+      "nailHead": [
+        208,
+        372
+      ],
+      "bounds": [
+        73,
+        371,
+        176,
+        380
+      ],
+      "unityPivot": [
+        0.767908,
+        0.891391
+      ]
+    },
+    {
+      "id": "living",
+      "eyeCenter": [
+        521,
+        410
+      ],
+      "nailHead": [
+        521,
+        372
+      ],
+      "bounds": [
+        343,
+        365,
+        280,
+        397
+      ],
+      "unityPivot": [
+        0.63587,
+        0.887468
+      ]
+    },
+    {
+      "id": "twinfang",
+      "eyeCenter": [
+        848,
+        416
+      ],
+      "nailHead": [
+        848,
+        372
+      ],
+      "bounds": [
+        694,
+        371,
+        304,
+        383
+      ],
+      "unityPivot": [
+        0.507414,
+        0.881046
+      ]
+    }
+  ],
+  "sprites": {
+    "Wall/wood-and-float": {
+      "file": "Wall/wood-and-float.png",
+      "size": [
+        1060,
+        1484
+      ]
+    },
+    "Header/crossed-hooks": {
+      "file": "Header/crossed-hooks.png",
+      "size": [
+        114,
+        87
+      ]
+    },
+    "Lettering/shop-title": {
+      "file": "Lettering/shop-title.png",
+      "size": [
+        531,
+        70
+      ]
+    },
+    "Header/coin-stack": {
+      "file": "Header/coin-stack.png",
+      "size": [
+        86,
+        66
+      ]
+    },
+    "Sample Text/balance": {
+      "file": "Sample Text/balance.png",
+      "size": [
+        111,
+        53
+      ]
+    },
+    "Tabs/rail": {
+      "file": "Tabs/rail.png",
+      "size": [
+        1006,
+        135
+      ],
+      "borderLBRT": [
+        67,
+        22,
+        67,
+        22
+      ]
+    },
+    "Tabs/active": {
+      "file": "Tabs/active.png",
+      "size": [
+        360,
+        155
+      ],
+      "borderLBRT": [
+        33,
+        30,
+        33,
+        38
+      ]
+    },
+    "Lettering/rods": {
+      "file": "Lettering/rods.png",
+      "size": [
+        154,
+        52
+      ]
+    },
+    "Lettering/reels": {
+      "file": "Lettering/reels.png",
+      "size": [
+        182,
+        52
+      ]
+    },
+    "Lettering/hooks": {
+      "file": "Lettering/hooks.png",
+      "size": [
+        196,
+        52
+      ]
+    },
+    "States/selection-light": {
+      "file": "States/selection-light.png",
+      "size": [
+        480,
+        624
+      ]
+    },
+    "Hardware/nail-stem": {
+      "file": "Hardware/nail-stem.png",
+      "size": [
+        22,
+        59
+      ]
+    },
+    "Hardware/nail-head": {
+      "file": "Hardware/nail-head.png",
+      "size": [
+        40,
+        42
+      ]
+    },
+    "Hooks/barbed": {
+      "file": "Hooks/barbed.png",
+      "size": [
+        349,
+        755
+      ],
+      "unityPivot": [
+        0.767908,
+        0.891391
+      ]
+    },
+    "Hooks/living": {
+      "file": "Hooks/living.png",
+      "size": [
+        552,
+        782
+      ],
+      "unityPivot": [
+        0.63587,
+        0.887468
+      ]
+    },
+    "Hooks/twinfang": {
+      "file": "Hooks/twinfang.png",
+      "size": [
+        607,
+        765
+      ],
+      "unityPivot": [
+        0.507414,
+        0.881046
+      ]
+    },
+    "States/equipped-cloth": {
+      "file": "States/equipped-cloth.png",
+      "size": [
+        371,
+        129
+      ],
+      "borderLBRT": [
+        55,
+        23,
+        55,
+        23
+      ]
+    },
+    "States/check": {
+      "file": "States/check.png",
+      "size": [
+        46,
+        44
+      ]
+    },
+    "Lettering/equipped": {
+      "file": "Lettering/equipped.png",
+      "size": [
+        171,
+        39
+      ]
+    },
+    "States/selected": {
+      "file": "States/selected.png",
+      "size": [
+        147,
+        46
+      ]
+    },
+    "Pointer/cursor": {
+      "file": "Pointer/cursor.png",
+      "size": [
+        47,
+        70
+      ]
+    },
+    "Tooltip/paper": {
+      "file": "Tooltip/paper.png",
+      "size": [
+        1023,
+        308
+      ],
+      "borderLBRT": [
+        76,
+        46,
+        76,
+        49
+      ]
+    },
+    "Tooltip/pointer": {
+      "file": "Tooltip/pointer.png",
+      "size": [
+        63,
+        66
+      ]
+    },
+    "Tooltip/rule": {
+      "file": "Tooltip/rule.png",
+      "size": [
+        920,
+        37
+      ]
+    },
+    "Sample Text/hover-title": {
+      "file": "Sample Text/hover-title.png",
+      "size": [
+        554,
+        60
+      ]
+    },
+    "Sample Text/hover-price": {
+      "file": "Sample Text/hover-price.png",
+      "size": [
+        121,
+        58
+      ]
+    },
+    "Sample Text/hover-effect": {
+      "file": "Sample Text/hover-effect.png",
+      "size": [
+        928,
+        110
+      ]
+    },
+    "Money/coin": {
+      "file": "Money/coin.png",
+      "size": [
+        153,
+        144
+      ]
+    },
+    "Action/buy": {
+      "file": "Action/buy.png",
+      "size": [
+        1010,
+        198
+      ],
+      "borderLBRT": [
+        86,
+        51,
+        86,
+        51
+      ]
+    },
+    "Action/divider": {
+      "file": "Action/divider.png",
+      "size": [
+        16,
+        93
+      ]
+    },
+    "Sample Text/action": {
+      "file": "Sample Text/action.png",
+      "size": [
+        582,
+        62
+      ]
+    },
+    "Sample Text/action-price": {
+      "file": "Sample Text/action-price.png",
+      "size": [
+        122,
+        62
+      ]
+    }
+  },
+  "layers": [
+    {
+      "sprite": "Wall/wood-and-float",
+      "rect": [
+        0,
+        0,
+        1060,
+        1484
+      ]
+    },
+    {
+      "sprite": "Header/crossed-hooks",
+      "rect": [
+        31,
+        58,
+        114,
+        87
+      ],
+      "shadow": [
+        3,
+        4,
+        0.6
+      ]
+    },
+    {
+      "sprite": "Lettering/shop-title",
+      "rect": [
+        151,
+        64,
+        531,
+        70
+      ],
+      "text": "TACKLE SHOP",
+      "shadow": [
+        5,
+        7,
+        0.85
+      ]
+    },
+    {
+      "sprite": "Header/coin-stack",
+      "rect": [
+        744,
+        75,
+        86,
+        66
+      ],
+      "shadow": [
+        3,
+        4,
+        0.6
+      ]
+    },
+    {
+      "sprite": "Sample Text/balance",
+      "rect": [
+        843,
+        79,
+        111,
+        53
+      ],
+      "text": "416",
+      "shadow": [
+        3,
+        4,
+        0.6
+      ]
+    },
+    {
+      "sprite": "Tabs/rail",
+      "rect": [
+        31,
+        198,
+        996,
+        130
+      ],
+      "shadow": [
+        5,
+        8,
+        0.62
+      ]
+    },
+    {
+      "sprite": "Tabs/active",
+      "rect": [
+        646,
+        187,
+        320,
+        140
+      ],
+      "shadow": [
+        3,
+        4,
+        0.6
+      ]
+    },
+    {
+      "sprite": "Lettering/rods",
+      "rect": [
+        157,
+        225,
+        154,
+        52
+      ],
+      "text": "RODS",
+      "shadow": [
+        1,
+        3,
+        0.5
+      ]
+    },
+    {
+      "sprite": "Lettering/reels",
+      "rect": [
+        432,
+        225,
+        182,
+        52
+      ],
+      "text": "REELS",
+      "shadow": [
+        1,
+        3,
+        0.5
+      ]
+    },
+    {
+      "sprite": "Lettering/hooks",
+      "rect": [
+        720,
+        225,
+        196,
+        52
+      ],
+      "text": "HOOKS",
+      "shadow": [
+        1,
+        3,
+        0.5
+      ]
+    },
+    {
+      "sprite": "States/selection-light",
+      "rect": [
+        247,
+        249,
+        480,
+        624
+      ],
+      "blend": "additive"
+    },
+    {
+      "sprite": "Hooks/barbed",
+      "rect": [
+        73,
+        371,
+        176,
+        380
+      ],
+      "shadow": [
+        7,
+        10,
+        0.8
+      ]
+    },
+    {
+      "sprite": "Hardware/nail-stem",
+      "rect": [
+        197,
+        374,
+        22,
+        52
+      ]
+    },
+    {
+      "sprite": "Hardware/nail-head",
+      "rect": [
+        188,
+        351,
+        40,
+        42
+      ],
+      "shadow": [
+        3,
+        4,
+        0.6
+      ]
+    },
+    {
+      "sprite": "Hooks/living",
+      "rect": [
+        343,
+        365,
+        280,
+        397
+      ],
+      "shadow": [
+        7,
+        10,
+        0.8
+      ]
+    },
+    {
+      "sprite": "Hardware/nail-stem",
+      "rect": [
+        510,
+        374,
+        22,
+        50
+      ]
+    },
+    {
+      "sprite": "Hardware/nail-head",
+      "rect": [
+        501,
+        351,
+        40,
+        42
+      ],
+      "shadow": [
+        3,
+        4,
+        0.6
+      ]
+    },
+    {
+      "sprite": "Hooks/twinfang",
+      "rect": [
+        694,
+        371,
+        304,
+        383
+      ],
+      "shadow": [
+        7,
+        10,
+        0.8
+      ]
+    },
+    {
+      "sprite": "Hardware/nail-stem",
+      "rect": [
+        837,
+        374,
+        22,
+        56
+      ]
+    },
+    {
+      "sprite": "Hardware/nail-head",
+      "rect": [
+        828,
+        351,
+        40,
+        42
+      ],
+      "shadow": [
+        3,
+        4,
+        0.6
+      ]
+    },
+    {
+      "sprite": "States/equipped-cloth",
+      "rect": [
+        33,
+        757,
+        309,
+        103
+      ],
+      "shadow": [
+        5,
+        8,
+        0.62
+      ]
+    },
+    {
+      "sprite": "States/check",
+      "rect": [
+        80,
+        786,
+        46,
+        44
+      ]
+    },
+    {
+      "sprite": "Lettering/equipped",
+      "rect": [
+        128,
+        790,
+        171,
+        39
+      ],
+      "text": "EQUIPPED"
+    },
+    {
+      "sprite": "States/selected",
+      "rect": [
+        441,
+        795,
+        147,
+        46
+      ],
+      "shadow": [
+        3,
+        4,
+        0.6
+      ]
+    },
+    {
+      "sprite": "Pointer/cursor",
+      "rect": [
+        937,
+        716,
+        47,
+        70
+      ],
+      "shadow": [
+        3,
+        4,
+        1
+      ]
+    },
+    {
+      "sprite": "Tooltip/paper",
+      "rect": [
+        14,
+        876,
+        1030,
+        333
+      ],
+      "shadow": [
+        5,
+        8,
+        0.62
+      ]
+    },
+    {
+      "sprite": "Tooltip/pointer",
+      "rect": [
+        830,
+        830,
+        63,
+        66
+      ]
+    },
+    {
+      "sprite": "Tooltip/rule",
+      "rect": [
+        70,
+        988,
+        920,
+        37
+      ]
+    },
+    {
+      "sprite": "Sample Text/hover-title",
+      "rect": [
+        77,
+        918,
+        554,
+        60
+      ],
+      "text": "TWINFANG HOOK"
+    },
+    {
+      "sprite": "Sample Text/hover-price",
+      "rect": [
+        864,
+        918,
+        121,
+        58
+      ],
+      "text": "300"
+    },
+    {
+      "sprite": "Sample Text/hover-effect",
+      "rect": [
+        73,
+        1036,
+        928,
+        110
+      ],
+      "text": "With at least 1 creature Bait attached,\nevery creature Catch gains +1 sale value."
+    },
+    {
+      "sprite": "Money/coin",
+      "rect": [
+        787,
+        915,
+        67,
+        67
+      ]
+    },
+    {
+      "sprite": "Action/buy",
+      "rect": [
+        28,
+        1228,
+        1001,
+        206
+      ],
+      "shadow": [
+        5,
+        8,
+        0.62
+      ]
+    },
+    {
+      "sprite": "Action/divider",
+      "rect": [
+        716,
+        1285,
+        16,
+        93
+      ]
+    },
+    {
+      "sprite": "Sample Text/action",
+      "rect": [
+        109,
+        1299,
+        582,
+        62
+      ],
+      "text": "BUY LIVING HOOK"
+    },
+    {
+      "sprite": "Money/coin",
+      "rect": [
+        752,
+        1295,
+        75,
+        70
+      ]
+    },
+    {
+      "sprite": "Sample Text/action-price",
+      "rect": [
+        834,
+        1299,
+        122,
+        62
+      ],
+      "text": "250"
+    }
+  ]
+}

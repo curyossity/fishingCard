@@ -5,11 +5,11 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The tackle shop's purchase and equip flourishes, drawn on a layer above the stock from a fixed pool of images.
-/// Purchase: the item unlocks (brightening from its dark locked shade to its own colours) while a gold flash ring and a burst
-/// of flipping coins and glints fly up from it and tumble away. Equip: the item's deep red equipped outline fades in while
-/// two gold rings pulse out from it and glints rise around it. Purely presentational: it runs on the unscaled clock with
-/// its own random source (never gameplay randomness), leaves every image it fades at its final colour and hides every
-/// particle when disabled, and does nothing under reduced motion (the item then simply shows its new state).
+/// Purchase: a gold flash ring and a burst of flipping coins and glints fly up from the item and tumble away. Equip: the
+/// EQUIPPED badge fades in under the item while two gold rings pulse out from it and glints rise around it. Purely
+/// presentational: it runs on the unscaled clock with its own random source (never gameplay randomness), leaves every
+/// badge it fades fully shown and hides every particle when disabled, and does nothing under reduced motion (the item then
+/// simply shows its new state).
 /// </summary>
 public sealed class ShopStockEffects : MonoBehaviour
 {
@@ -22,14 +22,14 @@ public sealed class ShopStockEffects : MonoBehaviour
         public bool fadeIn;
     }
 
-    /// <summary>An image fading from one colour to the one the shop view gave it.</summary>
-    private struct Fade { public Image image; public Color from, to; public float start, seconds; }
+    /// <summary>A badge fading in from clear.</summary>
+    private struct Fade { public CanvasGroup group; public float start, seconds; }
 
     [SerializeField] private Image[] pool = Array.Empty<Image>();
     [SerializeField] private Sprite coin, sparkle, ring;
     [SerializeField] private Color coinTint = Color.white, glint = new Color32(255, 226, 150, 255), equipGlint = new Color32(255, 214, 120, 255);
-    [Tooltip("Seconds an item takes to unlock (brighten) after a purchase, and its equipped outline to fade in.")]
-    [SerializeField, Min(.01f)] private float unlockSeconds = .45f, outlineSeconds = .35f;
+    [Tooltip("Seconds the EQUIPPED badge takes to fade in under a newly equipped item.")]
+    [SerializeField, Min(.01f)] private float badgeSeconds = .35f;
     private readonly List<Particle> live = new List<Particle>();
     private readonly List<Fade> fades = new List<Fade>();
     private readonly System.Random random = new System.Random(20261204);
@@ -37,7 +37,7 @@ public sealed class ShopStockEffects : MonoBehaviour
 
     /// <summary>How many particles are showing.</summary>
     public int ActiveCount => live.Count;
-    /// <summary>True while an item is unlocking or an outline fading in.</summary>
+    /// <summary>True while a badge is fading in.</summary>
     public bool Fading => fades.Count > 0;
 
     private void Awake() { layer = (RectTransform)transform; }
@@ -47,15 +47,13 @@ public sealed class ShopStockEffects : MonoBehaviour
     {
         foreach (var p in live) if (p.image != null) p.image.enabled = false;
         live.Clear();
-        foreach (var f in fades) if (f.image != null) f.image.color = f.to;
+        foreach (var f in fades) if (f.group != null) f.group.alpha = 1;
         fades.Clear();
     }
 
-    /// <summary>The purchase flourish at an item (its centre in world space): it unlocks from its locked shade to the colour
-    /// the view now gives it.</summary>
-    public void Purchase(Vector3 itemCentre, Image item, Color lockedShade)
+    /// <summary>The purchase flourish at an item (its centre in world space).</summary>
+    public void Purchase(Vector3 itemCentre)
     {
-        FadeFrom(item, lockedShade, unlockSeconds);
         if (LandingScoreRush.ReducedMotionPreferred) return;
         var at = Local(itemCentre);
         Spawn(ring, at, Vector2.zero, .5f, 30, 230, 0, 0, glint, 0, false);
@@ -73,10 +71,10 @@ public sealed class ShopStockEffects : MonoBehaviour
         }
     }
 
-    /// <summary>The equip flourish at an item (its centre in world space): its equipped outline fades in.</summary>
-    public void Equip(Vector3 itemCentre, Image equippedOutline)
+    /// <summary>The equip flourish at an item (its centre in world space): the EQUIPPED badge, already moved under it, fades in.</summary>
+    public void Equip(Vector3 itemCentre, CanvasGroup badge)
     {
-        if (equippedOutline != null) { var clear = equippedOutline.color; clear.a = 0; FadeFrom(equippedOutline, clear, outlineSeconds); }
+        FadeIn(badge, badgeSeconds);
         if (LandingScoreRush.ReducedMotionPreferred) return;
         var at = Local(itemCentre);
         Spawn(ring, at, Vector2.zero, .55f, 40, 260, 0, 0, equipGlint, 0, false);
@@ -89,15 +87,16 @@ public sealed class ShopStockEffects : MonoBehaviour
         }
     }
 
-    /// <summary>Fades an image from a colour to the one it has now (it keeps its colour under reduced motion).</summary>
-    private void FadeFrom(Image image, Color from, float seconds)
+    /// <summary>Fades a badge in from clear (it shows at once under reduced motion).</summary>
+    private void FadeIn(CanvasGroup group, float seconds)
     {
-        if (image == null) return;
-        int existing = fades.FindIndex(f => f.image == image);
+        if (group == null) return;
+        int existing = fades.FindIndex(f => f.group == group);
         if (existing >= 0) fades.RemoveAt(existing);
+        group.alpha = 1;
         if (LandingScoreRush.ReducedMotionPreferred) return;
-        fades.Add(new Fade { image = image, from = from, to = image.color, start = Time.unscaledTime, seconds = seconds });
-        image.color = from;
+        fades.Add(new Fade { group = group, start = Time.unscaledTime, seconds = seconds });
+        group.alpha = 0;
     }
 
     /// <summary>Advances the particles and the fades on the unscaled clock.</summary>
@@ -127,10 +126,10 @@ public sealed class ShopStockEffects : MonoBehaviour
         for (int i = fades.Count - 1; i >= 0; i--)
         {
             var fade = fades[i];
-            if (fade.image == null) { fades.RemoveAt(i); continue; }
+            if (fade.group == null) { fades.RemoveAt(i); continue; }
             float t = (Time.unscaledTime - fade.start) / fade.seconds;
-            if (t >= 1) { fade.image.color = fade.to; fades.RemoveAt(i); continue; }
-            fade.image.color = Color.Lerp(fade.from, fade.to, 1 - (1 - t) * (1 - t));
+            if (t >= 1) { fade.group.alpha = 1; fades.RemoveAt(i); continue; }
+            fade.group.alpha = 1 - (1 - t) * (1 - t);
         }
     }
 

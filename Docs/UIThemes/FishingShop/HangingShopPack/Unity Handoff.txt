@@ -1,0 +1,61 @@
+DEEPWATER  /  TACKLE SHOP
+Hooks tab  •  Art and Unity placement guide
+
+Start with Preview/Rebuilt.png. This is the actual result assembled from the 32 PNGs using Layout.json. Preview/Approved.png is the concept for comparison. Some hook contours, highlights and panel edges differ because the original covered parts were reconstructed to make the pieces independent.
+
+Hanging Shop.psd contains the composed board at 1060 × 1484, including separate shadow layers. Its lettering is rasterized. The individual PNGs preserve the original export resolution of each part. Use those files for Unity. The PSD, previews and sample text can stay outside Assets.
+
+WHAT TO IMPORT
+
+Wall         Clean planks with the rope and float painted into the corner.
+Header       Crossed hooks and the balance coin stack.
+Tabs         Blank rail and a single raised active tab to move between categories.
+Lettering    Title, three tab names and equipped label in the mockup lettering.
+Hardware     Reuse the same nail head and stem for all three items.
+Hooks        Three independent cutouts with transparent eyes.
+States       Equipped cloth, checkmark, selection light and gold selection marker.
+Tooltip      Blank paper, movable pointer and divider rule.
+Money        One coin used in the tooltip and the purchase button.
+Action       Blank purchase button and removable vertical price divider.
+Pointer      Optional cursor sprite. Omit it if the game already draws a cursor.
+Sample Text  Six example overlays for visual matching. Replace with live fields.
+
+UNITY SETUP
+
+1. Import the sprites as Sprite (2D and UI), Single, Full Rect. Enable Alpha Is Transparency for transparent sprites. Use no mipmaps, no compression and a max texture size of at least 2048. Start with Point filtering for a pixel-aligned canvas. Test Bilinear if fractional scaling causes shimmering.
+
+2. Use a 1060 × 1484 parent RectTransform. Scale this parent uniformly. A suggested fit beside the shopkeeper at 1920 × 1080 is a 720 × 1008 panel starting 1192 px from the left and 36 px from the top. The preview shows only the inventory side of the shop.
+
+3. Layout.json gives every PNG's source size and the placement of every visible instance. Draw layers in array order, first to last. Each rect is [x, y, width, height] in board pixels from the top left. With both anchors and pivot at (0, 1), set anchoredPosition to (x, -y) and sizeDelta to (width, height). For another pivot (u, v), use (x + u × width, -y - (1 - v) × height). Keep all layer coordinates relative to the board, or subtract the origin of any nested group.
+
+4. For each hook, use the matching hooks[].unityPivot as its RectTransform pivot and place that pivot at (eyeCenter.x, -eyeCenter.y) using the two values in the eyeCenter array. Use the width and height in bounds. The pivot sits in the hook eye. Keep the nail stem and head fixed above the swinging hook in draw order. The optional shadow arrays give [right, down, black opacity]. Negate the down value for Unity's Shadow effect.
+
+5. Match the preview with Simple images at the listed sizes. For resizable controls, borderLBRT contains suggested Sprite Editor border insets in source pixels, ordered left, bottom, right, top. Use Sliced with Fill Center enabled for these parts when resizing. Leave hooks, nails, letters, coins and markers at their original aspect ratios.
+
+INTERACTION
+
+Use separate item references for equipped, selected and inspected. The preview shows all three at once. The left hook is equipped. The middle Living Hook is selected and costs 250. The player is inspecting the right Twinfang Hook, which costs 300. The two prices intentionally differ.
+
+Tabs       Move Tabs/active horizontally by the difference between the destination tab center and 817. Keep the three labels above it. The rail and wall stay still. The rods and reels tabs reuse the same controls. Only the three pictured hooks are supplied as merchandise.
+
+Equipped   Move the cloth, check and equipped label together by the destination slot center minus 187. Use the slotCenters array for badges and markers. Use the separate eyeCenter values for hanging the hooks.
+
+Selected   Move States/selected and States/selection-light by the destination slot center minus 515. Draw the light behind the hooks using an additive UI material, SrcAlpha One, or use a faint normal tint if additive blending is unavailable. The glow is strongest on the wood. If equipped and selected coincide, retain the light and hide the triangle so it does not overlap the badge.
+
+Inspected  Show the parchment on hover or controller focus. Keep its body fixed. Move the pointer horizontally by the inspected slot center minus 861. When inspecting the equipped item, lower the whole tooltip group by 26 board pixels so the pointer clears the cloth. Hide the tooltip when inspection ends. Keep decorative layers and the tooltip out of raycasts. Give each item a stable, generous hit area independent of the swinging sprite.
+
+Purchase   Change the button label, coin and price with selection only. Bind the action to that same selected item. Keep the item name inside the button. For an action without a price, hide the divider, price and coin and center the label on the button. Use the game's own purchasing and ownership rules.
+
+LIVE TEXT
+
+The text and values are illustrative. Bind the balance, tooltip name, tooltip price, effect, button caption and button price to current game data. Use the text fields in Layout.json to identify the reference layers. Do not draw live text over Sample Text sprites.
+
+For an approximate match, use the project's PressStart2P for compact capitals and VT323 for the longer effect line. Both are under Assets/UIThemes/TackleApparatus/Fonts. Keep the fixed Lettering PNGs for the closest English match or use localized text throughout. Use the preview to fit type rather than treating the full rectangle height as the font size.
+
+Suggested text areas in board pixels
+  Balance          x 843–982     right aligned, gold
+  Tooltip title    x 77–770      dark brown, one line
+  Tooltip price    x 864–985     right aligned, dark brown
+  Effect           x 73–1001     y 1036–1146, two lines, dark green emphasis
+  Button caption   x 90–704      centered, fit to width
+  Button price     x 834–956     centered, dark brown
