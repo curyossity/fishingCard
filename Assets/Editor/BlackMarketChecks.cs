@@ -280,6 +280,8 @@ public static class BlackMarketChecks
             bool painted = offers[i].Bill != null;
             return bill.enabled == painted && bill.sprite == offers[i].Bill && face.activeSelf == !painted;
         }), "An offer does not show its painted bill (or the native bill when it has none).");
+        Check(Enumerable.Range(0, 3).All(i => ((GameObject)offerCards.GetArrayElementAtIndex(i).FindPropertyRelative("dim").objectReferenceValue).activeSelf),
+            "The offers are not all dimmed before one is chosen.");
         yield return new WaitForEndOfFrame(); Capture("Offers");
         // Back returns to the Harbor's shop; setting out again draws fresh offers.
         ((UnityEngine.UI.Button)new SerializedObject(market).FindProperty("back").objectReferenceValue).onClick.Invoke(); yield return null;

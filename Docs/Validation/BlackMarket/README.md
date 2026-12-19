@@ -173,3 +173,11 @@ The signed contract's yellow ring was the native bill's and did not follow the p
 - **Live check**, 34 assertions passed. New check: the signed contract's ring matches its bill. The signed contract was Rare Haul, and its ring followed the torn edge in the capture.
 
 The captures were not replaced.
+
+### Offers start dimmed
+
+All three offers now start dimmed. Choosing one brightens it (with its lift and yellow ring), and the others stay dimmed.
+- **`ValidateAssets`**, 76 assertions passed.
+- **Live check**, 35 assertions passed. New check: every offer is dimmed before one is chosen.
+
+The captures were not replaced.

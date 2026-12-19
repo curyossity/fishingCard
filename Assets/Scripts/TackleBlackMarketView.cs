@@ -7,8 +7,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The Black Market screen between the Harbor's shop and Set Sail: three contract offers drawn by the controller, one of which
-/// the player signs before setting sail. The chosen contract lifts and is outlined in the shop's selection yellow (the same
-/// thin outline as a selected item in the tackle shop); the others dim. Set Sail stamps it SIGNED: the stamp slams down
+/// the player signs before setting sail. Every offer starts dimmed; the chosen contract brightens, lifts and is outlined in the
+/// shop's selection yellow (the same thin outline as a selected item in the tackle shop) while the others stay dimmed. Set Sail stamps it SIGNED: the stamp slams down
 /// with a thud and a jolt of the card, the result holds for a moment, and only then does the expedition start (it cannot be
 /// skipped; under reduced motion the stamp simply appears). Commands go through the controller with the
 /// offer revision; this view never decides eligibility or rewards.
@@ -232,8 +232,9 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
             card.counting.text = Counting(contract);
             card.emblem.sprite = contract.Emblem; card.emblem.enabled = contract.Emblem != null;
             card.need.text = Need(contract); card.reward.text = "+" + contract.BonusPercent + "%";
-            bool signed = i == SignedIndex, passed = SignedIndex >= 0 && !signed;
-            card.stamp.SetActive(i == StampedIndex); card.signedOutline.SetActive(signed); card.dim.SetActive(passed);
+            // Only the chosen contract is lit; before a choice every offer waits dimmed.
+            bool signed = i == SignedIndex;
+            card.stamp.SetActive(i == StampedIndex); card.signedOutline.SetActive(signed); card.dim.SetActive(!signed);
             card.button.interactable = !Stamping;
             card.lift.anchoredPosition = restPositions[i] + (signed ? Vector2.up * signedLift : Vector2.zero);
         }
