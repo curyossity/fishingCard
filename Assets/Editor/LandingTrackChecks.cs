@@ -84,6 +84,10 @@ public static class LandingTrackChecks
         Check(LandingChallengeRuntime.Precision(.5 + fish * .4, fish, .5, zoneWidth) == 1
             && Math.Abs(LandingChallengeRuntime.Precision(.5 + fish * .5 + zoneWidth * .25, fish, .5, zoneWidth) - .5) < 1e-9,
             "Precision does not follow the fish's best covered point.");
+        // The fish swims head first: it turns with its direction of travel and keeps its facing while it holds still.
+        Check(!TackleLandingPresentation.FishFacesLeft(double.NaN, .5, false) && TackleLandingPresentation.FishFacesLeft(.5, .4, false)
+            && !TackleLandingPresentation.FishFacesLeft(.4, .45, true) && TackleLandingPresentation.FishFacesLeft(.4, .4, true)
+            && !TackleLandingPresentation.FishFacesLeft(.4, .4, false), "The fish does not face the way it swims.");
         var contributions = new[] { new LandingContribution(4, "Add", 5, 1), new LandingContribution(8, "Multiply", 0, 2) };
         var critical = new LandingScoreSequence(new LandingScore(LandingAccuracy.Critical, 20, 5, 2, contributions, 1, 1.5m));
         var last = critical.Steps.Last();
@@ -277,6 +281,17 @@ public static class LandingTrackChecks
             presentation.Present(owner); // Same instant as the model read below.
             Check(Math.Abs(fish.anchoredPosition.x - ((float)model.FishPosition - .5f) * track.rect.width) < .5f, "The fish is not where it scores.");
             yield return new WaitForEndOfFrame(); Capture("Track");
+            // The fish faces the way it swims: watch it travel both ways across the track.
+            bool sawLeft = false, sawRight = false; double previous = model.FishPosition, watchUntil = Time.realtimeSinceStartupAsDouble + 6;
+            while (!(sawLeft && sawRight) && Time.realtimeSinceStartupAsDouble < watchUntil)
+            {
+                yield return null;
+                double now = model.FishPosition;
+                if (now < previous - 1e-6) sawLeft |= fish.localScale.x < 0;
+                else if (now > previous + 1e-6) sawRight |= fish.localScale.x > 0;
+                previous = now;
+            }
+            Check(sawLeft && sawRight, "The fish did not face left swimming left and right swimming right.");
 
             // A critical: the marker pops where the fish struck, and the Strike card's critical multiplier is the last ram.
             yield return Strike(owner, d => d < model.CriticalWidth * .3);

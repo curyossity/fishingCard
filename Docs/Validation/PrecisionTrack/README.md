@@ -69,3 +69,12 @@ The SOURCES caption and its creature portraits above the track were removed from
 The strike water now fills the empty tank with the window's water art (see Critical-Step) instead of a flat teal fill. The tank is full at a third of the creature's Resistance and holds until the damage slam. While it is full, bubbles rise out of it to the top of the screen, more of them the larger the share of Resistance the strike takes ([Bubbles](Bubbles.png): 39 points against a 40-Resistance Cod, just before the slam). `LandingScoreRushChecks.ValidateAssets` checks that it fills the opening exactly, with no beveled corners, using `track-water.png` at the opening's size.
 
 **Not yet verified:** human play feel; the critical share now that the fish's width makes critical hits easier; retuning of abilities that trigger only on critical hits.
+
+## Fish faces the way it swims (18 December 2026)
+
+The fish art faces right, so swimming left it looked like it was going backwards. `TackleLandingPresentation` now mirrors it to face its direction of travel. The facing is read from the scoring position, so the hurt thrash never turns the fish. It keeps its facing while it holds still, and it faces right again at each new encounter and whenever the screen is disabled.
+- **`ValidateRules`**, 33 assertions passed. New check: `FishFacesLeft` turns with the direction of travel and holds while still.
+- **`ValidateAssets`**, 17 assertions passed.
+- **Live check**, 19 assertions passed. New check: the live fish was seen facing left while swimming left and right while swimming right.
+
+The captures were not replaced.

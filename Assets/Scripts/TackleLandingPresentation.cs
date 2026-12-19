@@ -35,6 +35,9 @@ public sealed class TackleLandingPresentation : MonoBehaviour
     /// <summary>The controller's start time of the outcome beat this view began (each ended challenge and a completed descent has its own).</summary>
     private double outcomeStartedAt = double.NaN;
     private bool failed;
+    /// <summary>The fish's last scoring position and whether it faces left (the art faces right), so it always swims head first.</summary>
+    private double lastFishPosition = double.NaN;
+    private bool fishFacesLeft;
     private bool failureSounded;
     private bool feedbackPending, revealPending, outcomePending;
     private CardDefinition selectedCreature;
@@ -45,7 +48,12 @@ public sealed class TackleLandingPresentation : MonoBehaviour
     public LandingOutcome Outcome => outcome;
 
     /// <summary>Resets only visual identities so future encounters cannot reuse stale labels or highlights.</summary>
-    private void OnDisable() { occurrence = revision = outcomeOccurrence = -1; outcomeStartedAt = double.NaN; selectedCreature = null; }
+    private void OnDisable()
+    {
+        occurrence = revision = outcomeOccurrence = -1; outcomeStartedAt = double.NaN; selectedCreature = null;
+        lastFishPosition = double.NaN; fishFacesLeft = false;
+        if (fish != null) fish.localScale = Vector3.one;
+    }
 
     /// <summary>Projects normalized model coordinates into the supplied track and refreshes labels once per accepted strike.</summary>
     public void Present(FishingRunController controller)
@@ -59,6 +67,7 @@ public sealed class TackleLandingPresentation : MonoBehaviour
             selectedCreature = controller.CurrentEncounter;
             biomeName = controller.CurrentBiome?.GetDepthTier(controller.CurrentDepth)?.DisplayName ?? controller.CurrentBiome?.DisplayName ?? "Waters";
             occurrence = model.Occurrence; revision = -1; failed = false; failureSounded = false;
+            lastFishPosition = double.NaN; fishFacesLeft = false;
             PrepareLamps(model.AttemptsRemaining);
             BindCreature();
             rigScroll.verticalNormalizedPosition = 1;
@@ -172,9 +181,23 @@ public sealed class TackleLandingPresentation : MonoBehaviour
         if (receipt.PointsAfter >= receipt.Resistance) return LandingWinch.Result.Landed;
         return receipt.Score.Accuracy == LandingAccuracy.Miss ? LandingWinch.Result.Miss : LandingWinch.Result.Hit;
     }
-    /// <summary>Sizes the fish to exactly its scoring interval, preserving the art's pixel aspect ratio.</summary>
+    /// <summary>
+    /// Whether the fish faces left after moving from one scoring position to the next: it turns with its direction of travel
+    /// and keeps its facing while it holds still (a strike's frozen clock, a pause at a turn).
+    /// </summary>
+    public static bool FishFacesLeft(double previous, double current, bool facedLeft)
+    {
+        if (double.IsNaN(previous) || Math.Abs(current - previous) < 1e-9) return facedLeft;
+        return current < previous;
+    }
+
+    /// <summary>Sizes the fish to exactly its scoring interval, preserving the art's pixel aspect ratio, and mirrors it to face
+    /// the way it swims (the art faces right). Its facing follows the scoring position, not the drawn one, so the hurt thrash
+    /// never turns it.</summary>
     private void PositionFish(double center, double width)
     {
+        fishFacesLeft = FishFacesLeft(lastFishPosition, center, fishFacesLeft); lastFishPosition = center;
+        fish.localScale = new Vector3(fishFacesLeft ? -1 : 1, 1, 1);
         float pixels = (float)width * track.rect.width;
         float height = fishMarker.sprite == null ? fish.sizeDelta.y : pixels * fishMarker.sprite.rect.height / fishMarker.sprite.rect.width;
         fish.sizeDelta = new Vector2(pixels, height);
