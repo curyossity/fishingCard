@@ -6,6 +6,16 @@
 - the rounded-up bonus, settled on the rig at expedition end and paid with the haul;
 - the contract drawer on the right edge (the bookmark ear slides in with the whole contract), and the Black Market step under HAUL PAID.
 
+## Painted title and buyer footer (20 December 2026)
+
+The screen follows the buyer preview ([source](../../UIThemes/BlackMarketConcept/BuyerFooter/README.md)): the painted title with its hook flourishes and rope-knot rule replaces the title plate; Back is painted lettering (gold under the pointer or keyboard focus) over its hidden plate, at (205, 942); the footer is empty until a buyer is chosen, then names it over "+N% TOTAL HAUL"; Set Sail takes its lit face and a brighter caption once a buyer is chosen.
+- **`ValidateAssets`:** passed 85 assertions, adding the title placement (no plate), Back's arrow and lettering over the disabled plate, Set Sail's resting and lit faces, and the empty footer.
+- **`ValidateRules`:** passed 27.
+- **`Begin` (live):** passed 45 assertions, adding: an empty footer and resting Set Sail before a choice; Back's lettering gold under the pointer and under keyboard focus, white again after; choosing one buyer, then another, updates the footer (name, "+N% TOTAL HAUL") and lights Set Sail; Back and reopening clears the footer and rests Set Sail.
+- **`TackleTopBarChecks.Validate`:** passed 33; it now requires that the Black Market shows no title plate.
+
+This run's captures were not kept. Unchosen offers stay dimmed (decided earlier), unlike the preview.
+
 ## Stamp on Set Sail (4 December 2026)
 
 Choosing a contract no longer stamps it. The chosen contract lifts and is outlined in yellow, the others dim, and the status reads CONTRACT CHOSEN.

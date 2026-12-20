@@ -141,15 +141,18 @@ public static class TackleBlackMarketSetup
     }
 
     /// <summary>
-    /// Art filtered smoothly instead of point-sampled: the soft glows, outline and vignette, the two supplied HUD plates
-    /// (Docs/UIThemes/TackleApparatusConcept/BlackMarketButtons) and the supplied wax seal (Tools/Art/make_wax_seal.py), which
-    /// are painted at twice their screen size.
+    /// Art filtered smoothly instead of point-sampled: the soft glows, outline and vignette, the supplied HUD plates
+    /// (Docs/UIThemes/TackleApparatusConcept/BlackMarketButtons, and the active Set Sail face from
+    /// Docs/UIThemes/BlackMarketConcept/BuyerFooter) and the supplied wax seal (Tools/Art/make_wax_seal.py), which are painted
+    /// at twice their screen size.
     /// </summary>
     public static bool IsSoft(string path) => new[] { "contract-glow.png", "contract-outline.png", "back-room.png", "candle-glow.png",
-        BackPlate + ".png", SailPlate + ".png", "wax-seal.png" }.Any(path.EndsWith);
+        BackPlate + ".png", SailPlate + ".png", SailActivePlate + ".png", "wax-seal.png" }.Any(path.EndsWith);
 
-    /// <summary>The supplied Back and Set Sail plates.</summary>
-    public const string BackPlate = "market-back-button", SailPlate = "market-set-sail-button";
+    /// <summary>The supplied Back and Set Sail plates; Set Sail shows its active face once a buyer is chosen.</summary>
+    public const string BackPlate = "market-back-button", SailPlate = "market-set-sail-button", SailActivePlate = "market-set-sail-active";
+    /// <summary>The Set Sail caption once a buyer is chosen, and the Back lettering under the pointer or keyboard focus.</summary>
+    public static readonly Color SailCaptionActive = new Color32(255, 240, 204, 255), BackHover = new Color32(255, 204, 98, 255);
 
     private static Sprite Art(string name)
     {
@@ -231,30 +234,40 @@ public static class TackleBlackMarketSetup
             // machine buttons.
             Image(stage, "Desk", "market-back-room", new Rect(0, 0, 1920, 1080));
             BuildCandle(stage);
-            Image(stage, "Title plate", "title-plaque", new Rect(430, 38, 1060, 147));
-            Text(stage, "Heading", "THE BLACK MARKET", new Rect(450, 88, 1020, 47), 30, true, Cream);
-            Text(stage, "Invitation", "Choose a buyer.", new Rect(400, 186, 1120, 54), 46, false, Cream);
-            Text(stage, "Terms", "Bonuses are settled at expedition end, even on failure.", new Rect(240, 238, 1440, 40), 30, false, Shade);
+            // The painted title over the desk (Docs/UIThemes/BlackMarketConcept/BuyerFooter): the wordmark between its hook
+            // flourishes, the rope-knot rule beneath, without the phases' header plaque.
+            Image(stage, "Title flourishes", "market-title-flourishes", new Rect(478, 57, 964, 44));
+            Shadowed(Image(stage, "Heading", "market-title", new Rect(608, 43, 704, 55)), 3, 4, .82f);
+            Image(stage, "Title divider", "market-title-divider", new Rect(639, 109, 642, 37));
+            Text(stage, "Invitation", "Choose a buyer.", new Rect(400, 183, 1120, 54), 46, false, Cream);
+            Text(stage, "Terms", "Bonuses are settled at expedition end, even on failure.", new Rect(240, 235, 1440, 40), 30, false, Shade);
             var view = new SerializedObject(root.GetComponent<TackleBlackMarketView>());
             var cards = view.FindProperty("cards"); cards.arraySize = CardX.Length;
             for (int i = 0; i < CardX.Length; i++) BuildCard(stage, i, cards.GetArrayElementAtIndex(i));
             Bind(view, "nativeOutline", Art("contract-outline")); Bind(view, "paintedOutline", BillOutline());
-            // The supplied plates stand free on the desk: Back on the teal plate, Set Sail on the oxblood one with the Black Market's
-            // wax seal (dimmed until a contract is chosen), and between them the chosen buyer and its best reward, in plain type.
-            var back = Button(stage, "Back", new Rect(262, 944, 320, 92), BackPlate, out var backVisual, out _);
-            var backCaption = Text(backVisual, "Back caption", "<color=#EEC466><noparse><</noparse></color> BACK", new Rect(0, 26, 320, 40), 24, true, Cream);
-            backCaption.textWrappingMode = TextWrappingModes.NoWrap;
-            var status = Text(stage, "Status", "NO BUYER CHOSEN", new Rect(610, 950, 700, 40), 26, true, Cream);
+            // The footer: Back as painted lettering on the bare desk (its teal plate kept, hidden, under the hit area), the chosen
+            // buyer and its bonus between, and Set Sail on the oxblood plate with the Black Market's wax seal, which takes its
+            // lit face once a buyer is chosen.
+            var back = Button(stage, "Back", new Rect(205, 942, 320, 92), BackPlate, out var backVisual, out _);
+            backVisual.GetComponent<Image>().enabled = false;
+            Image(backVisual, "Arrow", "market-back-arrow", new Rect(79, 28, 48, 37));
+            var backLabel = Image(backVisual, "Label", "market-back-label", new Rect(137, 29, 103, 35));
+            Shadowed(backLabel, 2, 3, .75f);
+            var status = Text(stage, "Status", "", new Rect(610, 944, 700, 40), 26, true, Cream);
             status.enableAutoSizing = true; status.fontSizeMin = 16; status.fontSizeMax = 26; status.textWrappingMode = TextWrappingModes.NoWrap;
-            var detail = Text(stage, "Status detail", "SIGN ONE TO SET SAIL", new Rect(610, 996, 700, 30), 18, true, Brass);
+            var detail = Text(stage, "Status detail", "", new Rect(610, 990, 700, 32), 18, true, Brass);
             detail.textWrappingMode = TextWrappingModes.NoWrap;
             var confirm = Button(stage, "Set Sail", new Rect(1340, 926, 340, 129), SailPlate, out var confirmVisual, out _);
             Image(confirmVisual, "Seal", "wax-seal", new Rect(40, 36, 58, 58));
             var sailCaption = Text(confirmVisual, "Set Sail caption", "SET SAIL", new Rect(104, 42, 206, 44), 22, true, Cream);
             sailCaption.textWrappingMode = TextWrappingModes.NoWrap;
             Bind(view, "confirm", confirm); Bind(view, "back", back); Bind(view, "status", status); Bind(view, "statusDetail", detail);
+            Bind(view, "backLabel", backLabel); Bind(view, "sailFace", confirmVisual.GetComponent<Image>()); Bind(view, "sailCaption", sailCaption);
+            Bind(view, "sailRest", Art(SailPlate)); Bind(view, "sailActive", Art(SailActivePlate));
+            view.FindProperty("sailCaptionRest").colorValue = Cream; view.FindProperty("sailCaptionActive").colorValue = SailCaptionActive;
+            view.FindProperty("backHover").colorValue = BackHover;
             view.ApplyModifiedPropertiesWithoutUndo();
-            DeepwaterAudioSetup.ConfigureBlackMarket(root); TackleTopBarSetup.ConfigureMarket(root);
+            DeepwaterAudioSetup.ConfigureBlackMarket(root);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
@@ -554,6 +567,13 @@ public static class TackleBlackMarketSetup
         feedback = rect.gameObject.AddComponent<TackleButtonFeedback>(); var data = new SerializedObject(feedback);
         data.FindProperty("visual").objectReferenceValue = visual; data.FindProperty("focusCorners").objectReferenceValue = focus.gameObject; data.ApplyModifiedPropertiesWithoutUndo();
         return button;
+    }
+
+    /// <summary>Gives a graphic a hard dark drop shadow (right, down, black opacity).</summary>
+    private static void Shadowed(Graphic graphic, float right, float down, float opacity)
+    {
+        var shadow = graphic.gameObject.AddComponent<Shadow>();
+        shadow.effectDistance = new Vector2(right, -down); shadow.effectColor = new Color(0, 0, 0, opacity); shadow.useGraphicAlpha = true;
     }
 
     private static void Bind(SerializedObject data, string property, UnityEngine.Object value) => data.FindProperty(property).objectReferenceValue = value;

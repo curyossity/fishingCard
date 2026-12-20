@@ -201,7 +201,31 @@ public static class BlackMarketChecks
         Check(view.FindProperty("nativeOutline").objectReferenceValue == AssetDatabase.LoadAssetAtPath<Sprite>(TackleBlackMarketSetup.ArtRoot + "contract-outline.png")
             && view.FindProperty("paintedOutline").objectReferenceValue == TackleBlackMarketSetup.BillOutline(),
             "The screen does not have both selection rings (native and painted bill) bound.");
-        Check(new[] { "confirm", "back", "status", "statusDetail", "sound" }.All(f => view.FindProperty(f).objectReferenceValue != null), "The screen's controls are unbound.");
+        Check(new[] { "confirm", "back", "status", "statusDetail", "sound", "backLabel", "sailFace", "sailRest", "sailActive", "sailCaption" }
+            .All(f => view.FindProperty(f).objectReferenceValue != null), "The screen's controls are unbound.");
+        // The painted title stands on the desk without a plate; Back is painted lettering over a hidden plate; the footer starts empty.
+        var marketStage = prefab.transform.Find("1920x1080 Stage");
+        Sprite MarketArt(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(TackleBlackMarketSetup.ArtRoot + name + ".png");
+        bool Placed(string child, string sprite, Rect bounds)
+        {
+            var image = marketStage.Find(child)?.GetComponent<UnityEngine.UI.Image>();
+            return image != null && image.sprite == MarketArt(sprite) && !image.raycastTarget
+                && image.rectTransform.anchoredPosition == new Vector2(bounds.x, -bounds.y) && image.rectTransform.sizeDelta == bounds.size;
+        }
+        Check(Placed("Heading", "market-title", new Rect(608, 43, 704, 55)) && Placed("Title flourishes", "market-title-flourishes", new Rect(478, 57, 964, 44))
+            && Placed("Title divider", "market-title-divider", new Rect(639, 109, 642, 37)) && marketStage.Find("Heading").GetComponent<UnityEngine.UI.Shadow>() != null
+            && marketStage.Find("Title plate") == null, "The painted title, its flourishes and rule are not placed, or the title plate remains.");
+        var backButton = (UnityEngine.UI.Button)view.FindProperty("back").objectReferenceValue; var backRect = (RectTransform)backButton.transform;
+        var backLabel = (UnityEngine.UI.Image)view.FindProperty("backLabel").objectReferenceValue;
+        var backVisual = backRect.Find("Visual");
+        Check(backRect.anchoredPosition == new Vector2(205, -942) && backRect.sizeDelta == new Vector2(320, 92) && !backVisual.GetComponent<UnityEngine.UI.Image>().enabled
+            && backVisual.Find("Arrow")?.GetComponent<UnityEngine.UI.Image>().sprite == MarketArt("market-back-arrow") && backLabel.sprite == MarketArt("market-back-label")
+            && backLabel.transform.parent == backVisual && !backLabel.raycastTarget && backLabel.color == Color.white && backRect.Find("Visual/Back caption") == null,
+            "Back is not the painted arrow and lettering over its hidden plate.");
+        var sailFace = (UnityEngine.UI.Image)view.FindProperty("sailFace").objectReferenceValue;
+        Check(sailFace.sprite == MarketArt(TackleBlackMarketSetup.SailPlate) && view.FindProperty("sailActive").objectReferenceValue == MarketArt(TackleBlackMarketSetup.SailActivePlate)
+            && ((TMPro.TMP_Text)view.FindProperty("status").objectReferenceValue).text == "" && ((TMPro.TMP_Text)view.FindProperty("statusDetail").objectReferenceValue).text == "",
+            "Set Sail does not rest on its plate with its lit face bound, or the footer does not start empty.");
         foreach (string path in Directory.GetFiles(TackleBlackMarketSetup.ArtRoot, "*.png"))
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(path.Replace('\\', '/'));
@@ -270,6 +294,27 @@ public static class BlackMarketChecks
             "The Black Market did not offer three distinct achievable contracts.");
         Check(!market.Confirm.interactable && owner.SignedContract == null, "Set Sail is available before a contract is signed.");
         market.Confirm.onClick.Invoke(); Check(!owner.RunActive, "An expedition started without a signed contract.");
+        var marketData = new SerializedObject(market);
+        TMPro.TMP_Text Field(string f) => (TMPro.TMP_Text)marketData.FindProperty(f).objectReferenceValue;
+        var sailFace = (UnityEngine.UI.Image)marketData.FindProperty("sailFace").objectReferenceValue;
+        Check(Field("status").text == "" && Field("statusDetail").text == "" && sailFace.sprite == (Sprite)marketData.FindProperty("sailRest").objectReferenceValue,
+            "Before a buyer is chosen the footer is not empty, or Set Sail is not on its resting plate.");
+        // Back's lettering turns gold under the pointer and white again when it leaves.
+        var backButton = (UnityEngine.UI.Button)marketData.FindProperty("back").objectReferenceValue;
+        var backFeedback = backButton.GetComponent<TackleButtonFeedback>(); var backLabel = (UnityEngine.UI.Image)marketData.FindProperty("backLabel").objectReferenceValue;
+        var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+        backFeedback.OnPointerEnter(pointer); yield return null;
+        Check(backLabel.color == marketData.FindProperty("backHover").colorValue, "Back's lettering does not turn gold under the pointer.");
+        backFeedback.OnPointerExit(pointer); yield return null;
+        Check(backLabel.color == Color.white, "Back's lettering does not return to white when the pointer leaves.");
+        // ...and under keyboard navigation focus.
+        var keys = UnityEngine.InputSystem.Keyboard.current ?? UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(keys, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.LeftArrow)); UnityEngine.InputSystem.InputSystem.Update();
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(backButton.gameObject);
+        UnityEngine.InputSystem.InputSystem.QueueStateEvent(keys, new UnityEngine.InputSystem.LowLevel.KeyboardState()); UnityEngine.InputSystem.InputSystem.Update(); yield return null;
+        Check(backLabel.color == marketData.FindProperty("backHover").colorValue, "Back's lettering does not turn gold under keyboard focus.");
+        UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null); yield return null;
+        Check(backLabel.color == Color.white, "Back's lettering does not return to white when focus leaves.");
         // Each offer shows its painted bill, or the native bill for a contract that has none yet.
         var offerCards = new SerializedObject(market).FindProperty("cards");
         Check(Enumerable.Range(0, 3).All(i =>
@@ -283,11 +328,23 @@ public static class BlackMarketChecks
         Check(Enumerable.Range(0, 3).All(i => ((GameObject)offerCards.GetArrayElementAtIndex(i).FindPropertyRelative("dim").objectReferenceValue).activeSelf),
             "The offers are not all dimmed before one is chosen.");
         yield return new WaitForEndOfFrame(); Capture("Offers");
-        // Back returns to the Harbor's shop; setting out again draws fresh offers.
-        ((UnityEngine.UI.Button)new SerializedObject(market).FindProperty("back").objectReferenceValue).onClick.Invoke(); yield return null;
+        // Choosing a buyer names it and its bonus in the footer and lights Set Sail; choosing another updates both.
+        for (int i = 0; i < 2; i++)
+        {
+            market.Sign(i);
+            Check(Field("status").text == offers[i].DisplayName.ToUpperInvariant() && Field("statusDetail").text == "+" + offers[i].BonusPercent + "% TOTAL HAUL"
+                && sailFace.sprite == (Sprite)marketData.FindProperty("sailActive").objectReferenceValue
+                && Field("sailCaption").color == marketData.FindProperty("sailCaptionActive").colorValue,
+                "Choosing " + offers[i].DisplayName + " did not show it and its bonus in the footer, or did not light Set Sail.");
+        }
+        yield return new WaitForEndOfFrame(); Capture("BuyerChosen");
+        // Back returns to the Harbor's shop; setting out again draws fresh offers with the footer cleared.
+        backButton.onClick.Invoke(); yield return null;
         Check(!market.IsOpen && harbor.HubVisible && !owner.RunActive, "Back did not return to the Harbor.");
         harbor.TryStartNewRun(); yield return null;
         Check(market.IsOpen && owner.BlackMarketOfferRevision != revision, "Reopening the Black Market did not draw fresh offers.");
+        Check(owner.SignedContract == null && Field("status").text == "" && Field("statusDetail").text == "" && sailFace.sprite == (Sprite)marketData.FindProperty("sailRest").objectReferenceValue,
+            "Reopening the Black Market did not clear the footer and rest Set Sail.");
         Check(!owner.TrySignBlackMarketContract(revision, 0), "A stale offer could be signed.");
         market.Sign(1);
         var signed = owner.SignedContract; var cardData = new SerializedObject(market).FindProperty("cards");

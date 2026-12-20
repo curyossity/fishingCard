@@ -1,0 +1,145 @@
+{
+  "screen": [
+    1920,
+    1080
+  ],
+  "units": "x, y, width, height. Stage pixels from top left, Y down. Shadows use right, down, black opacity.",
+  "sprites": {
+    "title": {
+      "file": "Sprites/market-title.png",
+      "pixels": [
+        614,
+        48
+      ],
+      "rect": [
+        608,
+        43,
+        704,
+        55
+      ],
+      "role": "English title. Replaces Heading. Hide Title plate.",
+      "shadow": [
+        3,
+        4,
+        0.82
+      ]
+    },
+    "title-flourishes": {
+      "file": "Sprites/market-title-flourishes.png",
+      "pixels": [
+        840,
+        38
+      ],
+      "rect": [
+        478,
+        57,
+        964,
+        44
+      ],
+      "role": "Paired hook ornaments. Center on the same axis as the title."
+    },
+    "title-divider": {
+      "file": "Sprites/market-title-divider.png",
+      "pixels": [
+        560,
+        32
+      ],
+      "rect": [
+        639,
+        109,
+        642,
+        37
+      ],
+      "role": "Rope knot and horizontal rule below title."
+    },
+    "back-arrow": {
+      "file": "Sprites/market-back-arrow.png",
+      "pixels": [
+        42,
+        32
+      ],
+      "rect": [
+        284,
+        970,
+        48,
+        37
+      ],
+      "role": "Left-facing arrow under Back / Visual."
+    },
+    "back-label": {
+      "file": "Sprites/market-back-label.png",
+      "pixels": [
+        90,
+        30
+      ],
+      "rect": [
+        342,
+        971,
+        103,
+        35
+      ],
+      "role": "English lettering under Back / Visual. Hover and navigation focus tint to gold.",
+      "shadow": [
+        2,
+        3,
+        0.75
+      ],
+      "hoverTint": "#FFCC62"
+    },
+    "set-sail-active": {
+      "file": "Sprites/market-set-sail-active.png",
+      "pixels": [
+        680,
+        258
+      ],
+      "rect": [
+        1340,
+        926,
+        340,
+        129
+      ],
+      "role": "Active face only. Keep the current disabled face, seal and live caption.",
+      "state": "signed",
+      "replacesWhenActive": "market-set-sail-button.png"
+    }
+  },
+  "reuse": {
+    "Invitation": [
+      400,
+      183,
+      1120,
+      54
+    ],
+    "Terms": [
+      240,
+      235,
+      1440,
+      40
+    ],
+    "Status": [
+      610,
+      944,
+      700,
+      40
+    ],
+    "Status detail": [
+      610,
+      990,
+      700,
+      32
+    ],
+    "Back hit area": [
+      205,
+      942,
+      320,
+      92
+    ],
+    "Set Sail hit area": [
+      1340,
+      926,
+      340,
+      129
+    ]
+  },
+  "origin": "Approved Black Market mockup. Native-size PNG cutouts from the title and Back. Active Set Sail is a matched blank generated from the current plate and the approved selection mockup, fitted to the original sprite canvas."
+}

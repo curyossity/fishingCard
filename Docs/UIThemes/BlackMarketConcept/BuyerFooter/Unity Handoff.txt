@@ -1,0 +1,34 @@
+DEEPWATER / BLACK MARKET
+Changes only • 1920 × 1080
+
+Import the six PNGs in Sprites into Assets/UIThemes/TackleApparatus/Art/BlackMarket/.
+Keep the current art files. Layout.json is a placement reference, not a runtime dependency.
+All rects use stage pixels from the top left. For top-left anchors and pivot (0,1), use (x,-y) as anchoredPosition. Child offsets below are local to their button.
+
+Import as Sprite, Single, Full Rect, pivot 0.5/0.5, 100 PPU, alpha transparency on, no compression, no mipmaps, NPOT None, Clamp, Image Simple. Use Point for title and Back. Use Bilinear for market-set-sail-active.png like the existing Set Sail plate. Include the active filename in TackleBlackMarketSetup.IsSoft so regeneration retains that setting.
+
+In Assets/Editor/TackleBlackMarketSetup.cs, update the Black Market prefab builder so the layout survives the next rebuild. In Assets/Scripts/TackleBlackMarketView.cs, update the displayed state in Refresh(). The pack contains artwork and instructions only.
+
+1  Title
+Omit the Title plate on this screen only. Leave the shared plaque sprite alone.
+Replace the English Heading with market-title. Add market-title-flourishes and market-title-divider as siblings at the Layout.json rects. Keep these images out of raycasts. A small dark shadow on the lettering falls 3 px right and 4 px down. Keep Invitation and Terms as live text. For localization, substitute the translated Heading for the English wordmark and keep the ornaments.
+
+2  Back
+Keep Back as a 320 × 92 transparent hit target at (205,942), centered on the new design. Retain its Visual transform, CanvasGroup, focus corners, press movement and click handler. Disable only the old green plate Image. Replace the old angle bracket and caption with these two child Images.
+  market-back-arrow   local (79,28)    48 × 37
+  market-back-label   local (137,29)  103 × 35
+Both use white Image tint at rest. On TackleButtonFeedback.Hovered or NavigationFocused tint the label #FFCC62. Restore white on exit or loss of focus. The arrow is already brass. For localized text, use live lettering instead of the English label. Keep both child raycasts off.
+
+3  Status and Status detail
+Keep both TMP fields and their current auto-sizing. Start with empty strings in the prefab and clear both whenever controller.SignedContract is null. When a contract is chosen, show its uppercase DisplayName in cream over "+" + BonusPercent + "% TOTAL HAUL" in gold. Example for Ghost Catch
+  GHOST CATCH
+  +55% TOTAL HAUL
+Use the live contract values. Keep the existing card lift, dimming, selection outline and signing sequence.
+
+4  Set Sail
+Keep the button at (1340,926) with size 340 × 129. Both face textures use the same 680 × 258 canvas. Swap the Visual Image sprite, keeping the current Seal and Set Sail caption children in place.
+  No buyer    existing market-set-sail-button.png
+  Chosen      new market-set-sail-active.png, white Image tint, caption #FFF0CC
+Keep confirm.interactable, RefreshAvailability() and press feedback. The feedback component already adjusts the parent alpha when disabled. Avoid applying a second dimming pass. Keep the disabled plate reference available for reopening the shop.
+
+Check by opening with no selection, changing buyers, and returning through Back. The footer should clear on reopening. Verify pointer hover and keyboard focus on Back. No contract artwork, wax seal, background, candle or gameplay data changes are required.

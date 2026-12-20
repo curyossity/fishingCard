@@ -36,7 +36,17 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
         "edge); both are drawn in the same rectangle.")]
     [SerializeField] private Sprite nativeOutline, paintedOutline;
     [SerializeField] private Button confirm, back;
+    [Tooltip("The footer between Back and Set Sail: the chosen buyer's name, and its bonus to the total haul (empty until a buyer is chosen).")]
     [SerializeField] private TMP_Text status, statusDetail;
+    [Header("Footer buttons")]
+    [Tooltip("Back's painted lettering, tinted gold under the pointer or keyboard focus.")]
+    [SerializeField] private Image backLabel;
+    [SerializeField] private Color backHover = new Color32(255, 204, 98, 255);
+    [Tooltip("Set Sail's face: its resting plate until a buyer is chosen, then its lit plate with a brighter caption.")]
+    [SerializeField] private Image sailFace;
+    [SerializeField] private Sprite sailRest, sailActive;
+    [SerializeField] private TMP_Text sailCaption;
+    [SerializeField] private Color sailCaptionRest = new Color32(233, 220, 177, 255), sailCaptionActive = new Color32(255, 240, 204, 255);
     [SerializeField] private CanvasGroup blockedHarborContent;
     [SerializeField] private DeepwaterSoundPlayer sound;
     [Tooltip("Reference pixels the signed contract rises by.")]
@@ -213,6 +223,16 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
     /// <summary>Supports the input module's cancel action from any focused control.</summary>
     public void OnCancel(UnityEngine.EventSystems.BaseEventData data) { Back(); data.Use(); }
 
+    /// <summary>Tints Back's lettering gold while the pointer is over it or keyboard/gamepad navigation holds it, white otherwise.</summary>
+    private void Update()
+    {
+        if (backLabel == null || back == null) return;
+        var feedback = back.GetComponent<TackleButtonFeedback>();
+        bool lit = feedback != null && back.IsInteractable() && (feedback.Hovered || feedback.NavigationFocused);
+        var tint = lit ? backHover : Color.white;
+        if (backLabel.color != tint) backLabel.color = tint;
+    }
+
     /// <summary>Binds each offer's painted bill (or native text and art), and the signed, passed-over and unsigned states.</summary>
     private void Refresh()
     {
@@ -243,9 +263,12 @@ public sealed class TackleBlackMarketView : MonoBehaviour, UnityEngine.EventSyst
         back.interactable = !Stamping;
         // Dims the Set Sail plaque (artwork and caption together) until a contract is signed.
         var feedback = confirm.GetComponent<TackleButtonFeedback>(); if (feedback != null) feedback.RefreshAvailability();
-        // Between Back and Set Sail: the chosen buyer and what its contract adds to the haul when met.
-        status.text = chosen != null ? chosen.DisplayName.ToUpperInvariant() : "NO BUYER CHOSEN";
-        statusDetail.text = chosen != null ? "+" + chosen.BonusPercent + "% HAUL IF MET" : "SIGN ONE TO SET SAIL";
+        // Set Sail lights up once a buyer is chosen; the feedback above already dims it while it is unavailable.
+        if (sailFace != null) sailFace.sprite = chosen != null && sailActive != null ? sailActive : sailRest;
+        if (sailCaption != null) sailCaption.color = chosen != null ? sailCaptionActive : sailCaptionRest;
+        // Between Back and Set Sail: the chosen buyer and what its contract adds to the total haul; empty until one is chosen.
+        status.text = chosen != null ? chosen.DisplayName.ToUpperInvariant() : "";
+        statusDetail.text = chosen != null ? "+" + chosen.BonusPercent + "% TOTAL HAUL" : "";
     }
 
     /// <summary>The requirement in plain words, as it reads on the bill.</summary>
