@@ -50,6 +50,21 @@ public sealed class HangingItemSwing : MonoBehaviour, IPointerEnterHandler, IPoi
         angle = velocity = 0; popStart = -1; Apply(0);
     }
 
+    /// <summary>
+    /// Sets how far this item may swing, the draught's sway and the selection pop's swell for the layout it hangs in (items
+    /// packed closer together swing less, so they never touch their neighbours or labels).
+    /// </summary>
+    public void Tune(float maxDegrees, float idleSway, float popSwell)
+    {
+        maxAngle = Mathf.Max(0, maxDegrees); idleDegrees = Mathf.Max(0, idleSway); popScale = Mathf.Max(0, popSwell);
+        if (Mathf.Abs(angle) > maxAngle) { angle = Mathf.Sign(angle) * maxAngle; velocity = 0; }
+    }
+
+    /// <summary>The largest swing, draught sway and pop swell this item is tuned to.</summary>
+    public float MaxAngle => maxAngle;
+    public float IdleDegrees => idleDegrees;
+    public float PopScale => popScale;
+
     /// <summary>Starts the draught from this item's phase each time the shop opens.</summary>
     private void OnEnable() { startTime = Time.unscaledTime; angle = velocity = 0; popStart = -1; pointerKnown = false; Apply(0); }
 

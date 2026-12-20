@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -15,7 +16,10 @@ using UnityEngine.UI;
 /// The stock is the hanging shop board from the Hanging Shop Pack (Docs/UIThemes/FishingShop/HangingShopPack): Board/ holds
 /// its sprites and layout.json, which places every layer in the board's 1060 x 1484 pixels; the board is scaled uniformly
 /// onto the stage beside the walrus. Board/stock.json (Tools/Art/make_shop_board_stock.py) says how each catalogue item
-/// hangs. Idempotent; TackleApparatusSetup.Install re-applies the scene binding when the game scene is regenerated.
+/// hangs. Categories of more than three items use the six-slot board from the Six Reel Update
+/// (Docs/UIThemes/FishingShop/SixReelUpdate): layout.six.json gives its compact header, two rows of nails, the per-slot
+/// statuses, the selection light group and the fixed details panel; the builder records where each shared element sits in
+/// both arrangements and the view moves them. Idempotent; TackleApparatusSetup.Install re-applies the scene binding when the game scene is regenerated.
 /// </summary>
 public static class TackleShopSetup
 {
@@ -39,11 +43,21 @@ public static class TackleShopSetup
     /// <summary>The board's own size, in its pixels, and where it sits on the 1920 x 1080 stage (scaled uniformly to 720 x 1008).</summary>
     public static readonly Vector2 BoardSize = new Vector2(1060, 1484);
     public static readonly Rect BoardOnStage = new Rect(1192, 36, 720, 1008);
-    /// <summary>The second row hangs this far below the first (board px); with two rows the badges, marker and tooltip rise
-    /// by TwoRowRise and items reach at most ReachTwoRows below their eyes, so each row's cloth clears the next row's nails.</summary>
-    public const float RowPitch = 430, TwoRowRise = 89, ReachOneRow = 360, ReachTwoRows = 250;
-    /// <summary>A slot's hit area: its width and how far its top sits above the nail row (board px).</summary>
+    /// <summary>The six-slot board's layout (the Six Reel Update), beside the pack's one-row layout.json.</summary>
+    public const string SixLayoutPath = BoardRoot + "layout.six.json";
+    /// <summary>On the one-row board an item reaches at most this far below its eye (board px).</summary>
+    public const float ReachOneRow = 360;
+    /// <summary>A one-row slot's hit area: its width and how far its top sits above the nail row (board px).</summary>
     private const float SlotWidth = 316, SlotTopAboveNail = 32;
+    /// <summary>Slots on the board: two rows of three on the six-slot board.</summary>
+    public const int Slots = 6;
+    /// <summary>The six-slot board's fixed nail stem, from just under the nail: its width and height (board px).</summary>
+    private const float SixStemWidth = 20, SixStemHeight = 32;
+    /// <summary>The six-slot board's peg head (Hardware/reel-peg) as drawn, and how far its top rises above the nail.</summary>
+    private static readonly Vector2 SixPegSize = new Vector2(42, 44);
+    private const float SixPegRise = 21;
+    /// <summary>Drop shadows (right, down, opacity) of the six-slot board's statuses, peg heads and items.</summary>
+    private static readonly float[] StatusShadow = { 2, 3, .76f }, SixItemShadow = { 6, 8, .63f };
     /// <summary>Sprite Editor borders (left, bottom, right, top) of the pack's resizable parts, in source pixels.</summary>
     public static readonly (string sprite, Vector4 border)[] BoardBorders =
     {
@@ -57,12 +71,29 @@ public static class TackleShopSetup
     private static readonly Color Cream = new Color32(244, 223, 181, 255);
     private static readonly Color BalanceGold = new Color32(240, 188, 76, 255), Ink = new Color32(58, 33, 18, 255), ButtonInk = new Color32(52, 29, 12, 255);
     private static readonly Color Emphasis = new Color32(46, 98, 44, 255);
+    /// <summary>The six-slot details' highlight teal and the slot prices' cream.</summary>
+    private static readonly Color SixEmphasis = new Color32(17, 74, 62, 255), PriceCream = new Color32(240, 210, 158, 255);
     /// <summary>The selection yellow, shared with the Black Market's signed contract outline.</summary>
     public static readonly Color SelectionOutline = new Color32(244, 198, 90, 255);
     private static readonly Color PromptBack = new Color32(33, 23, 18, 233), PromptKey = new Color32(238, 193, 138, 255);
 
 #pragma warning disable 0649
     [Serializable] private sealed class BoardLayout { public float[] tabCenters, slotCenters; public BoardLayer[] layers; }
+    /// <summary>layout.six.json, as far as JsonUtility reads it (the statuses' parts and the light offsets are mixed or nested
+    /// arrays, read by SixPart and SixLights).</summary>
+    [Serializable] private sealed class SixLayout
+    {
+        public float[] tabCenters, slotCenters;
+        public float activeTabCenter, nailRow, rowPitch, reachTwoRows, slotWidth, slotTopAboveNail, slotHeight;
+        public SixPeg[] pegs; public SixMotion motion; public SixStatuses statuses; public SixSelection selection; public SixText textRects;
+        public BoardLayer[] header, footer, pricedAction;
+    }
+    [Serializable] private sealed class SixPeg { public string id; public float[] nail, eye, stateCenter, hit; }
+    [Serializable] private sealed class SixMotion { public float maxAngle, idleDegrees, popScale; }
+    [Serializable] private sealed class SixStatuses { public SixStatus owned, equipped, price; }
+    [Serializable] private sealed class SixStatus { public float width; }
+    [Serializable] private sealed class SixSelection { public string left, right; public float[] size; public float gap, offsetY; }
+    [Serializable] private sealed class SixText { public float[] balance, name, description, buttonAlone, buttonPriced, buttonAmount; }
     /// <summary>One layer of layout.json: its sprite, its rectangle (x, y, width, height from the board's top left) and its
     /// optional drop shadow (right, down, black opacity).</summary>
     [Serializable] private sealed class BoardLayer { public string sprite, blend; public float[] rect, shadow; }
@@ -126,7 +157,7 @@ public static class TackleShopSetup
             var settings = new TextureImporterSettings(); importer.ReadTextureSettings(settings); settings.spriteMeshType = SpriteMeshType.FullRect;
             importer.SetTextureSettings(settings); importer.SaveAndReimport();
         }
-        foreach (string json in new[] { BoardRoot + "layout.json", BoardRoot + "stock.json", SceneRoot + "scene.json" })
+        foreach (string json in new[] { BoardRoot + "layout.json", SixLayoutPath, BoardRoot + "stock.json", SceneRoot + "scene.json" })
             AssetDatabase.ImportAsset(json, ImportAssetOptions.ForceSynchronousImport);
     }
 
@@ -149,18 +180,47 @@ public static class TackleShopSetup
         return sprite != null ? sprite : throw new InvalidOperationException("Missing Tackle Shop art: " + name);
     }
 
-    private static T Json<T>(string path)
+    private static T Json<T>(string path) => JsonUtility.FromJson<T>(JsonText(path));
+
+    private static string JsonText(string path)
     {
         var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
         if (asset == null) throw new InvalidOperationException("Missing shop layout data: " + path);
-        return JsonUtility.FromJson<T>(asset.text);
+        return asset.text;
     }
+
+    /// <summary>A six-slot status part from layout.six.json (["sprite", dx, dy, width, height] from the status centre, dy
+    /// down), or the price amount's rectangle for "amount".</summary>
+    public static Rect SixPart(string sprite)
+    {
+        string json = JsonText(SixLayoutPath), number = @"\s*(-?[\d.]+)\s*";
+        var match = sprite == "amount"
+            ? Regex.Match(json, "\"amount\"\\s*:\\s*\\[" + number + "," + number + "," + number + "," + number + "\\]")
+            : Regex.Match(json, "\\[\\s*\"" + Regex.Escape(sprite) + "\"\\s*," + number + "," + number + "," + number + "," + number + "\\]");
+        if (!match.Success) throw new InvalidOperationException("layout.six.json has no status part " + sprite);
+        float Value(int i) => float.Parse(match.Groups[i].Value, System.Globalization.CultureInfo.InvariantCulture);
+        return new Rect(Value(1), Value(2), Value(3), Value(4));
+    }
+
+    /// <summary>The selection light group's rectangles from layout.six.json, relative to the selected nail (x, y down).</summary>
+    public static Rect[] SixLights()
+    {
+        string json = JsonText(SixLayoutPath);
+        int start = json.IndexOf("\"lightOffsets\"", StringComparison.Ordinal), end = json.IndexOf("\"lightReference\"", StringComparison.Ordinal);
+        if (start < 0 || end < start) throw new InvalidOperationException("layout.six.json has no selection light offsets.");
+        return Regex.Matches(json.Substring(start, end - start), @"\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]")
+            .Cast<Match>().Select(m => new Rect(F(m, 1), F(m, 2), F(m, 3), F(m, 4))).ToArray();
+        float F(Match m, int i) => float.Parse(m.Groups[i].Value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static Rect R(float[] r) => new Rect(r[0], r[1], r[2], r[3]);
 
     // ------------------------------------------------------------------------------------------------------------- screen
     /// <summary>Builds the shop canvas: the animated scene and the hanging shop board beside it, bound to TackleShopView.</summary>
     public static void BuildPrefab()
     {
         var layout = Json<BoardLayout>(BoardRoot + "layout.json");
+        var six = Json<SixLayout>(SixLayoutPath);
         var stock = Json<StockData>(BoardRoot + "stock.json");
         var data = Json<SceneData>(SceneRoot + "scene.json");
         var root = new GameObject("Tackle Shop", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(TackleShopView));
@@ -183,18 +243,19 @@ public static class TackleShopSetup
             var shop = Rect(stage, "Stock", new Rect(0, 0, 1920, 1080));
             var board = Rect(shop, "Board", new Rect(BoardOnStage.x, BoardOnStage.y, BoardSize.x, BoardSize.y));
             board.localScale = new Vector3(BoardOnStage.width / BoardSize.x, BoardOnStage.height / BoardSize.y, 1);
-            var art = new BoardArt(layout);
-            BuildHeader(board, art, view);
-            BuildTabs(board, art, layout, view);
+            var sixLayers = new BoardLayout { layers = six.header.Concat(six.footer).Concat(six.pricedAction).ToArray() };
+            var art = new Placer(new BoardArt(layout), new BoardArt(sixLayers), view.FindProperty("placements"));
+            BuildHeader(board, art, six, view);
+            BuildTabs(board, art, layout, six, view);
             var light = Group(board, "Selection light");
-            Additive(art.Image(light, "Light", "States/selection-light"));
-            var pegs = view.FindProperty("pegs"); pegs.arraySize = layout.slotCenters.Length * 2;
-            for (int i = 0; i < pegs.arraySize; i++) BuildPeg(board, art, layout, i, pegs.GetArrayElementAtIndex(i));
-            BuildMarks(board, art, light, view);
-            BuildTip(board, art, view);
-            BuildPurchase(board, art, view);
+            Additive(art.One.Image(light, "Light", "States/selection-light"));
+            var pegs = view.FindProperty("pegs"); pegs.arraySize = Slots;
+            for (int i = 0; i < pegs.arraySize; i++) BuildPeg(board, art.One, layout, six, i, pegs.GetArrayElementAtIndex(i));
+            BuildMarks(board, art.One, light, view);
+            BuildTip(board, art, six, view);
+            BuildPurchase(board, art, six, view);
             BuildEffects(shop, view);
-            BindLayout(view, layout);
+            BindLayout(view, layout, six);
             BindItemArt(view, stock);
             view.ApplyModifiedPropertiesWithoutUndo();
             root.SetActive(false);
@@ -214,18 +275,17 @@ public static class TackleShopSetup
         Bind(view, "setOut", setOut);
     }
 
-    /// <summary>Places the board's layers from layout.json by sprite name (and occurrence, for sprites drawn more than once).</summary>
+    /// <summary>Places a board layout's layers by sprite name (and occurrence, for sprites drawn more than once).</summary>
     private sealed class BoardArt
     {
         private readonly BoardLayout layout;
         public BoardArt(BoardLayout layout) { this.layout = layout; }
 
         /// <summary>A layer's rectangle in board pixels (from the top left).</summary>
-        public Rect Bounds(string sprite, int occurrence = 0)
-        {
-            var layer = Layer(sprite, occurrence);
-            return new Rect(layer.rect[0], layer.rect[1], layer.rect[2], layer.rect[3]);
-        }
+        public Rect Bounds(string sprite, int occurrence = 0) => R(Layer(sprite, occurrence).rect);
+
+        /// <summary>A layer's drop shadow (right, down, opacity), or null.</summary>
+        public float[] Shadow(string sprite, int occurrence = 0) => Layer(sprite, occurrence).shadow;
 
         /// <summary>
         /// A layer's image at its layout rectangle, offset by its parent's board origin: 9-sliced when the sprite has a border,
@@ -243,8 +303,63 @@ public static class TackleShopSetup
         private BoardLayer Layer(string sprite, int occurrence)
         {
             var matches = layout.layers.Where(l => l.sprite == sprite).ToArray();
-            return occurrence < matches.Length ? matches[occurrence] : throw new InvalidOperationException("layout.json has no layer " + sprite + " #" + occurrence);
+            return occurrence < matches.Length ? matches[occurrence] : throw new InvalidOperationException("Board layout has no layer " + sprite + " #" + occurrence);
         }
+    }
+
+    /// <summary>
+    /// Builds elements in the one-row arrangement (layout.json) and records where each sits on the six-slot board
+    /// (layout.six.json) as a TackleShopView placement, which the view applies when the arrangement changes.
+    /// </summary>
+    private sealed class Placer
+    {
+        public readonly BoardArt One, Six;
+        private readonly SerializedProperty list;
+        public Placer(BoardArt one, BoardArt six, SerializedProperty list) { One = one; Six = six; this.list = list; list.arraySize = 0; }
+
+        /// <summary>A layer drawn on both boards: built at its one-row rectangle and placed at its six-slot one (each relative
+        /// to the parent's board origin in that arrangement).</summary>
+        public Image Image(Transform parent, string name, string sprite, int oneOccurrence = 0, int sixOccurrence = 0, Vector2 oneOrigin = default, Vector2 sixOrigin = default)
+        {
+            var image = One.Image(parent, name, sprite, oneOccurrence, oneOrigin);
+            Rect one = One.Bounds(sprite, oneOccurrence), six = Six.Bounds(sprite, sixOccurrence);
+            Add(image.rectTransform, Offset(one, oneOrigin), Offset(six, sixOrigin), One.Shadow(sprite, oneOccurrence), Six.Shadow(sprite, sixOccurrence));
+            return image;
+        }
+
+        /// <summary>Records an element's rectangle in both arrangements (top-left, in its parent) and its shadows, adding a
+        /// shadow component when only one arrangement has one.</summary>
+        public void Add(RectTransform rect, Rect one, Rect six, float[] oneShadow = null, float[] sixShadow = null)
+        {
+            int index = list.arraySize; list.arraySize = index + 1;
+            var entry = list.GetArrayElementAtIndex(index);
+            entry.FindPropertyRelative("rect").objectReferenceValue = rect;
+            entry.FindPropertyRelative("oneRowPosition").vector2Value = new Vector2(one.x, -one.y);
+            entry.FindPropertyRelative("oneRowSize").vector2Value = one.size;
+            entry.FindPropertyRelative("sixPosition").vector2Value = new Vector2(six.x, -six.y);
+            entry.FindPropertyRelative("sixSize").vector2Value = six.size;
+            Shadow shadow = null;
+            if (oneShadow != null || sixShadow != null)
+            {
+                shadow = rect.GetComponent<Shadow>();
+                if (shadow == null) { shadow = rect.gameObject.AddComponent<Shadow>(); shadow.useGraphicAlpha = true; shadow.enabled = oneShadow != null; }
+            }
+            entry.FindPropertyRelative("shadow").objectReferenceValue = shadow;
+            entry.FindPropertyRelative("oneRowShadow").vector3Value = Vector(oneShadow);
+            entry.FindPropertyRelative("sixShadow").vector3Value = Vector(sixShadow);
+        }
+
+        /// <summary>A button's hit area, its press face and its focus corners in both arrangements.</summary>
+        public void Button(Button button, Rect one, Rect six)
+        {
+            var root = (RectTransform)button.transform;
+            Add(root, one, six);
+            Add((RectTransform)root.Find("Press"), new Rect(0, 0, one.width, one.height), new Rect(0, 0, six.width, six.height));
+            Add((RectTransform)root.Find("Focus"), new Rect(-8, -8, one.width + 16, one.height + 16), new Rect(-8, -8, six.width + 16, six.height + 16));
+        }
+
+        private static Rect Offset(Rect rect, Vector2 origin) => new Rect(rect.x - origin.x, rect.y - origin.y, rect.width, rect.height);
+        private static Vector3 Vector(float[] shadow) => shadow != null && shadow.Length >= 3 ? new Vector3(shadow[0], shadow[1], shadow[2]) : Vector3.zero;
     }
 
     /// <summary>Adds a drop shadow (right, down, black opacity in board px) to a graphic; null or empty adds none.</summary>
@@ -258,35 +373,53 @@ public static class TackleShopSetup
     /// <summary>A full-board rectangle whose children keep board coordinates; the view moves it to carry them together.</summary>
     private static RectTransform Group(Transform board, string name) => Rect(board, name, new Rect(0, 0, BoardSize.x, BoardSize.y));
 
-    /// <summary>The wall, the crossed hooks and title lettering, and the Gold balance (live, right-aligned, after the coin stack).</summary>
-    private static void BuildHeader(RectTransform board, BoardArt art, SerializedObject view)
+    /// <summary>
+    /// The wall; the six-slot board's selection light group (three additive lights drawn for the first nail, behind the tabs
+    /// and every item, moved by the view to the selected nail); the crossed hooks, title lettering and coin stack; and the
+    /// Gold balance (live, right-aligned, after the coin stack), each placed for both arrangements.
+    /// </summary>
+    private static void BuildHeader(RectTransform board, Placer art, SixLayout six, SerializedObject view)
     {
-        art.Image(board, "Wall", "Wall/wood-and-float");
+        art.One.Image(board, "Wall", "Wall/wood-and-float");
+        var sixLight = Group(board, "Selection light (six slots)");
+        var nail = new Vector2(six.pegs[0].nail[0], six.pegs[0].nail[1]);
+        var lights = SixLights();
+        for (int i = 0; i < lights.Length; i++)
+            Additive(Image(sixLight, "Light " + (i + 1), Art("Board/States/selection-light"),
+                new Rect(nail.x + lights[i].x, nail.y + lights[i].y, lights[i].width, lights[i].height)));
+        sixLight.gameObject.SetActive(false);
+        Bind(view, "sixLight", sixLight);
+        view.FindProperty("lightNail").vector2Value = nail;
         art.Image(board, "Crossed hooks", "Header/crossed-hooks");
         art.Image(board, "Title", "Lettering/shop-title");
         art.Image(board, "Coin stack", "Header/coin-stack");
-        var box = new Rect(843, 70, 139, 70);
-        var shadow = Text(board, "Gold shadow", "0", new Rect(box.x + 3, box.y + 4, box.width, box.height), 44, true, new Color(0, 0, 0, .6f));
+        Rect box = new Rect(843, 70, 139, 70), sixBox = R(six.textRects.balance);
+        var shadowBox = new Rect(box.x + 3, box.y + 4, box.width, box.height);
+        var shadow = Text(board, "Gold shadow", "0", shadowBox, 44, true, new Color(0, 0, 0, .6f));
         var gold = Text(board, "Gold", "0", box, 44, true, BalanceGold);
         foreach (var text in new[] { shadow, gold }) { text.alignment = TextAlignmentOptions.MidlineRight; text.textWrappingMode = TextWrappingModes.NoWrap; }
+        art.Add(shadow.rectTransform, shadowBox, new Rect(sixBox.x + 3, sixBox.y + 4, sixBox.width, sixBox.height));
+        art.Add(gold.rectTransform, box, sixBox);
         Bind(view, "goldLabel", gold); Bind(view, "goldShadow", shadow);
     }
 
     /// <summary>The rail, the raised active tab (on its own group, moved under the open category) and the three tab buttons
-    /// over their painted lettering.</summary>
-    private static void BuildTabs(RectTransform board, BoardArt art, BoardLayout layout, SerializedObject view)
+    /// over their painted lettering, each placed for both arrangements.</summary>
+    private static void BuildTabs(RectTransform board, Placer art, BoardLayout layout, SixLayout six, SerializedObject view)
     {
         art.Image(board, "Rail", "Tabs/rail");
         var active = Group(board, "Active tab");
         art.Image(active, "Tab", "Tabs/active");
-        var rail = art.Bounds("Tabs/rail");
+        Rect rail = art.One.Bounds("Tabs/rail"), sixRail = art.Six.Bounds("Tabs/rail");
         string[] letters = { "Lettering/rods", "Lettering/reels", "Lettering/hooks" };
         var tabs = view.FindProperty("tabs"); tabs.arraySize = letters.Length;
         for (int i = 0; i < letters.Length; i++)
         {
             var bounds = new Rect(layout.tabCenters[i] - 140, rail.y, 280, rail.height);
+            var sixBounds = new Rect(six.tabCenters[i] - 140, sixRail.y, 280, sixRail.height);
             var button = Button(board, "Tab " + (EquipmentSlot)i, bounds, null, out var face, out _);
-            art.Image(face, "Lettering", letters[i], 0, bounds.position);
+            art.Button(button, bounds, sixBounds);
+            art.Image(face, "Lettering", letters[i], 0, 0, bounds.position, sixBounds.position);
             Bind(tabs.GetArrayElementAtIndex(i), "button", button);
         }
         Bind(view, "activeTab", active);
@@ -294,15 +427,15 @@ public static class TackleShopSetup
 
     /// <summary>
     /// One slot and its hanging item: a stable hit area (pivoted at its top centre, which the view places under the slot's
-    /// nail for the open category's row layout), a swing pivoted on the item's eye with the item on it (HangingItemSwing
-    /// rocks and pops it), then the nail's stem and head drawn over the item. A press does not move the face; keyboard focus
-    /// is shown by the tooltip it opens, so the slot draws no focus frame of its own.
+    /// nail for the open arrangement), a swing pivoted on the item's eye with the item on it (HangingItemSwing rocks and pops
+    /// it), then the nail's stem and head drawn over the item, then the six-slot status under the item, which never swings.
+    /// A press does not move the face; keyboard focus is shown by the details it opens, so the slot draws no focus frame.
     /// </summary>
-    private static void BuildPeg(RectTransform board, BoardArt art, BoardLayout layout, int index, SerializedProperty data)
+    private static void BuildPeg(RectTransform board, BoardArt art, BoardLayout layout, SixLayout six, int index, SerializedProperty data)
     {
         int perRow = layout.slotCenters.Length, row = index / perRow;
-        float firstNail = art.Bounds("Hardware/nail-head").y + 21, slot = layout.slotCenters[index % perRow], nail = firstNail + row * RowPitch;
-        float badge = art.Bounds("States/equipped-cloth").y, height = (row == 0 ? badge : badge - TwoRowRise + RowPitch) - nail + SlotTopAboveNail;
+        float firstNail = art.Bounds("Hardware/nail-head").y + 21, slot = layout.slotCenters[index % perRow], nail = firstNail + row * six.rowPitch;
+        float height = art.Bounds("States/equipped-cloth").y - firstNail + SlotTopAboveNail;
         var button = Button(board, "Peg " + (index + 1), new Rect(slot - SlotWidth / 2, nail - SlotTopAboveNail, SlotWidth, height), null, out var face, out var feedback);
         var root = (RectTransform)button.transform;
         root.pivot = new Vector2(.5f, 1); root.anchoredPosition = new Vector2(slot, -(nail - SlotTopAboveNail));
@@ -317,7 +450,7 @@ public static class TackleShopSetup
         var head = Image(face, "Nail head", Art("Board/Hardware/nail-head"), new Rect(0, 0, headBounds.width, headBounds.height));
         TopCentre(head.rectTransform, new Vector2(.5f, 1), new Vector2(0, -(headBounds.y - (firstNail - SlotTopAboveNail))));
         AddShadow(head, new[] { 3f, 4f, .6f });
-        // Keyboard focus opens the tooltip, which marks the slot; the focus object stays as an empty placeholder.
+        // Keyboard focus opens the details, which mark the slot; the focus object stays as an empty placeholder.
         UnityEngine.Object.DestroyImmediate(button.transform.Find("Focus").GetComponent<Image>());
         var feedbackData = new SerializedObject(feedback); feedbackData.FindProperty("pressMoves").boolValue = false; feedbackData.ApplyModifiedPropertiesWithoutUndo();
         var swing = button.gameObject.AddComponent<HangingItemSwing>(); var swingData = new SerializedObject(swing);
@@ -328,6 +461,64 @@ public static class TackleShopSetup
         swingData.ApplyModifiedPropertiesWithoutUndo();
         Bind(data, "button", button); Bind(data, "feedback", feedback); Bind(data, "swing", swing);
         Bind(data, "art", item); Bind(data, "stem", stem); Bind(data, "nail", head);
+        Bind(data, "artShadow", item.GetComponent<Shadow>()); Bind(data, "nailShadow", head.GetComponent<Shadow>());
+        BuildStatus(root, six, data);
+    }
+
+    /// <summary>
+    /// The six-slot status under a slot, its parts drawn about its centre as layout.six.json gives them: the OWNED plate, the
+    /// mint EQUIPPED check and lettering (one group the equip flourish fades in), the slot coin with the live price and its
+    /// shadow (the view centres them together for the price's digits), and the selection triangles (the view sets their x
+    /// from the shown status's width).
+    /// </summary>
+    private static void BuildStatus(RectTransform peg, SixLayout six, SerializedProperty data)
+    {
+        var status = Rect(peg, "Status", new Rect(0, 0, 0, 0));
+        TopCentre(status, new Vector2(.5f, .5f), Vector2.zero);
+        var owned = Part(status, "Owned", "States/owned", SixPart("States/owned"));
+        var equipped = Centre(Rect(status, "Equipped", new Rect(0, 0, 0, 0)));
+        var equippedGroup = equipped.gameObject.AddComponent<CanvasGroup>(); equippedGroup.blocksRaycasts = equippedGroup.interactable = false;
+        Part(equipped, "Check", "States/check-mint", SixPart("States/check-mint"));
+        Part(equipped, "Lettering", "States/equipped-mint", SixPart("States/equipped-mint"));
+        var price = Centre(Rect(status, "Price", new Rect(0, 0, 0, 0)));
+        var coin = Part(price, "Coin", "Money/slot-coin", SixPart("Money/slot-coin"));
+        var amountBox = SixPart("amount");
+        var shadow = Text(price, "Amount shadow", "0", new Rect(0, 0, amountBox.width, amountBox.height), 28, true, new Color(0, 0, 0, StatusShadow[2]));
+        var amount = Text(price, "Amount", "0", new Rect(0, 0, amountBox.width, amountBox.height), 28, true, PriceCream);
+        foreach (var text in new[] { shadow, amount })
+        {
+            float drop = text == shadow ? StatusShadow[1] : 0, across = text == shadow ? StatusShadow[0] : 0;
+            var rect = text.rectTransform; rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
+            rect.anchoredPosition = new Vector2(amountBox.x + across, -(amountBox.y + drop));
+            text.alignment = TextAlignmentOptions.MidlineLeft; text.textWrappingMode = TextWrappingModes.NoWrap;
+        }
+        var size = six.selection.size;
+        var left = Part(status, "Select left", six.selection.left, new Rect(-size[0], six.selection.offsetY, size[0], size[1]));
+        var right = Part(status, "Select right", six.selection.right, new Rect(0, six.selection.offsetY, size[0], size[1]));
+        left.gameObject.SetActive(false); right.gameObject.SetActive(false);
+        status.gameObject.SetActive(false);
+        Bind(data, "status", status); Bind(data, "owned", owned.gameObject); Bind(data, "equipped", equippedGroup);
+        Bind(data, "price", price); Bind(data, "priceCoin", coin.rectTransform);
+        Bind(data, "priceAmount", amount); Bind(data, "priceShadow", shadow);
+        Bind(data, "selectLeft", left.rectTransform); Bind(data, "selectRight", right.rectTransform);
+    }
+
+    /// <summary>Centres an empty group on its parent's centre.</summary>
+    private static RectTransform Centre(RectTransform rect)
+    {
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = Vector2.zero;
+        return rect;
+    }
+
+    /// <summary>A status part: its sprite at a rectangle about the parent's centre (x right, y down to its top), with the
+    /// statuses' drop shadow.</summary>
+    private static Image Part(RectTransform parent, string name, string sprite, Rect part)
+    {
+        var image = Image(parent, name, Art("Board/" + sprite), new Rect(0, 0, part.width, part.height));
+        var rect = image.rectTransform; rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f); rect.pivot = new Vector2(0, 1);
+        rect.anchoredPosition = new Vector2(part.x, -part.y);
+        AddShadow(image, StatusShadow);
+        return image;
     }
 
     /// <summary>Anchors a rectangle to its parent's top centre with a pivot and offset.</summary>
@@ -337,8 +528,9 @@ public static class TackleShopSetup
     }
 
     /// <summary>
-    /// The EQUIPPED cloth (cloth, check and lettering on one non-blocking group) and the selected marker, each drawn where the
-    /// pack shows it (under the first and middle slots) and moved by the view; the selection light was built behind the items.
+    /// The one-row board's EQUIPPED cloth (cloth, check and lettering on one non-blocking group) and selected marker, each
+    /// drawn where the pack shows it (under the first and middle slots) and moved by the view; the selection light was built
+    /// behind the items.
     /// </summary>
     private static void BuildMarks(RectTransform board, BoardArt art, RectTransform light, SerializedObject view)
     {
@@ -356,61 +548,65 @@ public static class TackleShopSetup
     }
 
     /// <summary>
-    /// The tooltip: the parchment, its movable pointer and rule, the live name, coin and price, and the ability below the
-    /// rule, all on one group that never takes pointer hits (so it cannot steal the hover from the items above it).
+    /// The item details, on one group that never takes pointer hits (so it cannot steal the hover from the items above it):
+    /// the parchment and rule, the live name and the ability below the rule, placed for both arrangements, and the one-row
+    /// tooltip's movable pointer, coin and price (the six-slot panel shows each price under its item instead).
     /// </summary>
-    private static void BuildTip(RectTransform board, BoardArt art, SerializedObject view)
+    private static void BuildTip(RectTransform board, Placer art, SixLayout six, SerializedObject view)
     {
         var tip = Group(board, "Tooltip");
         var group = tip.gameObject.AddComponent<CanvasGroup>(); group.blocksRaycasts = group.interactable = false;
         art.Image(tip, "Paper", "Tooltip/paper");
-        var pointer = art.Image(tip, "Pointer", "Tooltip/pointer");
-        var bounds = art.Bounds("Tooltip/pointer"); pointer.rectTransform.pivot = new Vector2(.5f, .5f);
+        var pointer = art.One.Image(tip, "Pointer", "Tooltip/pointer");
+        var bounds = art.One.Bounds("Tooltip/pointer"); pointer.rectTransform.pivot = new Vector2(.5f, .5f);
         pointer.rectTransform.anchoredPosition = new Vector2(bounds.center.x, -bounds.center.y);
         art.Image(tip, "Rule", "Tooltip/rule");
-        var name = Text(tip, "Name", "ITEM", new Rect(77, 912, 693, 72), 40, true, Ink);
+        var nameBox = new Rect(77, 912, 693, 72);
+        var name = Text(tip, "Name", "ITEM", nameBox, 40, true, Ink);
         name.alignment = TextAlignmentOptions.MidlineLeft; Fit(name, 24, 40);
-        var coin = art.Image(tip, "Coin", "Money/coin");
+        art.Add(name.rectTransform, nameBox, R(six.textRects.name));
+        var coin = art.One.Image(tip, "Coin", "Money/coin");
         var price = Text(tip, "Price", "0", new Rect(864, 912, 121, 72), 40, true, Ink);
         price.alignment = TextAlignmentOptions.MidlineRight; Fit(price, 18, 40);
-        var ability = Text(tip, "Ability", "", new Rect(73, 1032, 928, 118), 52, false, Ink);
+        var abilityBox = new Rect(73, 1032, 928, 118);
+        var ability = Text(tip, "Ability", "", abilityBox, 52, false, Ink);
         ability.alignment = TextAlignmentOptions.MidlineLeft; ability.lineSpacing = -14; ability.enableAutoSizing = true;
         ability.fontSizeMin = 30; ability.fontSizeMax = 52;
+        art.Add(ability.rectTransform, abilityBox, R(six.textRects.description));
         tip.gameObject.SetActive(false);
         Bind(view, "tip", tip); Bind(view, "tipPointer", pointer.rectTransform);
         Bind(view, "tipName", name); Bind(view, "tipPrice", price); Bind(view, "tipDescription", ability); Bind(view, "tipCoin", coin);
         view.FindProperty("tipPointerBelow").vector2Value = new Vector2(bounds.center.x, -bounds.center.y);
-        var paper = art.Bounds("Tooltip/paper"); float overlap = paper.y - bounds.y;
-        // Above the second row the pointer hangs flipped from the paper's bottom edge, overlapping it as it overlaps the top.
-        view.FindProperty("tipPointerAbove").vector2Value = new Vector2(bounds.center.x, -(paper.yMax - (bounds.height - overlap) + bounds.height / 2));
-        float secondNailTop = art.Bounds("Hardware/nail-head").y + RowPitch;
-        view.FindProperty("tipSecondRowLift").floatValue = paper.yMax - (secondNailTop - 50);
         view.FindProperty("tipPriceSpan").vector2Value = new Vector2(864, 985);
-        view.FindProperty("tipStatusSpan").vector2Value = new Vector2(art.Bounds("Money/coin").x, 985);
-        view.FindProperty("emphasis").colorValue = Emphasis;
+        view.FindProperty("tipStatusSpan").vector2Value = new Vector2(art.One.Bounds("Money/coin").x, 985);
     }
 
     /// <summary>
     /// The brass purchase button: its face, the live caption (fitted to its span), and the divider, coin and price on one
-    /// group the view hides for an action without a price.
+    /// group the view hides for an action without a price, each placed for both arrangements (the six-slot text rectangles
+    /// are in board pixels, so the button's origin is subtracted).
     /// </summary>
-    private static void BuildPurchase(RectTransform board, BoardArt art, SerializedObject view)
+    private static void BuildPurchase(RectTransform board, Placer art, SixLayout six, SerializedObject view)
     {
-        var bounds = art.Bounds("Action/buy");
+        Rect bounds = art.One.Bounds("Action/buy"), sixBounds = art.Six.Bounds("Action/buy");
         var action = Button(board, "Action", bounds, null, out var face, out _);
-        art.Image(face, "Face", "Action/buy", 0, bounds.position);
-        var label = Text(face, "Caption", "BUY", new Rect(90 - bounds.x, 1292 - bounds.y, 614, 76), 42, true, ButtonInk);
+        art.Button(action, bounds, sixBounds);
+        art.Image(face, "Face", "Action/buy", 0, 0, bounds.position, sixBounds.position);
+        Rect Local(float[] r) => new Rect(r[0] - sixBounds.x, r[1] - sixBounds.y, r[2], r[3]);
+        var captionBox = new Rect(90 - bounds.x, 1292 - bounds.y, 614, 76);
+        var label = Text(face, "Caption", "BUY", captionBox, 42, true, ButtonInk);
         Fit(label, 20, 42);
+        art.Add(label.rectTransform, captionBox, Local(six.textRects.buttonPriced));
         var price = Rect(face, "Price", new Rect(0, 0, bounds.width, bounds.height));
-        art.Image(price, "Divider", "Action/divider", 0, bounds.position);
-        art.Image(price, "Coin", "Money/coin", 1, bounds.position);
-        var amount = Text(price, "Amount", "0", new Rect(834 - bounds.x, 1292 - bounds.y, 122, 76), 42, true, ButtonInk);
+        art.Add(price, new Rect(0, 0, bounds.width, bounds.height), new Rect(0, 0, sixBounds.width, sixBounds.height));
+        art.Image(price, "Divider", "Action/divider", 0, 0, bounds.position, sixBounds.position);
+        art.Image(price, "Coin", "Money/coin", 1, 0, bounds.position, sixBounds.position);
+        var amountBox = new Rect(834 - bounds.x, 1292 - bounds.y, 122, 76);
+        var amount = Text(price, "Amount", "0", amountBox, 42, true, ButtonInk);
         Fit(amount, 20, 42);
+        art.Add(amount.rectTransform, amountBox, Local(six.textRects.buttonAmount));
         Bind(view, "action", action); Bind(view, "actionFace", face.GetComponent<CanvasGroup>());
         Bind(view, "actionLabel", label); Bind(view, "actionPrice", amount); Bind(view, "actionPriceGroup", price.gameObject);
-        float inner = BoardBorders.Single(b => b.sprite == "Action/buy").border.x;
-        view.FindProperty("actionLabelSpan").vector2Value = new Vector2(90 - bounds.x, 704 - bounds.x);
-        view.FindProperty("actionLabelAloneSpan").vector2Value = new Vector2(inner, bounds.width - inner);
     }
 
     /// <summary>Fits a one-line text to its rectangle between two sizes.</summary>
@@ -419,21 +615,85 @@ public static class TackleShopSetup
         text.textWrappingMode = TextWrappingModes.NoWrap; text.enableAutoSizing = true; text.fontSizeMin = min; text.fontSizeMax = max;
     }
 
-    /// <summary>Writes the board geometry the view moves things by (from layout.json and this setup's row layout).</summary>
-    private static void BindLayout(SerializedObject view, BoardLayout layout)
+    /// <summary>
+    /// Writes both arrangements the view lays the board out by: the one-row board from layout.json (nails on the pack's nail
+    /// row, hit areas down to the cloth), the six-slot board from layout.six.json (its nails, pitch, reach, peg heads, fixed
+    /// stems, shadows, swing tuning and caption spans), and each six-slot status centre relative to its nail.
+    /// </summary>
+    private static void BindLayout(SerializedObject view, BoardLayout layout, SixLayout six)
     {
-        Fill(view.FindProperty("tabCenters"), layout.tabCenters.Length, (p, i) => p.floatValue = layout.tabCenters[i]);
-        Fill(view.FindProperty("slotCenters"), layout.slotCenters.Length, (p, i) => p.floatValue = layout.slotCenters[i]);
         var art = new BoardArt(layout);
-        view.FindProperty("nailRow").floatValue = art.Bounds("Hardware/nail-head").y + 21;
-        view.FindProperty("rowPitch").floatValue = RowPitch; view.FindProperty("twoRowRise").floatValue = TwoRowRise;
-        view.FindProperty("reachOneRow").floatValue = ReachOneRow; view.FindProperty("reachTwoRows").floatValue = ReachTwoRows;
-        view.FindProperty("slotWidth").floatValue = SlotWidth; view.FindProperty("slotTopAboveNail").floatValue = SlotTopAboveNail;
-        view.FindProperty("badgeTop").floatValue = art.Bounds("States/equipped-cloth").y;
-        view.FindProperty("activeTabCenter").floatValue = layout.tabCenters[layout.tabCenters.Length - 1];
+        var head = art.Bounds("Hardware/nail-head"); var buy = art.Bounds("Action/buy");
+        float nailRow = head.y + 21, inner = BoardBorders.Single(b => b.sprite == "Action/buy").border.x;
+        var one = view.FindProperty("oneRow");
+        Arrangement(one, layout.tabCenters, layout.tabCenters[layout.tabCenters.Length - 1], layout.slotCenters, nailRow, 0, ReachOneRow,
+            SlotWidth, SlotTopAboveNail, art.Bounds("States/equipped-cloth").y - nailRow + SlotTopAboveNail);
+        Hardware(one, Art("Board/Hardware/nail-head"), head.size, nailRow - head.y, art.Bounds("Hardware/nail-stem").width, 12,
+            new Vector3(3, 4, .6f), new Vector3(7, 10, .8f));
+        Motion(one, 11, .35f, .1f, Emphasis);
+        one.FindPropertyRelative("labelSpan").vector2Value = new Vector2(90 - buy.x, 704 - buy.x);
+        one.FindPropertyRelative("labelAloneSpan").vector2Value = new Vector2(inner, buy.width - inner);
+
+        var first = six.pegs[0];
+        float eye = first.eye[1] - first.nail[1], sixButton = six.footer.Single(l => l.sprite == "Action/buy").rect[0];
+        var slots = view.FindProperty("sixSlots");
+        Arrangement(slots, six.tabCenters, six.activeTabCenter, six.slotCenters, six.nailRow, six.rowPitch, six.reachTwoRows,
+            six.slotWidth, six.slotTopAboveNail, six.slotHeight);
+        // The reel peg is centred over the stem with its top nailRise above the nail; the stem stays fixed from just under
+        // the nail to SixStemHeight below it, past the eye.
+        Hardware(slots, Art("Board/Hardware/reel-peg"), SixPegSize, SixPegRise, SixStemWidth, SixStemHeight - eye,
+            new Vector3(StatusShadow[0], StatusShadow[1], StatusShadow[2]), new Vector3(SixItemShadow[0], SixItemShadow[1], SixItemShadow[2]));
+        Motion(slots, six.motion.maxAngle, six.motion.idleDegrees, six.motion.popScale, SixEmphasis);
+        float[] priced = six.textRects.buttonPriced, alone = six.textRects.buttonAlone;
+        slots.FindPropertyRelative("labelSpan").vector2Value = new Vector2(priced[0] - sixButton, priced[0] + priced[2] - sixButton);
+        slots.FindPropertyRelative("labelAloneSpan").vector2Value = new Vector2(alone[0] - sixButton, alone[0] + alone[2] - sixButton);
+
+        Fill(view.FindProperty("statusOffsets"), six.pegs.Length, (p, i) =>
+            p.vector2Value = new Vector2(six.pegs[i].stateCenter[0] - six.pegs[i].nail[0], six.pegs[i].stateCenter[1] - six.pegs[i].nail[1]));
+        view.FindProperty("ownedWidth").floatValue = six.statuses.owned.width;
+        view.FindProperty("equippedWidth").floatValue = six.statuses.equipped.width;
+        view.FindProperty("priceGap").floatValue = SixPart("amount").x - SixPart("Money/slot-coin").xMax;
+        view.FindProperty("triangleGap").floatValue = six.selection.gap;
         view.FindProperty("equippedCenter").floatValue = layout.slotCenters[0];
         view.FindProperty("selectedCenter").floatValue = layout.slotCenters[1];
         view.FindProperty("tipPointerCenter").floatValue = layout.slotCenters[2];
+    }
+
+    /// <summary>Writes an arrangement's tab and slot geometry.</summary>
+    private static void Arrangement(SerializedProperty arrangement, float[] tabCenters, float activeTab, float[] slotCenters, float nailRow,
+        float rowPitch, float reach, float slotWidth, float slotTopAboveNail, float slotHeight)
+    {
+        Fill(arrangement.FindPropertyRelative("tabCenters"), tabCenters.Length, (p, i) => p.floatValue = tabCenters[i]);
+        Fill(arrangement.FindPropertyRelative("slotCenters"), slotCenters.Length, (p, i) => p.floatValue = slotCenters[i]);
+        arrangement.FindPropertyRelative("activeTabCenter").floatValue = activeTab;
+        arrangement.FindPropertyRelative("nailRow").floatValue = nailRow;
+        arrangement.FindPropertyRelative("rowPitch").floatValue = rowPitch;
+        arrangement.FindPropertyRelative("reach").floatValue = reach;
+        arrangement.FindPropertyRelative("slotWidth").floatValue = slotWidth;
+        arrangement.FindPropertyRelative("slotTopAboveNail").floatValue = slotTopAboveNail;
+        arrangement.FindPropertyRelative("slotHeight").floatValue = slotHeight;
+    }
+
+    /// <summary>Writes an arrangement's nail head, stem and shadows.</summary>
+    private static void Hardware(SerializedProperty arrangement, Sprite nail, Vector2 nailSize, float nailRise, float stemWidth, float stemPastEye,
+        Vector3 nailShadow, Vector3 itemShadow)
+    {
+        arrangement.FindPropertyRelative("nail").objectReferenceValue = nail;
+        arrangement.FindPropertyRelative("nailSize").vector2Value = nailSize;
+        arrangement.FindPropertyRelative("nailRise").floatValue = nailRise;
+        arrangement.FindPropertyRelative("stemWidth").floatValue = stemWidth;
+        arrangement.FindPropertyRelative("stemPastEye").floatValue = stemPastEye;
+        arrangement.FindPropertyRelative("nailShadow").vector3Value = nailShadow;
+        arrangement.FindPropertyRelative("itemShadow").vector3Value = itemShadow;
+    }
+
+    /// <summary>Writes an arrangement's swing tuning and the details' highlight colour.</summary>
+    private static void Motion(SerializedProperty arrangement, float maxAngle, float idleDegrees, float popScale, Color emphasis)
+    {
+        arrangement.FindPropertyRelative("maxAngle").floatValue = maxAngle;
+        arrangement.FindPropertyRelative("idleDegrees").floatValue = idleDegrees;
+        arrangement.FindPropertyRelative("popScale").floatValue = popScale;
+        arrangement.FindPropertyRelative("emphasis").colorValue = emphasis;
     }
 
     /// <summary>

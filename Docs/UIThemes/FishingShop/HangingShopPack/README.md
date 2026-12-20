@@ -15,6 +15,6 @@ from it. `Tools/Art/make_shop_board_stock.py` writes `Board/stock.json`, which s
 three hooks from the pack, the rods and reels on their older hanging art (`Art/Shop/Hanging/`, marked `interim`) until their
 board art is supplied.
 
-The pack covers one row of three items. Six-item categories (rods and reels) hang in a second row, a layout the game adds:
-the second row hangs 430 board px below the first, items reach at most 250 px below their eyes, the badges, marker and tooltip
-rise 89 px, and a second-row item's tooltip opens above it with its pointer flipped.
+The pack covers one row of three items, which the hooks still use. Six-item categories (rods and reels) use the six-slot
+board from the [Six Reel Update](../SixReelUpdate/README.md) (`Board/layout.six.json`), which replaced the game's earlier
+two-row layout (430 px pitch, flipped tooltip).

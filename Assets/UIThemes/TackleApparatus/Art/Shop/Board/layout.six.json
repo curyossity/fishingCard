@@ -1,0 +1,1186 @@
+{
+  "board": [
+    1060,
+    1484
+  ],
+  "stage": [
+    1192,
+    36,
+    720,
+    1008
+  ],
+  "units": "Top left, positive y down. Rectangles are x, y, width, height in local board pixels. Shadow is dx, dy, opacity. Pivots in stock file are normalized bottom-left.",
+  "tabCenters": [
+    236,
+    523,
+    819
+  ],
+  "activeTabCenter": 523,
+  "slotCenters": [
+    204,
+    523,
+    849
+  ],
+  "nailRow": 274,
+  "rowPitch": 365,
+  "reachTwoRows": 256,
+  "slotWidth": 316,
+  "slotTopAboveNail": 28,
+  "slotHeight": 365,
+  "pegs": [
+    {
+      "id": "tideglass_reel",
+      "row": 0,
+      "column": 0,
+      "nail": [
+        204,
+        274
+      ],
+      "eye": [
+        204,
+        302
+      ],
+      "rect": [
+        54,
+        278,
+        324,
+        280
+      ],
+      "stateCenter": [
+        208,
+        582
+      ],
+      "hit": [
+        46,
+        246,
+        316,
+        365
+      ]
+    },
+    {
+      "id": "clockwork_reel",
+      "row": 0,
+      "column": 1,
+      "nail": [
+        523,
+        274
+      ],
+      "eye": [
+        523,
+        302
+      ],
+      "rect": [
+        373,
+        278,
+        324,
+        280
+      ],
+      "stateCenter": [
+        529,
+        582
+      ],
+      "hit": [
+        365,
+        246,
+        316,
+        365
+      ]
+    },
+    {
+      "id": "pearlwind_reel",
+      "row": 0,
+      "column": 2,
+      "nail": [
+        849,
+        274
+      ],
+      "eye": [
+        849,
+        302
+      ],
+      "rect": [
+        699,
+        278,
+        324,
+        280
+      ],
+      "stateCenter": [
+        856,
+        582
+      ],
+      "hit": [
+        691,
+        246,
+        316,
+        365
+      ]
+    },
+    {
+      "id": "oakspool_reel",
+      "row": 1,
+      "column": 0,
+      "nail": [
+        204,
+        639
+      ],
+      "eye": [
+        204,
+        667
+      ],
+      "rect": [
+        54,
+        643,
+        324,
+        280
+      ],
+      "stateCenter": [
+        208,
+        953
+      ],
+      "hit": [
+        46,
+        611,
+        316,
+        365
+      ]
+    },
+    {
+      "id": "silverwake_reel",
+      "row": 1,
+      "column": 1,
+      "nail": [
+        523,
+        639
+      ],
+      "eye": [
+        523,
+        667
+      ],
+      "rect": [
+        373,
+        643,
+        324,
+        280
+      ],
+      "stateCenter": [
+        529,
+        953
+      ],
+      "hit": [
+        365,
+        611,
+        316,
+        365
+      ]
+    },
+    {
+      "id": "emberline_reel",
+      "row": 1,
+      "column": 2,
+      "nail": [
+        849,
+        639
+      ],
+      "eye": [
+        849,
+        667
+      ],
+      "rect": [
+        699,
+        643,
+        324,
+        280
+      ],
+      "stateCenter": [
+        856,
+        953
+      ],
+      "hit": [
+        691,
+        611,
+        316,
+        365
+      ]
+    }
+  ],
+  "motion": {
+    "maxAngle": 2.15,
+    "idleDegrees": 0.35,
+    "popScale": 0.016
+  },
+  "stateRowCenters": [
+    582,
+    953
+  ],
+  "stateColumnCenters": [
+    208,
+    529,
+    856
+  ],
+  "statuses": {
+    "owned": {
+      "width": 144,
+      "parts": [
+        [
+          "States/owned",
+          -72,
+          -19,
+          144,
+          40
+        ]
+      ]
+    },
+    "equipped": {
+      "width": 219,
+      "parts": [
+        [
+          "States/check-mint",
+          -109,
+          -19,
+          42,
+          40
+        ],
+        [
+          "States/equipped-mint",
+          -65,
+          -19,
+          176,
+          42
+        ]
+      ]
+    },
+    "price": {
+      "width": 130,
+      "parts": [
+        [
+          "Money/slot-coin",
+          -66,
+          -21,
+          45,
+          44
+        ]
+      ],
+      "amount": [
+        -17,
+        -21,
+        85,
+        44
+      ]
+    }
+  },
+  "stateUnits": "Parts are [sprite, dx, dy, width, height] from the status center. Amount uses the same coordinates and live player data.",
+  "selection": {
+    "left": "States/select-left",
+    "right": "States/select-right",
+    "size": [
+      31,
+      40
+    ],
+    "gap": 5,
+    "offsetY": -19,
+    "leftX": "-width/2 - 36",
+    "rightX": "width/2 + 5",
+    "lightOffsets": [
+      [
+        -262,
+        -111,
+        506,
+        398
+      ],
+      [
+        -252,
+        -98,
+        480,
+        306
+      ],
+      [
+        -231,
+        104,
+        462,
+        320
+      ]
+    ],
+    "lightReference": "Translate each relative to the selected nail, one additive group behind all merchandise and tabs."
+  },
+  "header": [
+    {
+      "sprite": "Wall/wood-and-float",
+      "rect": [
+        0,
+        0,
+        1060,
+        1484
+      ]
+    },
+    {
+      "sprite": "Header/crossed-hooks",
+      "rect": [
+        42,
+        49,
+        107,
+        79
+      ],
+      "shadow": [
+        2,
+        3,
+        0.76
+      ]
+    },
+    {
+      "sprite": "Lettering/shop-title",
+      "rect": [
+        157,
+        55,
+        523,
+        65
+      ],
+      "shadow": [
+        4,
+        6,
+        0.68
+      ]
+    },
+    {
+      "sprite": "Header/coin-stack",
+      "rect": [
+        749,
+        63,
+        86,
+        64
+      ],
+      "shadow": [
+        2,
+        3,
+        0.76
+      ]
+    },
+    {
+      "sprite": "Tabs/rail",
+      "rect": [
+        32,
+        149,
+        994,
+        99
+      ],
+      "shadow": [
+        4,
+        6,
+        0.68
+      ]
+    },
+    {
+      "sprite": "Tabs/active",
+      "rect": [
+        358,
+        140,
+        324,
+        109
+      ],
+      "shadow": [
+        2,
+        3,
+        0.76
+      ]
+    },
+    {
+      "sprite": "Lettering/rods",
+      "rect": [
+        163,
+        165,
+        149,
+        52
+      ],
+      "shadow": [
+        2,
+        3,
+        0.76
+      ]
+    },
+    {
+      "sprite": "Lettering/reels",
+      "rect": [
+        432,
+        163,
+        182,
+        52
+      ],
+      "shadow": [
+        2,
+        3,
+        0.76
+      ]
+    },
+    {
+      "sprite": "Lettering/hooks",
+      "rect": [
+        720,
+        165,
+        196,
+        52
+      ],
+      "shadow": [
+        2,
+        3,
+        0.76
+      ]
+    }
+  ],
+  "footer": [
+    {
+      "sprite": "Tooltip/paper",
+      "rect": [
+        10,
+        991,
+        1040,
+        277
+      ],
+      "shadow": [
+        4,
+        6,
+        0.68
+      ]
+    },
+    {
+      "sprite": "Tooltip/rule",
+      "rect": [
+        72,
+        1098,
+        918,
+        37
+      ]
+    },
+    {
+      "sprite": "Action/buy",
+      "rect": [
+        29,
+        1260,
+        999,
+        195
+      ],
+      "shadow": [
+        4,
+        6,
+        0.68
+      ]
+    }
+  ],
+  "pricedAction": [
+    {
+      "sprite": "Action/divider",
+      "rect": [
+        716,
+        1313,
+        16,
+        93
+      ]
+    },
+    {
+      "sprite": "Money/coin",
+      "rect": [
+        752,
+        1324,
+        75,
+        70
+      ]
+    }
+  ],
+  "textRects": {
+    "balance": [
+      841,
+      60,
+      130,
+      70
+    ],
+    "name": [
+      77,
+      1027,
+      914,
+      73
+    ],
+    "description": [
+      68,
+      1135,
+      928,
+      106
+    ],
+    "buttonAlone": [
+      115,
+      1321,
+      827,
+      76
+    ],
+    "buttonPriced": [
+      90,
+      1321,
+      614,
+      76
+    ],
+    "buttonAmount": [
+      834,
+      1321,
+      122,
+      76
+    ]
+  },
+  "newSprites": {
+    "Reels/tideglass": {
+      "file": "Board/Reels/tideglass.png",
+      "size": [
+        324,
+        280
+      ]
+    },
+    "Reels/clockwork": {
+      "file": "Board/Reels/clockwork.png",
+      "size": [
+        324,
+        280
+      ]
+    },
+    "Reels/pearlwind": {
+      "file": "Board/Reels/pearlwind.png",
+      "size": [
+        324,
+        280
+      ]
+    },
+    "Reels/oakspool": {
+      "file": "Board/Reels/oakspool.png",
+      "size": [
+        324,
+        280
+      ]
+    },
+    "Reels/silverwake": {
+      "file": "Board/Reels/silverwake.png",
+      "size": [
+        324,
+        280
+      ]
+    },
+    "Reels/emberline": {
+      "file": "Board/Reels/emberline.png",
+      "size": [
+        324,
+        280
+      ]
+    },
+    "States/owned": {
+      "file": "Board/States/owned.png",
+      "size": [
+        144,
+        40
+      ]
+    },
+    "States/equipped-mint": {
+      "file": "Board/States/equipped-mint.png",
+      "size": [
+        176,
+        42
+      ]
+    },
+    "States/check-mint": {
+      "file": "Board/States/check-mint.png",
+      "size": [
+        42,
+        40
+      ]
+    },
+    "States/select-left": {
+      "file": "Board/States/select-left.png",
+      "size": [
+        31,
+        40
+      ]
+    },
+    "States/select-right": {
+      "file": "Board/States/select-right.png",
+      "size": [
+        31,
+        40
+      ]
+    },
+    "Money/slot-coin": {
+      "file": "Board/Money/slot-coin.png",
+      "size": [
+        45,
+        44
+      ]
+    },
+    "Hardware/reel-peg": {
+      "file": "Board/Hardware/reel-peg.png",
+      "size": [
+        40,
+        42
+      ]
+    }
+  },
+  "existingSprites": [
+    "Wall/wood-and-float",
+    "States/selection-light",
+    "Header/crossed-hooks",
+    "Lettering/shop-title",
+    "Header/coin-stack",
+    "Tabs/rail",
+    "Tabs/active",
+    "Lettering/rods",
+    "Lettering/reels",
+    "Lettering/hooks",
+    "Hardware/nail-stem",
+    "Tooltip/paper",
+    "Tooltip/rule",
+    "Action/buy",
+    "Action/divider",
+    "Money/coin"
+  ],
+  "example": {
+    "note": "Placement example, no saved ownership or catalog changes. Active tab is Reels. Prices, item name, description and balances in Preview.png are reference lettering only.",
+    "states": [
+      "owned",
+      "450",
+      "equipped",
+      "300",
+      "owned",
+      "300"
+    ],
+    "selection": "tideglass_reel",
+    "layers": [
+      {
+        "sprite": "Wall/wood-and-float",
+        "rect": [
+          0,
+          0,
+          1060,
+          1484
+        ]
+      },
+      {
+        "sprite": "States/selection-light",
+        "rect": [
+          -58,
+          163,
+          506,
+          398
+        ],
+        "blend": "additive"
+      },
+      {
+        "sprite": "States/selection-light",
+        "rect": [
+          -48,
+          176,
+          480,
+          306
+        ],
+        "blend": "additive"
+      },
+      {
+        "sprite": "States/selection-light",
+        "rect": [
+          -27,
+          378,
+          462,
+          320
+        ],
+        "blend": "additive"
+      },
+      {
+        "sprite": "Header/crossed-hooks",
+        "rect": [
+          42,
+          49,
+          107,
+          79
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Lettering/shop-title",
+        "rect": [
+          157,
+          55,
+          523,
+          65
+        ],
+        "shadow": [
+          4,
+          6,
+          0.68
+        ]
+      },
+      {
+        "sprite": "Header/coin-stack",
+        "rect": [
+          749,
+          63,
+          86,
+          64
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Tabs/rail",
+        "rect": [
+          32,
+          149,
+          994,
+          99
+        ],
+        "shadow": [
+          4,
+          6,
+          0.68
+        ]
+      },
+      {
+        "sprite": "Tabs/active",
+        "rect": [
+          358,
+          140,
+          324,
+          109
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Lettering/rods",
+        "rect": [
+          163,
+          165,
+          149,
+          52
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Lettering/reels",
+        "rect": [
+          432,
+          163,
+          182,
+          52
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Lettering/hooks",
+        "rect": [
+          720,
+          165,
+          196,
+          52
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Reels/tideglass",
+        "rect": [
+          54,
+          278,
+          324,
+          280
+        ],
+        "shadow": [
+          6,
+          8,
+          0.63
+        ]
+      },
+      {
+        "sprite": "Hardware/nail-stem",
+        "rect": [
+          194,
+          276,
+          20,
+          32
+        ]
+      },
+      {
+        "sprite": "Hardware/reel-peg",
+        "rect": [
+          183,
+          253,
+          42,
+          44
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Reels/clockwork",
+        "rect": [
+          373,
+          278,
+          324,
+          280
+        ],
+        "shadow": [
+          6,
+          8,
+          0.63
+        ]
+      },
+      {
+        "sprite": "Hardware/nail-stem",
+        "rect": [
+          513,
+          276,
+          20,
+          32
+        ]
+      },
+      {
+        "sprite": "Hardware/reel-peg",
+        "rect": [
+          502,
+          253,
+          42,
+          44
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Reels/pearlwind",
+        "rect": [
+          699,
+          278,
+          324,
+          280
+        ],
+        "shadow": [
+          6,
+          8,
+          0.63
+        ]
+      },
+      {
+        "sprite": "Hardware/nail-stem",
+        "rect": [
+          839,
+          276,
+          20,
+          32
+        ]
+      },
+      {
+        "sprite": "Hardware/reel-peg",
+        "rect": [
+          828,
+          253,
+          42,
+          44
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Reels/oakspool",
+        "rect": [
+          54,
+          643,
+          324,
+          280
+        ],
+        "shadow": [
+          6,
+          8,
+          0.63
+        ]
+      },
+      {
+        "sprite": "Hardware/nail-stem",
+        "rect": [
+          194,
+          641,
+          20,
+          32
+        ]
+      },
+      {
+        "sprite": "Hardware/reel-peg",
+        "rect": [
+          183,
+          618,
+          42,
+          44
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Reels/silverwake",
+        "rect": [
+          373,
+          643,
+          324,
+          280
+        ],
+        "shadow": [
+          6,
+          8,
+          0.63
+        ]
+      },
+      {
+        "sprite": "Hardware/nail-stem",
+        "rect": [
+          513,
+          641,
+          20,
+          32
+        ]
+      },
+      {
+        "sprite": "Hardware/reel-peg",
+        "rect": [
+          502,
+          618,
+          42,
+          44
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Reels/emberline",
+        "rect": [
+          699,
+          643,
+          324,
+          280
+        ],
+        "shadow": [
+          6,
+          8,
+          0.63
+        ]
+      },
+      {
+        "sprite": "Hardware/nail-stem",
+        "rect": [
+          839,
+          641,
+          20,
+          32
+        ]
+      },
+      {
+        "sprite": "Hardware/reel-peg",
+        "rect": [
+          828,
+          618,
+          42,
+          44
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "States/owned",
+        "rect": [
+          136,
+          563,
+          144,
+          40
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "States/select-left",
+        "rect": [
+          100,
+          563,
+          31,
+          40
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "States/select-right",
+        "rect": [
+          285,
+          563,
+          31,
+          40
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Money/slot-coin",
+        "rect": [
+          463,
+          561,
+          45,
+          44
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "States/check-mint",
+        "rect": [
+          747,
+          563,
+          42,
+          40
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "States/equipped-mint",
+        "rect": [
+          791,
+          563,
+          176,
+          42
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Money/slot-coin",
+        "rect": [
+          142,
+          932,
+          45,
+          44
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "States/owned",
+        "rect": [
+          457,
+          934,
+          144,
+          40
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Money/slot-coin",
+        "rect": [
+          790,
+          932,
+          45,
+          44
+        ],
+        "shadow": [
+          2,
+          3,
+          0.76
+        ]
+      },
+      {
+        "sprite": "Tooltip/paper",
+        "rect": [
+          10,
+          991,
+          1040,
+          277
+        ],
+        "shadow": [
+          4,
+          6,
+          0.68
+        ]
+      },
+      {
+        "sprite": "Tooltip/rule",
+        "rect": [
+          72,
+          1098,
+          918,
+          37
+        ]
+      },
+      {
+        "sprite": "Action/buy",
+        "rect": [
+          29,
+          1260,
+          999,
+          195
+        ],
+        "shadow": [
+          4,
+          6,
+          0.68
+        ]
+      }
+    ]
+  }
+}

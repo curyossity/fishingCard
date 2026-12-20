@@ -1,0 +1,39 @@
+DEEPWATER / TACKLE SHOP    •    SIX REELS
+
+This update builds on the Hanging Shop Pack already in the project. Preview.png was assembled from the new cutouts and existing board sprites. The sample text comes from the approved mockup. Use live prices, ownership, loadout, balance, descriptions and actions in Unity.
+
+INSTALLING THE ART
+
+1. Merge the Board subfolders into Assets/UIThemes/TackleApparatus/Art/Shop/Board/. All 13 PNGs have new filenames. Keep the existing board art. The 6 reels are isolated at native detail from the approved six-reel image. The remaining 7 sprites are a brass peg head, small coin, OWNED, EQUIPPED, mint check and two inward-pointing gold markers.
+2. Use TackleShopSetup's Board import settings. Single Sprite, Full Rect, alpha transparency, 100 PPU, Clamp, no compression, no mipmaps, Bilinear for the 720 × 1008 presentation. Keep the native dimensions and transparent margins.
+3. Merge the 6 entries in stock.reels.json into Board/stock.json by id. These replace the interim reel entries. Keep every other item. The paths start with Board/ and omit .png, as expected by BindItemArt.
+4. layout.six.json is a layout reference for the six-slot variant. Keep Board/layout.json for the original arrangement. The current builder and view need the changes below to use this variant. The complete example.layers list is a visual reference for a single moment. Build one reusable peg per slot and move the highlight to the selected peg.
+
+POSITION AND MOTION
+
+Keep the existing 1060 × 1484 board at (1192, 36) with a 720 × 1008 display size on the 1920 × 1080 stage. Rectangles are [left, top, width, height] in board pixels. Negative Y in Unity corresponds to positive Y down the page. Do not apply the stage scale twice.
+
+Use layout.six.json header and footer for the more compact tabs and the larger stock area. The example active tab is centered on Reels at x 523. Move it by destination tab center minus 523. The nail centers are x 204, 523, 849 and y 274, 639. Hit rectangles are fixed and independent of item swing. Preserve the existing order of the catalog.
+
+Each reel is on a 324 × 280 transparent canvas. Its eye at pixel (150, 24) from the top left is the swing pivot. Use the supplied normalized RectTransform pivots from stock.reels.json. The eye is 28 board pixels below the nail center. The upper gap of each eye sits under the separate nail head. Keep the original stem fixed over the reel at [nailX - 10, nailY + 2, 20, 32] and center Hardware/reel-peg over it at 42 × 44. Only the reel swings. Give the item a black shadow 6 right, 8 down, 63% opacity.
+
+Use the six-slot values when building pegs in TackleShopSetup and computing RefreshPeg in TackleShopView. The old 430 pitch, cloth-derived bottom edge and flipped tooltip layout will cause overlaps. Use pitch 365 and reach 256. The pegs array in layout.six.json gives exact positions, hits and state anchors. Keep the one-row arrangement available for the current hooks. The same two-row geometry can later take six hooks with their own eye offsets and fitted sizes.
+
+For these reels, suggested HangingItemSwing values are maxAngle 2.15 degrees, idleDegrees 0.35 and popScale 0.016. This allows up to 2.5 degrees including idle and 1.6% enlargement. Checked against the nontransparent silhouettes for clearance from neighboring reels and labels. Keep reduced-motion behavior. Do not change other categories' motion globally.
+
+STATES AND CONTROLS
+
+In BuildMarks / RefreshMarks create one small status group under each visible peg. Use the part offsets in statuses relative to that peg's stateCenter. Do not put labels on the rotating transform. Disable raycasts for decorative images and text.
+
+• Equipped takes precedence. Draw the two mint sprites directly over the wood. Remove the cloth for this layout. Keep the equipped group available to the existing equip feedback.
+• Owned and unequipped uses the ivory OWNED sprite.
+• Unowned uses the small slot coin plus the actual price in cream. Center the group as one unit. The example price width assumes three digits. Expand to fit other values.
+• Selection overlays any of these three states. Place the gold triangles 5 px outside the current group, pointing inward. Keep them visible when selecting an equipped reel. Use the three existing selection-light instances in the layout as one additive group behind the merchandise. Their offsets are relative to the chosen nail. Hide only the light group and triangles when nothing is selected.
+
+In BuildTip / ShowTip, place the existing paper and rule below both rows. Remove the tooltip arrow, flipping, vertical shifts and duplicate status or price within the parchment. Show the inspected item first, falling back to the selected item on hover exit. Hide the details when neither exists. Keep the description within its text rectangle, fitting multiple lines as needed. Use dark brown type with dark teal highlights.
+
+In BuildPurchase / RefreshAction keep the button bound to the selected item during inspection. Use the existing button, divider and coin under the new footer geometry. Use textRects.buttonAlone for Equip and Equipped. Use buttonPriced and pricedAction when showing a purchase price. textRects are in board coordinates, so subtract the action group's origin for child offsets. Preserve the existing disabled, affordability and transaction logic.
+
+CHECK
+
+Verify all six items, changing tabs, inspecting one item while another stays selected, selection on an already equipped item, controller focus, insufficient gold and reduced motion. The sample shows Tideglass selected and owned, Pearlwind equipped, Silverwake owned. These are preview states only. No Unity scripts, prefabs, data or saves are included or changed.

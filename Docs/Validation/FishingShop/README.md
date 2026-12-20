@@ -2,6 +2,28 @@
 
 29 November 2026. Validation of the walrus's tackle shop as the Harbor's first screen (`TackleShopView`, `ShopKeeperIdle`, `TackleShopSetup`). The design and art sources are in [UIThemes/FishingShop](../../UIThemes/FishingShop/README.md).
 
+## Six-slot board (20 December 2026)
+
+Six-item categories moved to the six-slot board of the Six Reel Update ([source](../../UIThemes/FishingShop/SixReelUpdate/README.md)); the hooks keep the one-row board. Both checks were extended:
+- **`ValidateAssets`:** passed 366 assertions.
+  - The prefab rests in the one-row arrangement and still matches every fixed layer of `layout.json`.
+  - Every header, footer and priced-action layer of `layout.six.json`, and its balance, name, description, button caption and amount rectangles, is where the six-slot placements put it, with that board's shadows; the caption spans are `buttonPriced` and `buttonAlone`.
+  - Both arrangements carry their layout's tabs, slots, nails, pitch, reach, hit height, reel peg and swing tuning (2.15 degrees, 0.35 sway, 0.016 pop).
+  - The light group is three additive lights at the layout's offsets, right after the wall, hidden by default.
+  - Each slot's status (OWNED, mint check and EQUIPPED, slot coin and price, selection triangles) is bound, hidden by default, outside the swing, never catches the pointer, casts the 2, 3, 0.76 shadow and draws each part at the layout's offset. Reels use the update's cutouts; board art is imported clamped with alpha transparency.
+- **`Begin` (live):** passed 125 assertions in a fresh comparison Play session (bought and equipped tideglass_reel; short of Gold for oakspool_reel).
+  - Rods and reels are on the six-slot board and hooks on the one-row board, with the active tab, rail, details paper and button where each arrangement puts them.
+  - Every reel hangs by its eye 28 px under its peg, inside its fixed hit rectangle, with the fixed stem, the 6, 8, 0.63 shadow and the reel tuning; each status sits at its centre and shows the price (coin and digits centred together), OWNED or EQUIPPED.
+  - Hooks: selecting moves the one-row marker and light; hovering opens the pointer tooltip at the item and leaving closes it.
+  - Reels: selecting pops the reel by at most 1.6% and settles; the triangles frame the status and the light group moves to the selected nail. The details fall back to the selected reel in the fixed panel (no pointer, no price). Inspecting another reel shows its details while the button stays on the selected one. A brushed reel swings within 2.15 degrees.
+  - Keyboard navigation inspects a reel; navigation runs between the two rows and down to the button.
+  - Selecting the equipped reel keeps EQUIPPED framed by the wider triangles, and the button reads EQUIPPED.
+  - Buying turns the status OWNED and offers EQUIP with the caption at `buttonAlone`; equipping fades in the mint EQUIPPED with the flourish (never the one-row cloth), and only one reel shows EQUIPPED. Buying on until a reel is out of reach shows NEED MORE GOLD, keeps its price and buys nothing.
+  - With reduced motion, reels neither pop, sway nor swing, and EQUIPPED shows at once without a flourish. The preference is restored afterwards.
+  - Switching to the hooks restores the one-row tuning. The Black Market hand-off, Back and setting sail behave as before.
+
+`TackleTopBarChecks.Validate` passed 33. This run's captures were not kept.
+
 ## Hanging shop board (19 December 2026)
 
 The stock became the hanging shop board from the Hanging Shop Pack ([source](../../UIThemes/FishingShop/HangingShopPack/README.md)). Both screen checks were rewritten for it:

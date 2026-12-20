@@ -10,16 +10,18 @@ using UnityEngine.UI;
 /// <summary>
 /// The walrus's tackle shop, the first screen of the Harbor: the animated shop scene beside the hanging shop board (the
 /// painted wall from the Hanging Shop Pack, laid out in its 1060 x 1484 board pixels): title and Gold, the Rods / Reels /
-/// Hooks rail with its raised active tab, the category's items hanging by their eyes on nails, the EQUIPPED cloth under the
-/// equipped item, the gold marker and warm light under the selected one, the parchment tooltip for the inspected one, and
-/// the brass purchase button. A category with up to three items hangs them in one row exactly as the pack lays them out; a
-/// larger category hangs a second row below the first, its items shortened to fit, with the badges, marker and tooltip
-/// following each row. Pointing at an item, or reaching it with keyboard/gamepad navigation, inspects it; clicking (or
-/// submitting) selects it for the button. The items swing on their nails (HangingItemSwing) when brushed, bought or
-/// equipped and pop when selected; buying and equipping play their flourishes (ShopStockEffects) and the Gold count rolls
-/// down to a purchase's new balance. All of that is presentation only. It renders the controller's TackleShopRuntime and
-/// forwards purchase and equip commands to the controller; it never decides prices, ownership or affordability. Space (or
-/// the on-screen prompt) hands off to the Harbor's next step (the Black Market, then setting sail).
+/// Hooks rail with its raised active tab, the category's items hanging by their eyes on nails, and the brass purchase
+/// button. The board has two arrangements. A category of up to three items hangs them in one row exactly as the pack lays
+/// them out, with the EQUIPPED cloth under the equipped item, the gold marker and warm light under the selected one and the
+/// parchment tooltip pointing at the inspected one. A larger category (six items) uses the compact six-slot board: a
+/// tighter header, two rows of three, a small status under each item (its price, OWNED or EQUIPPED), gold triangles and a
+/// warm light group around the selected item, and a fixed details panel below both rows naming the inspected item (or the
+/// selected one). Pointing at an item, or reaching it with keyboard/gamepad navigation, inspects it; clicking (or
+/// submitting) selects it for the button. The items swing on their nails (HangingItemSwing, tuned per arrangement) when
+/// brushed, bought or equipped and pop when selected; buying and equipping play their flourishes (ShopStockEffects) and the
+/// Gold count rolls down to a purchase's new balance. All of that is presentation only. It renders the controller's
+/// TackleShopRuntime and forwards purchase and equip commands to the controller; it never decides prices, ownership or
+/// affordability. Space (or the on-screen prompt) hands off to the Harbor's next step (the Black Market, then setting sail).
 /// </summary>
 public sealed class TackleShopView : MonoBehaviour
 {
@@ -30,8 +32,9 @@ public sealed class TackleShopView : MonoBehaviour
         public Button button;
     }
 
-    /// <summary>One slot on the board: its stable hit area, the swing pivoted on the item's eye with the item on it, and the
-    /// nail (stem and head) drawn over the item.</summary>
+    /// <summary>One slot on the board: its stable hit area, the swing pivoted on the item's eye with the item on it, the nail
+    /// (stem and head) drawn over the item, and the six-slot board's status under it (price, OWNED or EQUIPPED, and the
+    /// selection triangles), which never rotates with the item.</summary>
     [Serializable]
     public sealed class Peg
     {
@@ -39,6 +42,14 @@ public sealed class TackleShopView : MonoBehaviour
         public TackleButtonFeedback feedback;
         public HangingItemSwing swing;
         public Image art, stem, nail;
+        public Shadow artShadow, nailShadow;
+        [Tooltip("The six-slot status, centred under the item; its parts are drawn about that centre.")]
+        public RectTransform status;
+        public GameObject owned;
+        public CanvasGroup equipped;
+        public RectTransform price, priceCoin;
+        public TMP_Text priceAmount, priceShadow;
+        public RectTransform selectLeft, selectRight;
     }
 
     /// <summary>How one catalogue item hangs, matched by its stable id: its sprite, its size in board pixels, its pivot (the
@@ -52,50 +63,101 @@ public sealed class TackleShopView : MonoBehaviour
         public Vector2 size, pivot, eye;
     }
 
+    /// <summary>
+    /// One arrangement of the board (board pixels, from the top left): where the tabs and slots are, how the nails and their
+    /// hit areas sit, how far items may reach below their eyes (longer ones are scaled down), the nail head and shadows, how
+    /// far items may swing, the details' highlight colour and the purchase caption's spans.
+    /// </summary>
+    [Serializable]
+    public sealed class Arrangement
+    {
+        public float[] tabCenters = { 233, 524, 817 };
+        [Tooltip("The tab centre the active tab is drawn at; it moves by the open tab's centre minus this.")]
+        public float activeTabCenter = 817;
+        public float[] slotCenters = { 187, 515, 861 };
+        [Tooltip("Board y of the first row's nails, and how far below it the second row hangs.")]
+        public float nailRow = 372, rowPitch = 430;
+        [Tooltip("The furthest an item may reach below its eye; longer items are scaled down.")]
+        public float reach = 360;
+        [Tooltip("A slot's hit area: its width, its top's height above the nail and its height.")]
+        public float slotWidth = 316, slotTopAboveNail = 32, slotHeight = 417;
+        public Sprite nail;
+        [Tooltip("The nail head's size; its top sits nailRise above the nail row.")]
+        public Vector2 nailSize = new Vector2(40, 42);
+        public float nailRise = 21;
+        [Tooltip("The stem's width, and how far it runs past the item's eye.")]
+        public float stemWidth = 22, stemPastEye = 12;
+        [Tooltip("Drop shadows (right, down, black opacity) of the nail head and of the hanging item.")]
+        public Vector3 nailShadow = new Vector3(3, 4, .6f), itemShadow = new Vector3(7, 10, .8f);
+        [Tooltip("The largest swing (degrees), the draught's sway (degrees) and the selection pop's swell.")]
+        public float maxAngle = 11, idleDegrees = .35f, popScale = .1f;
+        public Color emphasis = new Color32(46, 98, 44, 255);
+        [Tooltip("The purchase caption's span (button x) beside the price, and alone when the action has no price.")]
+        public Vector2 labelSpan = new Vector2(62, 676), labelAloneSpan = new Vector2(86, 915);
+    }
+
+    /// <summary>A board element that sits differently in the two arrangements (its top-left anchored position and size in its
+    /// parent, and its drop shadow: right, down, black opacity, none when the opacity is zero).</summary>
+    [Serializable]
+    public sealed class Placement
+    {
+        public RectTransform rect;
+        public Vector2 oneRowPosition, oneRowSize, sixPosition, sixSize;
+        public Shadow shadow;
+        public Vector3 oneRowShadow, sixShadow;
+
+        /// <summary>Moves the element to its place in an arrangement.</summary>
+        public void Apply(bool six)
+        {
+            if (rect == null) return;
+            rect.anchoredPosition = six ? sixPosition : oneRowPosition;
+            rect.sizeDelta = six ? sixSize : oneRowSize;
+            if (shadow != null) SetShadow(shadow, six ? sixShadow : oneRowShadow);
+        }
+    }
+
     [SerializeField] private Tab[] tabs = Array.Empty<Tab>();
     [SerializeField] private Peg[] pegs = Array.Empty<Peg>();
     [SerializeField] private ItemArt[] itemArt = Array.Empty<ItemArt>();
     [SerializeField] private TMP_Text goldLabel, goldShadow;
-    [Header("Board layout (board pixels, from the top left)")]
-    [SerializeField] private float[] tabCenters = { 233, 524, 817 };
-    [SerializeField] private float[] slotCenters = { 187, 515, 861 };
-    [Tooltip("Board y of the first row's nails, and how far below it the second row hangs.")]
-    [SerializeField] private float nailRow = 372, rowPitch = 430;
-    [Tooltip("How far the badges, marker and tooltip rise when two rows hang (the second row's items are shorter).")]
-    [SerializeField] private float twoRowRise = 89;
-    [Tooltip("The furthest an item may reach below its eye with one row, and with two rows; longer items are scaled down.")]
-    [SerializeField] private float reachOneRow = 360, reachTwoRows = 250;
-    [Tooltip("Hit area of a slot: its width, and the top's height above the nail row.")]
-    [SerializeField] private float slotWidth = 316, slotTopAboveNail = 32;
-    [Tooltip("Board y where the EQUIPPED cloth starts with one row; a slot's hit area stops above it.")]
-    [SerializeField] private float badgeTop = 757;
-    [Header("Moving marks (each drawn at the slot or tab the pack shows it at)")]
+    [Header("Arrangements")]
+    [SerializeField] private Arrangement oneRow = new Arrangement();
+    [SerializeField] private Arrangement sixSlots = new Arrangement();
+    [Tooltip("Everything that sits differently on the six-slot board (header, tabs, Gold, details and button).")]
+    [SerializeField] private Placement[] placements = Array.Empty<Placement>();
     [SerializeField] private RectTransform activeTab;
-    [SerializeField] private float activeTabCenter = 817;
+    [Header("One row: moving marks (each drawn at the slot the pack shows it at)")]
     [SerializeField] private RectTransform equippedBadge;
     [SerializeField] private CanvasGroup equippedBadgeGroup;
     [SerializeField] private float equippedCenter = 187;
     [SerializeField] private RectTransform selectedMarker, selectionLight;
     [SerializeField] private float selectedCenter = 515;
-    [Header("Tooltip")]
+    [Header("One row: tooltip")]
     [SerializeField] private RectTransform tip, tipPointer;
     [SerializeField] private float tipPointerCenter = 861;
-    [Tooltip("The pointer's centre (board pixels, y up from the top) under the first row and, flipped, above the second.")]
-    [SerializeField] private Vector2 tipPointerBelow = new Vector2(861.5f, -863), tipPointerAbove = new Vector2(861.5f, -1222);
-    [Tooltip("How far the tooltip drops when the equipped item is inspected (so its pointer clears the cloth), and how far it rises to sit above the second row.")]
-    [SerializeField] private float tipEquippedDrop = 26, tipSecondRowLift = 478;
+    [Tooltip("The pointer's centre (board pixels, y up from the top) under the row.")]
+    [SerializeField] private Vector2 tipPointerBelow = new Vector2(861.5f, -863);
+    [Tooltip("How far the tooltip drops when the equipped item is inspected, so its pointer clears the cloth.")]
+    [SerializeField] private float tipEquippedDrop = 26;
     [SerializeField] private TMP_Text tipName, tipPrice, tipDescription;
     [SerializeField] private Image tipCoin;
     [Tooltip("The price's span (board x) beside the coin, and alone when the item is owned.")]
     [SerializeField] private Vector2 tipPriceSpan = new Vector2(864, 985), tipStatusSpan = new Vector2(770, 985);
-    [SerializeField] private Color emphasis = new Color32(46, 98, 44, 255);
+    [Header("Six slots: statuses and selection")]
+    [Tooltip("Each slot's status centre, from its nail (x right, y down).")]
+    [SerializeField] private Vector2[] statusOffsets = Array.Empty<Vector2>();
+    [Tooltip("Widths of the OWNED and EQUIPPED statuses; the price's width follows its digits.")]
+    [SerializeField] private float ownedWidth = 144, equippedWidth = 219;
+    [Tooltip("The gap between a price's coin and its amount, and between a status and the selection triangles.")]
+    [SerializeField] private float priceGap = 4, triangleGap = 5;
+    [Tooltip("The warm light group behind the selected item, drawn for the nail at lightNail and moved to the selected one.")]
+    [SerializeField] private RectTransform sixLight;
+    [SerializeField] private Vector2 lightNail = new Vector2(204, 274);
     [Header("Purchase")]
     [SerializeField] private Button action, setOut;
     [SerializeField] private CanvasGroup actionFace;
     [SerializeField] private TMP_Text actionLabel, actionPrice;
     [SerializeField] private GameObject actionPriceGroup;
-    [Tooltip("The caption's span (button x) beside the price, and alone when the action has no price.")]
-    [SerializeField] private Vector2 actionLabelSpan = new Vector2(62, 676), actionLabelAloneSpan = new Vector2(86, 915);
     [Header("Flourishes")]
     [SerializeField] private ShopStockEffects effects;
     [Header("Motion")]
@@ -113,20 +175,26 @@ public sealed class TackleShopView : MonoBehaviour
     private int goldFrom, goldTo;
     private float goldRollStart = -1;
     private string notice;
+    /// <summary>The arrangement the board is laid out in: -1 before the first, 0 one row, 1 six slots.</summary>
+    private int arranged = -1;
     private readonly List<TackleShopCatalog.Item> shown = new List<TackleShopCatalog.Item>();
     private readonly List<string> hung = new List<string>();
 
     public bool IsOpen => gameObject.activeSelf;
     public EquipmentSlot Category => category;
     public TackleShopCatalog.Item SelectedItem => selected >= 0 && selected < shown.Count ? shown[selected] : null;
-    /// <summary>The item whose tooltip is showing, or null.</summary>
+    /// <summary>The item under the pointer or keyboard/gamepad focus, or null.</summary>
     public TackleShopCatalog.Item InspectedItem => inspected >= 0 && inspected < shown.Count ? shown[inspected] : null;
+    /// <summary>The item the details describe: the inspected one, or on the six-slot board the selected one when none is.</summary>
+    public TackleShopCatalog.Item DetailedItem => InspectedItem ?? (SixSlots ? SelectedItem : null);
     public Button Action => action;
     public string ActionText => actionLabel != null ? actionLabel.text : "";
-    /// <summary>Slots per row on the board.</summary>
-    public int SlotsPerRow => slotCenters.Length;
-    /// <summary>True while the open category hangs a second row.</summary>
-    public bool TwoRows => shown.Count > SlotsPerRow;
+    /// <summary>True while the open category is laid out on the six-slot board (more items than one row holds).</summary>
+    public bool SixSlots => shown.Count > oneRow.slotCenters.Length;
+    /// <summary>The arrangement the open category is laid out in.</summary>
+    private Arrangement Current => SixSlots ? sixSlots : oneRow;
+    /// <summary>Slots per row in the open arrangement.</summary>
+    public int SlotsPerRow => Current.slotCenters.Length;
 
     /// <summary>Space or a gamepad's Start sets out; Enter stays the UI submit key for the focused shop control.</summary>
     private void Awake()
@@ -151,7 +219,7 @@ public sealed class TackleShopView : MonoBehaviour
     public void Open(FishingRunController owner, Func<bool> continueTo)
     {
         if (owner == null || owner.RunActive) return;
-        controller = owner; continueToNextStep = continueTo; notice = null;
+        controller = owner; continueToNextStep = continueTo; notice = null; arranged = -1;
         gameObject.SetActive(true);
         for (int i = 0; i < tabs.Length; i++)
         {
@@ -169,7 +237,7 @@ public sealed class TackleShopView : MonoBehaviour
     }
 
     /// <summary>Hides the shop (the expedition started); the next Harbor visit reopens it.</summary>
-    public void Close() { gameObject.SetActive(false); controller = null; continueToNextStep = null; hung.Clear(); }
+    public void Close() { gameObject.SetActive(false); controller = null; continueToNextStep = null; hung.Clear(); arranged = -1; }
 
     /// <summary>Opens a category with nothing selected; focus rests on its first item without inspecting it.</summary>
     public void ShowCategory(EquipmentSlot slot)
@@ -204,7 +272,7 @@ public sealed class TackleShopView : MonoBehaviour
             var art = pegs[selected].art.rectTransform;
             var centre = art.TransformPoint(art.rect.center);
             if (bought) { Swing(selected, purchaseSwing); RollGold(before); effects?.Purchase(centre); }
-            else { Swing(selected, equipSwing); effects?.Equip(centre, equippedBadgeGroup); }
+            else { Swing(selected, equipSwing); effects?.Equip(centre, SixSlots ? pegs[selected].equipped : equippedBadgeGroup); }
         }
         if (!action.interactable) Focus(pegs[selected].button);
     }
@@ -244,11 +312,13 @@ public sealed class TackleShopView : MonoBehaviour
         if (shop == null) return;
         Collect();
         if (selected >= shown.Count) selected = -1;
+        Arrange();
         if (goldRollStart < 0) SetGold(controller.TotalGold);
         else goldTo = controller.TotalGold;
-        if (activeTab != null && (int)category < tabCenters.Length)
-            activeTab.anchoredPosition = new Vector2(tabCenters[(int)category] - activeTabCenter, 0);
-        for (int i = 0; i < pegs.Length; i++) RefreshPeg(pegs[i], i);
+        var layout = Current;
+        if (activeTab != null && (int)category < layout.tabCenters.Length)
+            activeTab.anchoredPosition = new Vector2(layout.tabCenters[(int)category] - layout.activeTabCenter, 0);
+        for (int i = 0; i < pegs.Length; i++) RefreshPeg(pegs[i], i, shop);
         RefreshMarks(shop);
         RefreshAction(shop);
         ShowTip();
@@ -256,25 +326,39 @@ public sealed class TackleShopView : MonoBehaviour
     }
 
     /// <summary>
-    /// One slot: the item hanging by its eye from the slot's nail (hidden when the category has no item here), shortened
-    /// uniformly when it would reach past its row, and its hit area covering the slot from the nail down to the badges.
+    /// Lays the board out for the open category's arrangement when it changes: moves everything that sits differently (the
+    /// header, tabs, Gold, details and button) and tunes how far the items swing, sway and pop.
     /// </summary>
-    private void RefreshPeg(Peg peg, int index)
+    private void Arrange()
+    {
+        int next = SixSlots ? 1 : 0;
+        if (next == arranged) return;
+        arranged = next;
+        foreach (var placement in placements) placement.Apply(next == 1);
+        var layout = Current;
+        foreach (var peg in pegs) peg.swing?.Tune(layout.maxAngle, layout.idleDegrees, layout.popScale);
+    }
+
+    /// <summary>
+    /// One slot: the item hanging by its eye from the slot's nail (hidden when the category has no item here), shortened
+    /// uniformly when it would reach past the arrangement's limit, its fixed hit area, the nail over it, and on the six-slot
+    /// board its status underneath.
+    /// </summary>
+    private void RefreshPeg(Peg peg, int index, TackleShopRuntime shop)
     {
         bool has = index < shown.Count;
         peg.button.gameObject.SetActive(has);
         if (!has) return;
-        int row = index / SlotsPerRow, column = index % SlotsPerRow;
-        bool twoRows = TwoRows;
+        var layout = Current;
+        int perRow = layout.slotCenters.Length, row = index / perRow, column = index % perRow;
         var root = (RectTransform)peg.button.transform;
-        float nail = nailRow + row * rowPitch;
-        float bottom = twoRows ? badgeTop - twoRowRise + row * rowPitch : badgeTop;
-        root.anchoredPosition = new Vector2(slotCenters[column], -(nail - slotTopAboveNail));
-        root.sizeDelta = new Vector2(slotWidth, bottom - nail + slotTopAboveNail);
+        float nail = layout.nailRow + row * layout.rowPitch;
+        root.anchoredPosition = new Vector2(layout.slotCenters[column], -(nail - layout.slotTopAboveNail));
+        root.sizeDelta = new Vector2(layout.slotWidth, layout.slotHeight);
         var art = Art(shown[index].Id);
         Vector2 size = art != null ? art.size : Vector2.zero, eye = art != null ? art.eye : Vector2.zero;
-        float reach = size.y * (art != null ? art.pivot.y : 0), limit = twoRows ? reachTwoRows : reachOneRow;
-        float scale = reach > limit ? limit / reach : 1;
+        float reach = size.y * (art != null ? art.pivot.y : 0);
+        float scale = reach > layout.reach ? layout.reach / reach : 1;
         while (hung.Count <= index) hung.Add(null);
         if (hung[index] != shown[index].Id)
         {
@@ -283,40 +367,94 @@ public sealed class TackleShopView : MonoBehaviour
             peg.swing?.Rehang(reach * scale);
         }
         peg.art.sprite = art?.sprite; peg.art.enabled = art?.sprite != null;
+        if (peg.artShadow != null) SetShadow(peg.artShadow, layout.itemShadow);
         var swing = (RectTransform)peg.art.rectTransform.parent;
-        swing.anchoredPosition = new Vector2(eye.x, -(slotTopAboveNail + eye.y));
+        swing.anchoredPosition = new Vector2(eye.x, -(layout.slotTopAboveNail + eye.y));
         peg.art.rectTransform.pivot = art != null ? art.pivot : new Vector2(.5f, .5f);
         peg.art.rectTransform.anchoredPosition = Vector2.zero;
         peg.art.rectTransform.sizeDelta = size * scale;
-        // The stem runs from just under the nail head to just below the eye; the head sits on the nail row.
-        var stem = peg.stem.rectTransform; stem.anchoredPosition = new Vector2(eye.x, stem.anchoredPosition.y);
-        stem.sizeDelta = new Vector2(stem.sizeDelta.x, Mathf.Max(0, eye.y + 12));
-        var head = peg.nail.rectTransform; head.anchoredPosition = new Vector2(eye.x, head.anchoredPosition.y);
+        // The stem runs from just under the nail head to just below the eye; the head sits on the nail row. Neither swings.
+        var stem = peg.stem.rectTransform;
+        stem.anchoredPosition = new Vector2(eye.x, -(layout.slotTopAboveNail + 2));
+        stem.sizeDelta = new Vector2(layout.stemWidth, Mathf.Max(0, eye.y + layout.stemPastEye));
+        var head = peg.nail.rectTransform;
+        if (layout.nail != null) peg.nail.sprite = layout.nail;
+        head.anchoredPosition = new Vector2(eye.x, -(layout.slotTopAboveNail - layout.nailRise));
+        head.sizeDelta = layout.nailSize;
+        if (peg.nailShadow != null) SetShadow(peg.nailShadow, layout.nailShadow);
+        RefreshStatus(peg, index, shop);
     }
 
     /// <summary>
-    /// The board's moving marks: the active tab over the open category, the EQUIPPED cloth under the equipped item, and the
-    /// gold marker and warm light under the selected one (the light stays and the marker hides when the selected item is
-    /// the equipped one, so it never overlaps the cloth).
+    /// The six-slot status under an item (hidden on the one-row board): EQUIPPED (the mint check and lettering, which take
+    /// precedence), OWNED, or the coin and the live price centred together as one unit. The gold triangles point in at it
+    /// from just outside, over any status, while the item is selected.
+    /// </summary>
+    private void RefreshStatus(Peg peg, int index, TackleShopRuntime shop)
+    {
+        if (peg.status == null) return;
+        bool show = SixSlots && index < statusOffsets.Length;
+        peg.status.gameObject.SetActive(show);
+        if (!show) return;
+        var offset = statusOffsets[index];
+        peg.status.anchoredPosition = new Vector2(offset.x, -(Current.slotTopAboveNail + offset.y));
+        var item = shown[index];
+        bool equipped = shop.IsEquipped(item.Id), owned = shop.Owns(item.Id);
+        peg.equipped.gameObject.SetActive(equipped);
+        peg.owned.SetActive(owned && !equipped);
+        peg.price.gameObject.SetActive(!owned);
+        float width = equipped ? equippedWidth : ownedWidth;
+        if (!owned)
+        {
+            string amount = item.Price.ToString();
+            peg.priceAmount.text = amount; if (peg.priceShadow != null) peg.priceShadow.text = amount;
+            float digits = Mathf.Ceil(peg.priceAmount.GetPreferredValues(amount).x), coin = peg.priceCoin.sizeDelta.x;
+            width = coin + priceGap + digits;
+            float left = -width / 2;
+            peg.priceCoin.anchoredPosition = new Vector2(left, peg.priceCoin.anchoredPosition.y);
+            foreach (var text in new[] { peg.priceAmount, peg.priceShadow })
+            {
+                if (text == null) continue;
+                var rect = text.rectTransform; float shift = text == peg.priceShadow ? 2 : 0;
+                rect.anchoredPosition = new Vector2(left + coin + priceGap + shift, rect.anchoredPosition.y);
+                rect.sizeDelta = new Vector2(digits, rect.sizeDelta.y);
+            }
+        }
+        bool chosen = index == selected;
+        peg.selectLeft.gameObject.SetActive(chosen); peg.selectRight.gameObject.SetActive(chosen);
+        if (chosen)
+        {
+            peg.selectLeft.anchoredPosition = new Vector2(-width / 2 - triangleGap - peg.selectLeft.sizeDelta.x, peg.selectLeft.anchoredPosition.y);
+            peg.selectRight.anchoredPosition = new Vector2(width / 2 + triangleGap, peg.selectRight.anchoredPosition.y);
+        }
+    }
+
+    /// <summary>
+    /// The board's moving marks. One row: the EQUIPPED cloth under the equipped item, and the gold marker and warm light under
+    /// the selected one (the light stays and the marker hides when the selected item is the equipped one, so it never
+    /// overlaps the cloth). Six slots: only the warm light group, behind the selected item (its status shows the rest).
     /// </summary>
     private void RefreshMarks(TackleShopRuntime shop)
     {
+        bool six = SixSlots, chosen = selected >= 0;
         int equipped = shown.FindIndex(item => shop.IsEquipped(item.Id));
-        equippedBadge.gameObject.SetActive(equipped >= 0);
-        if (equipped >= 0) equippedBadge.anchoredPosition = Mark(equipped, equippedCenter);
-        bool chosen = selected >= 0;
-        selectionLight.gameObject.SetActive(chosen);
-        selectedMarker.gameObject.SetActive(chosen && selected != equipped);
-        if (chosen) selectionLight.anchoredPosition = selectedMarker.anchoredPosition = Mark(selected, selectedCenter);
+        equippedBadge.gameObject.SetActive(!six && equipped >= 0);
+        if (!six && equipped >= 0) equippedBadge.anchoredPosition = Mark(equipped, equippedCenter);
+        selectionLight.gameObject.SetActive(!six && chosen);
+        selectedMarker.gameObject.SetActive(!six && chosen && selected != equipped);
+        if (!six && chosen) selectionLight.anchoredPosition = selectedMarker.anchoredPosition = Mark(selected, selectedCenter);
+        if (sixLight == null) return;
+        sixLight.gameObject.SetActive(six && chosen);
+        if (six && chosen)
+        {
+            int perRow = sixSlots.slotCenters.Length;
+            var nail = new Vector2(sixSlots.slotCenters[selected % perRow], sixSlots.nailRow + selected / perRow * sixSlots.rowPitch);
+            sixLight.anchoredPosition = new Vector2(nail.x - lightNail.x, -(nail.y - lightNail.y));
+        }
     }
 
-    /// <summary>Where a mark drawn at a reference slot moves to for an item: across to its slot, down to its row.</summary>
-    private Vector2 Mark(int index, float referenceCenter)
-    {
-        int row = index / SlotsPerRow;
-        float drop = TwoRows ? row * rowPitch - twoRowRise : 0;
-        return new Vector2(slotCenters[index % SlotsPerRow] - referenceCenter, -drop);
-    }
+    /// <summary>Where a one-row mark drawn at a reference slot moves to for an item: across to its slot.</summary>
+    private Vector2 Mark(int index, float referenceCenter) => new Vector2(oneRow.slotCenters[index % oneRow.slotCenters.Length] - referenceCenter, 0);
 
     /// <summary>
     /// The purchase button, bound to the selected item: BUY with its price, EQUIP when owned, EQUIPPED, the Gold shortfall,
@@ -338,41 +476,47 @@ public sealed class TackleShopView : MonoBehaviour
         bool priced = has && !owned && shop.CanEdit;
         actionPriceGroup.SetActive(priced);
         actionPrice.text = has ? item.Price.ToString() : "";
-        Span(actionLabel.rectTransform, priced ? actionLabelSpan : actionLabelAloneSpan);
+        Span(actionLabel.rectTransform, priced ? Current.labelSpan : Current.labelAloneSpan);
     }
 
     /// <summary>
-    /// The parchment tooltip for the inspected item: its name, price (or whether it is owned or equipped) and ability, the
-    /// amounts picked out in green. Its body stays put while its pointer moves to the item; with two rows it hangs under
-    /// the first row's items and, flipped, above the second row's. It drops a little for the equipped item so its pointer
-    /// clears the cloth.
+    /// The item details: its name and ability, the amounts picked out in the arrangement's highlight colour. One row: the
+    /// parchment tooltip for the inspected item, with its price (or whether it is owned or equipped), its body fixed while
+    /// its pointer moves to the item, dropping a little for the equipped item so its pointer clears the cloth. Six slots: the
+    /// fixed panel below both rows, for the inspected item or else the selected one, with no pointer and no price (each
+    /// item's status shows that).
     /// </summary>
     private void ShowTip()
     {
-        var item = InspectedItem; var shop = controller?.TackleShop;
+        var item = DetailedItem; var shop = controller?.TackleShop;
         tip.gameObject.SetActive(item != null && shop != null);
         if (item == null || shop == null) return;
-        bool owned = shop.Owns(item.Id), equipped = shop.IsEquipped(item.Id);
+        bool six = SixSlots, owned = shop.Owns(item.Id), equipped = shop.IsEquipped(item.Id);
         tipName.text = item.DisplayName.ToUpperInvariant();
         tipDescription.text = Emphasize(item.Description);
-        tipCoin.gameObject.SetActive(!owned);
+        tipPointer.gameObject.SetActive(!six);
+        tipPrice.gameObject.SetActive(!six);
+        tipCoin.gameObject.SetActive(!six && !owned);
+        if (six) { tip.anchoredPosition = Vector2.zero; return; }
         tipPrice.text = equipped ? "EQUIPPED" : owned ? "OWNED" : item.Price.ToString();
         Span(tipPrice.rectTransform, owned ? tipStatusSpan : tipPriceSpan);
-        int row = inspected / SlotsPerRow;
-        bool above = row > 0;
-        float drop = above ? -tipSecondRowLift : (TwoRows ? -twoRowRise : 0) + (equipped ? tipEquippedDrop : 0);
-        tip.anchoredPosition = new Vector2(0, -drop);
-        float x = slotCenters[inspected % SlotsPerRow] - tipPointerCenter;
-        var rest = above ? tipPointerAbove : tipPointerBelow;
-        tipPointer.anchoredPosition = new Vector2(rest.x + x, rest.y);
-        tipPointer.localScale = new Vector3(1, above ? -1 : 1, 1);
+        tip.anchoredPosition = new Vector2(0, -(equipped ? tipEquippedDrop : 0));
+        float x = oneRow.slotCenters[inspected % oneRow.slotCenters.Length] - tipPointerCenter;
+        tipPointer.anchoredPosition = new Vector2(tipPointerBelow.x + x, tipPointerBelow.y);
+    }
+
+    /// <summary>Sets a drop shadow (right, down, black opacity); zero opacity turns it off.</summary>
+    private static void SetShadow(Shadow shadow, Vector3 value)
+    {
+        shadow.enabled = value.z > 0;
+        shadow.effectDistance = new Vector2(value.x, -value.y); shadow.effectColor = new Color(0, 0, 0, value.z);
     }
 
     /// <summary>Picks out an ability's signed amounts and percentages (+1, 50%, with "sale value" after them) in the tooltip's green.</summary>
     private string Emphasize(string text)
     {
         if (string.IsNullOrEmpty(text)) return "";
-        string hex = ColorUtility.ToHtmlStringRGB(emphasis);
+        string hex = ColorUtility.ToHtmlStringRGB(Current.emphasis);
         return Amount.Replace(text, match => "<color=#" + hex + ">" + match.Value + "</color>");
     }
 

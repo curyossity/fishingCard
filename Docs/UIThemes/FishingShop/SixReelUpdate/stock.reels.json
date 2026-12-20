@@ -1,0 +1,106 @@
+{
+  "items": [
+    {
+      "id": "tideglass_reel",
+      "sprite": "Board/Reels/tideglass",
+      "size": [
+        324,
+        280
+      ],
+      "pivot": [
+        0.462963,
+        0.9142857
+      ],
+      "eye": [
+        0,
+        28
+      ],
+      "interim": false
+    },
+    {
+      "id": "clockwork_reel",
+      "sprite": "Board/Reels/clockwork",
+      "size": [
+        324,
+        280
+      ],
+      "pivot": [
+        0.462963,
+        0.9142857
+      ],
+      "eye": [
+        0,
+        28
+      ],
+      "interim": false
+    },
+    {
+      "id": "pearlwind_reel",
+      "sprite": "Board/Reels/pearlwind",
+      "size": [
+        324,
+        280
+      ],
+      "pivot": [
+        0.462963,
+        0.9142857
+      ],
+      "eye": [
+        0,
+        28
+      ],
+      "interim": false
+    },
+    {
+      "id": "oakspool_reel",
+      "sprite": "Board/Reels/oakspool",
+      "size": [
+        324,
+        280
+      ],
+      "pivot": [
+        0.462963,
+        0.9142857
+      ],
+      "eye": [
+        0,
+        28
+      ],
+      "interim": false
+    },
+    {
+      "id": "silverwake_reel",
+      "sprite": "Board/Reels/silverwake",
+      "size": [
+        324,
+        280
+      ],
+      "pivot": [
+        0.462963,
+        0.9142857
+      ],
+      "eye": [
+        0,
+        28
+      ],
+      "interim": false
+    },
+    {
+      "id": "emberline_reel",
+      "sprite": "Board/Reels/emberline",
+      "size": [
+        324,
+        280
+      ],
+      "pivot": [
+        0.462963,
+        0.9142857
+      ],
+      "eye": [
+        0,
+        28
+      ],
+      "interim": false
+    }
+  ]
+}
