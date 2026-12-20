@@ -51,11 +51,8 @@ public static class TackleShopSetup
     private const float SlotWidth = 316, SlotTopAboveNail = 32;
     /// <summary>Slots on the board: two rows of three on the six-slot board.</summary>
     public const int Slots = 6;
-    /// <summary>The six-slot board's fixed nail stem, from just under the nail: its width and height (board px).</summary>
-    private const float SixStemWidth = 20, SixStemHeight = 32;
-    /// <summary>The six-slot board's peg head (Hardware/reel-peg) as drawn, and how far its top rises above the nail.</summary>
-    private static readonly Vector2 SixPegSize = new Vector2(42, 44);
-    private const float SixPegRise = 21;
+    /// <summary>How far the six-slot board's fixed nail stem runs below the nail (board px), just past the reels' eyes.</summary>
+    private const float SixStemHeight = 32;
     /// <summary>Drop shadows (right, down, opacity) of the six-slot board's statuses, peg heads and items.</summary>
     private static readonly float[] StatusShadow = { 2, 3, .76f }, SixItemShadow = { 6, 8, .63f };
     /// <summary>Sprite Editor borders (left, bottom, right, top) of the pack's resizable parts, in source pixels.</summary>
@@ -615,10 +612,10 @@ public static class TackleShopSetup
         var slots = view.FindProperty("sixSlots");
         Arrangement(slots, six.tabCenters, six.activeTabCenter, six.slotCenters, six.nailRow, six.rowPitch, six.reachTwoRows,
             six.slotWidth, six.slotTopAboveNail, six.slotHeight);
-        // The reel peg is centred over the stem with its top nailRise above the nail; the stem stays fixed from just under
-        // the nail to SixStemHeight below it, past the eye.
-        Hardware(slots, Art("Board/Hardware/reel-peg"), SixPegSize, SixPegRise, SixStemWidth, SixStemHeight - eye,
-            new Vector3(StatusShadow[0], StatusShadow[1], StatusShadow[2]), new Vector3(SixItemShadow[0], SixItemShadow[1], SixItemShadow[2]));
+        // The six-slot board uses the hooks' own nail (the pack's head, stem width and head shadow), not the update's reel
+        // peg; its stem stays fixed from just under the nail to SixStemHeight below it, past the eye.
+        Hardware(slots, Art("Board/Hardware/nail-head"), head.size, nailRow - head.y, art.Bounds("Hardware/nail-stem").width, SixStemHeight - eye,
+            new Vector3(3, 4, .6f), new Vector3(SixItemShadow[0], SixItemShadow[1], SixItemShadow[2]));
         Motion(slots, six.motion.maxAngle, six.motion.idleDegrees, six.motion.popScale, SixEmphasis);
         float[] priced = six.textRects.buttonPriced, alone = six.textRects.buttonAlone;
         slots.FindPropertyRelative("labelSpan").vector2Value = new Vector2(priced[0] - sixButton, priced[0] + priced[2] - sixButton);

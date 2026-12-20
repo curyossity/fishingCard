@@ -35,6 +35,9 @@ adds the six reels' board art and a six-slot arrangement of the board for six-it
 - **Selection.** At the owner's request (20 December 2026) the selected item has no glow behind it on either board: the
   update's three-light group and the pack's single selection light are not drawn. The gold triangles bob 3 board px up and
   down over 1.1 s instead, and hold still with reduced motion.
+- **Nails.** Also at the owner's request (20 December 2026), rods and reels hang from the same nail as the hooks (the
+  pack's `Hardware/nail-head` and its 22 px stem, kept 32 px long); the update's `Hardware/reel-peg` is imported but not
+  drawn.
 - **Details panel.** The highlight in the six-slot details is dark teal (17, 74, 62). As on the one-row board, it picks out
   only amounts and percentages, so it does not highlight words such as "Unknown" the way the preview does.
 

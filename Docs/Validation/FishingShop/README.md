@@ -2,6 +2,12 @@
 
 29 November 2026. Validation of the walrus's tackle shop as the Harbor's first screen (`TackleShopView`, `ShopKeeperIdle`, `TackleShopSetup`). The design and art sources are in [UIThemes/FishingShop](../../UIThemes/FishingShop/README.md).
 
+## Hooks' nails on every board (20 December 2026)
+
+Rods and reels went back to the hooks' nail (the pack's head and stem) instead of the update's reel peg.
+- **`ValidateAssets`:** passed 359 assertions; the six-slot arrangement uses `Hardware/nail-head`.
+- **`Begin` (live):** passed 117 assertions. Each reel's nail head is 40 x 42 with the 3, 4, 0.6 shadow, over a fixed 22 x 32 stem. The run bought nothing, so the save leak below was not reproduced; the save read the same before, during and after the run.
+
 ## No selection glow, bobbing triangles (20 December 2026)
 
 The glow behind the selected item was removed from both boards, and the six-slot selection triangles now bob gently.

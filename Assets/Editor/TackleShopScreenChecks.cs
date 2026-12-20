@@ -117,7 +117,7 @@ public static class TackleShopScreenChecks
             && sixSlots.FindPropertyRelative("slotTopAboveNail").floatValue == six.slotTopAboveNail && sixSlots.FindPropertyRelative("slotHeight").floatValue == six.slotHeight
             && sixSlots.FindPropertyRelative("maxAngle").floatValue == six.motion.maxAngle && sixSlots.FindPropertyRelative("idleDegrees").floatValue == six.motion.idleDegrees
             && sixSlots.FindPropertyRelative("popScale").floatValue == six.motion.popScale
-            && AssetDatabase.GetAssetPath(sixSlots.FindPropertyRelative("nail").objectReferenceValue) == TackleShopSetup.BoardRoot + "Hardware/reel-peg.png",
+            && AssetDatabase.GetAssetPath(sixSlots.FindPropertyRelative("nail").objectReferenceValue) == TackleShopSetup.BoardRoot + "Hardware/nail-head.png",
             "The six-slot arrangement is not layout.six.json's.");
         // The selected item has no glow behind it on either board: the pack's selection light is never drawn.
         Check(!images.Any(i => i.sprite != null && i.sprite.name == "selection-light") && view.FindProperty("selectionLight") == null && view.FindProperty("sixLight") == null,
@@ -331,12 +331,13 @@ public static class TackleShopScreenChecks
                     Check(!peg.status.gameObject.activeSelf && Mathf.Approximately(peg.swing.MaxAngle, 11), "A one-row slot shows a six-slot status or keeps the six-slot swing.");
                     continue;
                 }
-                // Six slots: the fixed hit area, the reel peg over a fixed stem, the item's shadow, the gentle swing tuning,
+                // Six slots: the fixed hit area, the hooks' nail over a fixed stem, the item's shadow, the gentle swing tuning,
                 // and the status for the item's state at its centre.
                 var stem = BoardRect(board, peg.stem.rectTransform);
                 Check(Near(BoardRect(board, (RectTransform)peg.button.transform), Box(six.pegs[i].hit), .6f)
-                    && Near(stem, new Rect(nail.x - 10, nail.y + 2, 20, 32), .6f) && peg.nail.sprite.name == "reel-peg"
-                    && Near(BoardRect(board, peg.nail.rectTransform), new Rect(nail.x - 21, nail.y - 21, 42, 44), .6f)
+                    && Near(stem, new Rect(nail.x - 11, nail.y + 2, 22, 32), .6f) && peg.nail.sprite.name == "nail-head"
+                    && Near(BoardRect(board, peg.nail.rectTransform), new Rect(nail.x - 20, nail.y - 21, 40, 42), .6f)
+                    && peg.nailShadow.effectDistance == new Vector2(3, -4) && Mathf.Approximately(peg.nailShadow.effectColor.a, .6f)
                     && peg.artShadow.effectDistance == new Vector2(6, -8) && Mathf.Approximately(peg.artShadow.effectColor.a, .63f)
                     && peg.swing.MaxAngle == six.motion.maxAngle && peg.swing.IdleDegrees == six.motion.idleDegrees && peg.swing.PopScale == six.motion.popScale,
                     expected[i].Id + "'s slot is not laid out and tuned as layout.six.json's.");
