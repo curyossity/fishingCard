@@ -18,7 +18,7 @@ using UnityEngine.UI;
 /// onto the stage beside the walrus. Board/stock.json (Tools/Art/make_shop_board_stock.py) says how each catalogue item
 /// hangs. Categories of more than three items use the six-slot board from the Six Reel Update
 /// (Docs/UIThemes/FishingShop/SixReelUpdate): layout.six.json gives its compact header, two rows of nails, the per-slot
-/// statuses, the selection light group and the fixed details panel; the builder records where each shared element sits in
+/// statuses and selection triangles, and the fixed details panel; the builder records where each shared element sits in
 /// both arrangements and the view moves them. Idempotent; TackleApparatusSetup.Install re-applies the scene binding when the game scene is regenerated.
 /// </summary>
 public static class TackleShopSetup
@@ -80,7 +80,7 @@ public static class TackleShopSetup
 #pragma warning disable 0649
     [Serializable] private sealed class BoardLayout { public float[] tabCenters, slotCenters; public BoardLayer[] layers; }
     /// <summary>layout.six.json, as far as JsonUtility reads it (the statuses' parts and the light offsets are mixed or nested
-    /// arrays, read by SixPart and SixLights).</summary>
+    /// arrays, read by SixPart).</summary>
     [Serializable] private sealed class SixLayout
     {
         public float[] tabCenters, slotCenters;
@@ -202,17 +202,6 @@ public static class TackleShopSetup
         return new Rect(Value(1), Value(2), Value(3), Value(4));
     }
 
-    /// <summary>The selection light group's rectangles from layout.six.json, relative to the selected nail (x, y down).</summary>
-    public static Rect[] SixLights()
-    {
-        string json = JsonText(SixLayoutPath);
-        int start = json.IndexOf("\"lightOffsets\"", StringComparison.Ordinal), end = json.IndexOf("\"lightReference\"", StringComparison.Ordinal);
-        if (start < 0 || end < start) throw new InvalidOperationException("layout.six.json has no selection light offsets.");
-        return Regex.Matches(json.Substring(start, end - start), @"\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]")
-            .Cast<Match>().Select(m => new Rect(F(m, 1), F(m, 2), F(m, 3), F(m, 4))).ToArray();
-        float F(Match m, int i) => float.Parse(m.Groups[i].Value, System.Globalization.CultureInfo.InvariantCulture);
-    }
-
     private static Rect R(float[] r) => new Rect(r[0], r[1], r[2], r[3]);
 
     // ------------------------------------------------------------------------------------------------------------- screen
@@ -247,11 +236,9 @@ public static class TackleShopSetup
             var art = new Placer(new BoardArt(layout), new BoardArt(sixLayers), view.FindProperty("placements"));
             BuildHeader(board, art, six, view);
             BuildTabs(board, art, layout, six, view);
-            var light = Group(board, "Selection light");
-            Additive(art.One.Image(light, "Light", "States/selection-light"));
             var pegs = view.FindProperty("pegs"); pegs.arraySize = Slots;
             for (int i = 0; i < pegs.arraySize; i++) BuildPeg(board, art.One, layout, six, i, pegs.GetArrayElementAtIndex(i));
-            BuildMarks(board, art.One, light, view);
+            BuildMarks(board, art.One, view);
             BuildTip(board, art, six, view);
             BuildPurchase(board, art, six, view);
             BuildEffects(shop, view);
@@ -374,22 +361,11 @@ public static class TackleShopSetup
     private static RectTransform Group(Transform board, string name) => Rect(board, name, new Rect(0, 0, BoardSize.x, BoardSize.y));
 
     /// <summary>
-    /// The wall; the six-slot board's selection light group (three additive lights drawn for the first nail, behind the tabs
-    /// and every item, moved by the view to the selected nail); the crossed hooks, title lettering and coin stack; and the
-    /// Gold balance (live, right-aligned, after the coin stack), each placed for both arrangements.
+    /// The wall, the crossed hooks, title lettering and coin stack, and the Gold balance (live, right-aligned, after the coin stack), each placed for both arrangements.
     /// </summary>
     private static void BuildHeader(RectTransform board, Placer art, SixLayout six, SerializedObject view)
     {
         art.One.Image(board, "Wall", "Wall/wood-and-float");
-        var sixLight = Group(board, "Selection light (six slots)");
-        var nail = new Vector2(six.pegs[0].nail[0], six.pegs[0].nail[1]);
-        var lights = SixLights();
-        for (int i = 0; i < lights.Length; i++)
-            Additive(Image(sixLight, "Light " + (i + 1), Art("Board/States/selection-light"),
-                new Rect(nail.x + lights[i].x, nail.y + lights[i].y, lights[i].width, lights[i].height)));
-        sixLight.gameObject.SetActive(false);
-        Bind(view, "sixLight", sixLight);
-        view.FindProperty("lightNail").vector2Value = nail;
         art.Image(board, "Crossed hooks", "Header/crossed-hooks");
         art.Image(board, "Title", "Lettering/shop-title");
         art.Image(board, "Coin stack", "Header/coin-stack");
@@ -529,10 +505,10 @@ public static class TackleShopSetup
 
     /// <summary>
     /// The one-row board's EQUIPPED cloth (cloth, check and lettering on one non-blocking group) and selected marker, each
-    /// drawn where the pack shows it (under the first and middle slots) and moved by the view; the selection light was built
-    /// behind the items.
+    /// drawn where the pack shows it (under the first and middle slots) and moved by the view. The selected item has no glow
+    /// behind it: the pack's selection light is not drawn.
     /// </summary>
-    private static void BuildMarks(RectTransform board, BoardArt art, RectTransform light, SerializedObject view)
+    private static void BuildMarks(RectTransform board, BoardArt art, SerializedObject view)
     {
         var badge = Group(board, "Equipped");
         var badgeGroup = badge.gameObject.AddComponent<CanvasGroup>(); badgeGroup.blocksRaycasts = badgeGroup.interactable = false;
@@ -542,9 +518,9 @@ public static class TackleShopSetup
         badge.gameObject.SetActive(false);
         var marker = Group(board, "Selected");
         art.Image(marker, "Marker", "States/selected");
-        marker.gameObject.SetActive(false); light.gameObject.SetActive(false);
+        marker.gameObject.SetActive(false);
         Bind(view, "equippedBadge", badge); Bind(view, "equippedBadgeGroup", badgeGroup);
-        Bind(view, "selectedMarker", marker); Bind(view, "selectionLight", light);
+        Bind(view, "selectedMarker", marker);
     }
 
     /// <summary>
@@ -654,6 +630,7 @@ public static class TackleShopSetup
         view.FindProperty("equippedWidth").floatValue = six.statuses.equipped.width;
         view.FindProperty("priceGap").floatValue = SixPart("amount").x - SixPart("Money/slot-coin").xMax;
         view.FindProperty("triangleGap").floatValue = six.selection.gap;
+        view.FindProperty("triangleTop").floatValue = -six.selection.offsetY;
         view.FindProperty("equippedCenter").floatValue = layout.slotCenters[0];
         view.FindProperty("selectedCenter").floatValue = layout.slotCenters[1];
         view.FindProperty("tipPointerCenter").floatValue = layout.slotCenters[2];

@@ -16,8 +16,7 @@ using UnityEngine.InputSystem.LowLevel;
 /// Harbor binding. Live (fresh comparison Play session): the shop opens first, renders the controller's catalogue and
 /// wallet, hangs each category's items by their eyes on the nails (the hooks exactly where the pack places them in one row,
 /// six-item categories on the six-slot board at layout.six.json's nails, hit areas and statuses), moves the active tab, shows
-/// each slot's price, OWNED or EQUIPPED, marks the selection (one row: marker and light; six slots: triangles and the light
-/// group), keeps the details on the inspected item while the button stays on the selected one, opens details on hover or
+/// each slot's price, OWNED or EQUIPPED, marks the selection (one row: the marker; six slots: the triangles; never a glow), keeps the details on the inspected item while the button stays on the selected one, opens details on hover or
 /// keyboard navigation (never on a click alone), purchases and equips or reports the shortfall, holds still with reduced
 /// motion, opens the Black Market on Space without stacking steps, returns to the shop on Back and closes when the expedition
 /// starts. The progression save and the reduced-motion preference are backed up first and restored afterwards, so the check
@@ -41,8 +40,8 @@ public static class TackleShopScreenChecks
         Check(canvas.renderMode == RenderMode.ScreenSpaceOverlay && canvas.sortingOrder > 80 && canvas.sortingOrder < 400,
             "The shop canvas must sit above the Harbor and phase canvases and below the transition and preparation layers.");
         var view = new SerializedObject(prefab.GetComponent<TackleShopView>());
-        foreach (string field in new[] { "goldLabel", "goldShadow", "activeTab", "equippedBadge", "equippedBadgeGroup", "selectedMarker", "selectionLight",
-                     "tip", "tipPointer", "tipName", "tipPrice", "tipDescription", "tipCoin", "sixLight", "action", "setOut", "actionFace", "actionLabel",
+        foreach (string field in new[] { "goldLabel", "goldShadow", "activeTab", "equippedBadge", "equippedBadgeGroup", "selectedMarker",
+                     "tip", "tipPointer", "tipName", "tipPrice", "tipDescription", "tipCoin", "action", "setOut", "actionFace", "actionLabel",
                      "actionPrice", "actionPriceGroup", "effects" })
             Check(view.FindProperty(field).objectReferenceValue != null, "Shop field is unbound: " + field);
         // The board: the pack's 1060 x 1484 board scaled uniformly onto its place beside the walrus.
@@ -61,7 +60,7 @@ public static class TackleShopScreenChecks
         var used = new HashSet<UnityEngine.UI.Image>();
         foreach (var layer in layout.layers)
         {
-            if (layer.sprite.StartsWith("Sample Text/") || layer.sprite.StartsWith("Pointer/") || layer.sprite.StartsWith("Hooks/") || layer.sprite.StartsWith("Hardware/")) continue;
+            if (layer.sprite.StartsWith("Sample Text/") || layer.sprite.StartsWith("Pointer/") || layer.sprite == "States/selection-light" || layer.sprite.StartsWith("Hooks/") || layer.sprite.StartsWith("Hardware/")) continue;
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(TackleShopSetup.BoardRoot + layer.sprite + ".png");
             var expected = Box(layer.rect);
             var match = images.FirstOrDefault(i => !used.Contains(i) && i.sprite == sprite && Near(LaidOutRect(board, i.rectTransform), expected));
@@ -120,18 +119,9 @@ public static class TackleShopScreenChecks
             && sixSlots.FindPropertyRelative("popScale").floatValue == six.motion.popScale
             && AssetDatabase.GetAssetPath(sixSlots.FindPropertyRelative("nail").objectReferenceValue) == TackleShopSetup.BoardRoot + "Hardware/reel-peg.png",
             "The six-slot arrangement is not layout.six.json's.");
-        // The six-slot light group: three additive lights drawn for the first nail, right after the wall (behind the tabs
-        // and every item), hidden until something is selected.
-        var sixLight = (RectTransform)view.FindProperty("sixLight").objectReferenceValue;
-        var lights = sixLight.GetComponentsInChildren<UnityEngine.UI.Image>(true);
-        var offsets = TackleShopSetup.SixLights();
-        Check(!sixLight.gameObject.activeSelf && sixLight.parent == board && sixLight.GetSiblingIndex() == 1 && lights.Length == 3 && offsets.Length == 3
-            && Enumerable.Range(0, 3).All(i => lights[i].material.shader.name == "Deepwater/UI Light" && !lights[i].raycastTarget
-                && Near(LaidOutRect(board, lights[i].rectTransform), new Rect(six.pegs[0].nail[0] + offsets[i].x, six.pegs[0].nail[1] + offsets[i].y, offsets[i].width, offsets[i].height))),
-            "The six-slot light group is not three additive lights behind the tabs at layout.six.json's offsets.");
-        var selectionLight = (RectTransform)view.FindProperty("selectionLight").objectReferenceValue;
-        Check(selectionLight.GetComponentInChildren<UnityEngine.UI.Image>(true).material.shader.name == "Deepwater/UI Light" && !selectionLight.gameObject.activeSelf,
-            "The selection light is not additive or shows before anything is selected.");
+        // The selected item has no glow behind it on either board: the pack's selection light is never drawn.
+        Check(!images.Any(i => i.sprite != null && i.sprite.name == "selection-light") && view.FindProperty("selectionLight") == null && view.FindProperty("sixLight") == null,
+            "The shop still draws a glow behind the selected item.");
         var badge = (RectTransform)view.FindProperty("equippedBadge").objectReferenceValue;
         var tip = (RectTransform)view.FindProperty("tip").objectReferenceValue;
         foreach (var group in new[] { badge, tip })
@@ -291,8 +281,6 @@ public static class TackleShopScreenChecks
         var layout = LoadLayout(); var six = LoadSix();
         var activeTab = (RectTransform)view.FindProperty("activeTab").objectReferenceValue;
         var marker = (RectTransform)view.FindProperty("selectedMarker").objectReferenceValue;
-        var lightGroup = (RectTransform)view.FindProperty("selectionLight").objectReferenceValue;
-        var sixLight = (RectTransform)view.FindProperty("sixLight").objectReferenceValue;
         var badge = (RectTransform)view.FindProperty("equippedBadge").objectReferenceValue;
         var tip = (RectTransform)view.FindProperty("tip").objectReferenceValue;
         var point = (RectTransform)view.FindProperty("tipPointer").objectReferenceValue;
@@ -311,7 +299,7 @@ public static class TackleShopScreenChecks
             var expected = catalog.Where(i => i.Slot == slot).ToArray();
             bool sixSlots = expected.Length > 3;
             Check(shop.Category == slot && shop.SelectedItem == null && shop.ActionText == "CHOOSE A " + slot.ToString().ToUpperInvariant() && !shop.Action.interactable
-                && !marker.gameObject.activeSelf && !lightGroup.gameObject.activeSelf && !sixLight.gameObject.activeSelf,
+                && !marker.gameObject.activeSelf,
                 "Opening " + slot + " did not start with nothing selected and the button idle.");
             Check(shop.SixSlots == sixSlots, slot + " is not on the " + (sixSlots ? "six-slot board" : "one-row board") + ".");
             float wantTab = sixSlots ? six.tabCenters[(int)slot] - six.activeTabCenter : layout.tabCenters[(int)slot] - layout.tabCenters[2];
@@ -384,13 +372,12 @@ public static class TackleShopScreenChecks
         var es = UnityEngine.EventSystems.EventSystem.current;
         var pointer = new UnityEngine.EventSystems.PointerEventData(es);
 
-        // One row (hooks): selecting moves the marker and light under the item; hovering opens the tooltip pointing at it;
+        // One row (hooks): selecting moves the marker under the item; hovering opens the tooltip pointing at it;
         // leaving closes it.
         shop.ShowCategory(EquipmentSlot.Hook);
         var hooks = catalog.Where(i => i.Slot == EquipmentSlot.Hook).ToArray();
         shop.Select(1);
-        Check(lightGroup.gameObject.activeSelf && Mathf.Approximately(lightGroup.anchoredPosition.x, 0) && !sixLight.gameObject.activeSelf
-            && (marker.gameObject.activeSelf || owner.TackleShop.IsEquipped(hooks[1].Id)), "Selecting a hook did not mark it with the one-row marker and light.");
+        Check(marker.gameObject.activeSelf || owner.TackleShop.IsEquipped(hooks[1].Id), "Selecting a hook did not mark it with the one-row marker.");
         es.SetSelectedGameObject(null);
         Peg(2).feedback.OnPointerEnter(pointer); es.SetSelectedGameObject(Peg(2).button.gameObject, pointer); yield return null;
         Check(shop.InspectedItem?.Id == hooks[2].Id && tip.gameObject.activeSelf && point.gameObject.activeSelf && tipPrice.gameObject.activeSelf
@@ -400,8 +387,8 @@ public static class TackleShopScreenChecks
         Peg(2).feedback.OnPointerExit(pointer); es.SetSelectedGameObject(null); yield return null;
         Check(shop.InspectedItem == null && !tip.gameObject.activeSelf, "The one-row tooltip stays open after the pointer leaves.");
 
-        // Six slots (reels): selecting an item pops it within its gentle swell and marks it with the triangles and the light
-        // group; it buys nothing.
+        // Six slots (reels): selecting an item pops it within its gentle swell and marks it with the triangles; it buys
+        // nothing.
         shop.ShowCategory(EquipmentSlot.Reel);
         int gold = owner.TotalGold; var ownedBefore = catalog.Count(i => owner.TackleShop.Owns(i.Id));
         shop.Select(1);
@@ -410,16 +397,26 @@ public static class TackleShopScreenChecks
         for (float t = 0; t < .35f; t += Time.unscaledDeltaTime) { swell = Mathf.Max(swell, Peg(1).swing.Scale); yield return null; }
         yield return new WaitForSecondsRealtime(.1f);
         Check(swell > 1 && swell <= 1 + six.motion.popScale + .002f && Mathf.Approximately(Peg(1).swing.Scale, 1), "The reel's selection pop is not its gentle swell, or did not settle.");
-        var lightAt = new Vector2(six.pegs[1].nail[0] - six.pegs[0].nail[0], -(six.pegs[1].nail[1] - six.pegs[0].nail[1]));
         Check(shop.SelectedItem.Id == reels[1].Id && owner.TotalGold == gold && catalog.Count(i => owner.TackleShop.Owns(i.Id)) == ownedBefore
-            && sixLight.gameObject.activeSelf && (sixLight.anchoredPosition - lightAt).magnitude < .01f && !marker.gameObject.activeSelf && !lightGroup.gameObject.activeSelf
+            && !marker.gameObject.activeSelf
             && Peg(1).selectLeft.gameObject.activeSelf && Peg(1).selectRight.gameObject.activeSelf && !Peg(0).selectLeft.gameObject.activeSelf,
-            "Selecting a reel bought something or did not mark it with the triangles and light group.");
+            "Selecting a reel bought something or did not mark it with the triangles.");
         // The triangles point in at the status from just outside it.
         var status = BoardPoint(board, Peg(1).status.position);
         var leftMark = BoardRect(board, Peg(1).selectLeft); var rightMark = BoardRect(board, Peg(1).selectRight);
-        Check(Mathf.Abs((leftMark.xMax + rightMark.xMin) / 2 - status.x) < .6f && Mathf.Abs(leftMark.y - (status.y + six.selection.offsetY)) < .6f
+        Check(Mathf.Abs((leftMark.xMax + rightMark.xMin) / 2 - status.x) < .6f && Mathf.Abs(leftMark.y - (status.y + six.selection.offsetY)) < view.FindProperty("triangleBob").floatValue + .6f
             && rightMark.xMin - leftMark.xMax >= six.statuses.owned.width - .5f, "The selection triangles do not frame the status.");
+        // The triangles bob together, a few pixels up and down about their resting height.
+        float bobLow = float.MaxValue, bobHigh = float.MinValue; bool together = true;
+        for (float t = 0; t < 1.3f; t += Time.unscaledDeltaTime)
+        {
+            float y = Peg(1).selectLeft.anchoredPosition.y; bobLow = Mathf.Min(bobLow, y); bobHigh = Mathf.Max(bobHigh, y);
+            together &= Mathf.Approximately(y, Peg(1).selectRight.anchoredPosition.y);
+            yield return null;
+        }
+        float rest = -six.selection.offsetY, bob = view.FindProperty("triangleBob").floatValue;
+        Check(together && bobHigh - bobLow > bob && bobHigh <= rest + bob + .01f && bobLow >= rest - bob - .01f
+            && Mathf.Approximately(Peg(0).selectLeft.anchoredPosition.y, rest), "The selection triangles do not bob together about their resting height.");
         Check(owner.TackleShop.Owns(reels[1].Id) || shop.ActionText == (owner.TotalGold >= reels[1].Price ? "BUY " + reels[1].DisplayName.ToUpperInvariant() : "NEED MORE GOLD"),
             "The purchase button does not name the selected reel.");
         // The details fall back to the selected item, in the fixed panel below both rows, without a pointer or a price.
@@ -530,6 +527,7 @@ public static class TackleShopScreenChecks
         shop.Select(3); Peg(4).swing.OnPointerEnter(pointer); Peg(4).swing.Kick(200);
         // Long enough for the purchases' flourishes above to finish too.
         yield return new WaitForSecondsRealtime(1.5f);
+        Check(Mathf.Approximately(Peg(3).selectLeft.anchoredPosition.y, -six.selection.offsetY), "With reduced motion the selection triangles still bob.");
         Check(!Peg(3).swing.Popping && Mathf.Approximately(Peg(3).swing.Scale, 1) && Peg(4).swing.Angle == 0 && Enumerable.Range(0, reels.Length).All(i => Peg(i).swing.Angle == 0),
             "With reduced motion a reel still pops, sways or swings.");
         int ownedUnequipped = Array.FindIndex(reels, r => owner.TackleShop.Owns(r.Id) && !owner.TackleShop.IsEquipped(r.Id));

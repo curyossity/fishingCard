@@ -12,10 +12,10 @@ using UnityEngine.UI;
 /// painted wall from the Hanging Shop Pack, laid out in its 1060 x 1484 board pixels): title and Gold, the Rods / Reels /
 /// Hooks rail with its raised active tab, the category's items hanging by their eyes on nails, and the brass purchase
 /// button. The board has two arrangements. A category of up to three items hangs them in one row exactly as the pack lays
-/// them out, with the EQUIPPED cloth under the equipped item, the gold marker and warm light under the selected one and the
+/// them out, with the EQUIPPED cloth under the equipped item, the gold marker under the selected one and the
 /// parchment tooltip pointing at the inspected one. A larger category (six items) uses the compact six-slot board: a
-/// tighter header, two rows of three, a small status under each item (its price, OWNED or EQUIPPED), gold triangles and a
-/// warm light group around the selected item, and a fixed details panel below both rows naming the inspected item (or the
+/// tighter header, two rows of three, a small status under each item (its price, OWNED or EQUIPPED), gold triangles around
+/// the selected item's status, and a fixed details panel below both rows naming the inspected item (or the
 /// selected one). Pointing at an item, or reaching it with keyboard/gamepad navigation, inspects it; clicking (or
 /// submitting) selects it for the button. The items swing on their nails (HangingItemSwing, tuned per arrangement) when
 /// brushed, bought or equipped and pop when selected; buying and equipping play their flourishes (ShopStockEffects) and the
@@ -130,7 +130,7 @@ public sealed class TackleShopView : MonoBehaviour
     [SerializeField] private RectTransform equippedBadge;
     [SerializeField] private CanvasGroup equippedBadgeGroup;
     [SerializeField] private float equippedCenter = 187;
-    [SerializeField] private RectTransform selectedMarker, selectionLight;
+    [SerializeField] private RectTransform selectedMarker;
     [SerializeField] private float selectedCenter = 515;
     [Header("One row: tooltip")]
     [SerializeField] private RectTransform tip, tipPointer;
@@ -150,9 +150,10 @@ public sealed class TackleShopView : MonoBehaviour
     [SerializeField] private float ownedWidth = 144, equippedWidth = 219;
     [Tooltip("The gap between a price's coin and its amount, and between a status and the selection triangles.")]
     [SerializeField] private float priceGap = 4, triangleGap = 5;
-    [Tooltip("The warm light group behind the selected item, drawn for the nail at lightNail and moved to the selected one.")]
-    [SerializeField] private RectTransform sixLight;
-    [SerializeField] private Vector2 lightNail = new Vector2(204, 274);
+    [Tooltip("The selection triangles' top at rest, above the status centre (board px).")]
+    [SerializeField] private float triangleTop = 19;
+    [Tooltip("How far the selection triangles bob up and down (board px) and how long one bob takes (seconds).")]
+    [SerializeField, Min(0)] private float triangleBob = 3, triangleBobSeconds = 1.1f;
     [Header("Purchase")]
     [SerializeField] private Button action, setOut;
     [SerializeField] private CanvasGroup actionFace;
@@ -212,7 +213,11 @@ public sealed class TackleShopView : MonoBehaviour
     private void OnEnable() { setOutAction?.Enable(); }
 
     /// <summary>Stops listening and drops any inspection or Gold roll when hidden or unloaded.</summary>
-    private void OnDisable() { setOutAction?.Disable(); inspected = -1; goldRollStart = -1; if (tip != null) tip.gameObject.SetActive(false); }
+    private void OnDisable()
+    {
+        setOutAction?.Disable(); inspected = -1; goldRollStart = -1; if (tip != null) tip.gameObject.SetActive(false);
+        BobTriangles(0);
+    }
 
     /// <summary>Shows the shop for the controller's progression; continueTo is the Harbor's next step (the Black Market),
     /// which returns true when it took over.</summary>
@@ -302,6 +307,8 @@ public sealed class TackleShopView : MonoBehaviour
             if (pegs[i].feedback.NavigationFocused) navigated = i;
         }
         int next = pointed >= 0 ? pointed : navigated;
+        BobTriangles(LandingScoreRush.ReducedMotionPreferred || triangleBobSeconds <= 0 ? 0
+            : triangleBob * Mathf.Sin(2 * Mathf.PI * Time.unscaledTime / triangleBobSeconds));
         if (next != inspected) { inspected = next; ShowTip(); }
     }
 
@@ -424,15 +431,15 @@ public sealed class TackleShopView : MonoBehaviour
         peg.selectLeft.gameObject.SetActive(chosen); peg.selectRight.gameObject.SetActive(chosen);
         if (chosen)
         {
-            peg.selectLeft.anchoredPosition = new Vector2(-width / 2 - triangleGap - peg.selectLeft.sizeDelta.x, peg.selectLeft.anchoredPosition.y);
-            peg.selectRight.anchoredPosition = new Vector2(width / 2 + triangleGap, peg.selectRight.anchoredPosition.y);
+            peg.selectLeft.anchoredPosition = new Vector2(-width / 2 - triangleGap - peg.selectLeft.sizeDelta.x, triangleTop);
+            peg.selectRight.anchoredPosition = new Vector2(width / 2 + triangleGap, triangleTop);
         }
     }
 
     /// <summary>
-    /// The board's moving marks. One row: the EQUIPPED cloth under the equipped item, and the gold marker and warm light under
-    /// the selected one (the light stays and the marker hides when the selected item is the equipped one, so it never
-    /// overlaps the cloth). Six slots: only the warm light group, behind the selected item (its status shows the rest).
+    /// The one-row board's moving marks: the EQUIPPED cloth under the equipped item, and the gold marker under the selected
+    /// one (hidden when the selected item is the equipped one, so it never overlaps the cloth). The six-slot board marks
+    /// both in each item's status instead.
     /// </summary>
     private void RefreshMarks(TackleShopRuntime shop)
     {
@@ -440,17 +447,8 @@ public sealed class TackleShopView : MonoBehaviour
         int equipped = shown.FindIndex(item => shop.IsEquipped(item.Id));
         equippedBadge.gameObject.SetActive(!six && equipped >= 0);
         if (!six && equipped >= 0) equippedBadge.anchoredPosition = Mark(equipped, equippedCenter);
-        selectionLight.gameObject.SetActive(!six && chosen);
         selectedMarker.gameObject.SetActive(!six && chosen && selected != equipped);
-        if (!six && chosen) selectionLight.anchoredPosition = selectedMarker.anchoredPosition = Mark(selected, selectedCenter);
-        if (sixLight == null) return;
-        sixLight.gameObject.SetActive(six && chosen);
-        if (six && chosen)
-        {
-            int perRow = sixSlots.slotCenters.Length;
-            var nail = new Vector2(sixSlots.slotCenters[selected % perRow], sixSlots.nailRow + selected / perRow * sixSlots.rowPitch);
-            sixLight.anchoredPosition = new Vector2(nail.x - lightNail.x, -(nail.y - lightNail.y));
-        }
+        if (!six && chosen) selectedMarker.anchoredPosition = Mark(selected, selectedCenter);
     }
 
     /// <summary>Where a one-row mark drawn at a reference slot moves to for an item: across to its slot.</summary>
@@ -504,6 +502,20 @@ public sealed class TackleShopView : MonoBehaviour
         float x = oneRow.slotCenters[inspected % oneRow.slotCenters.Length] - tipPointerCenter;
         tipPointer.anchoredPosition = new Vector2(tipPointerBelow.x + x, tipPointerBelow.y);
     }
+
+    /// <summary>
+    /// Bobs the selected item's triangles together by a vertical offset (board px, up positive) from their resting height;
+    /// zero, with reduced motion or when the shop hides, leaves every slot's triangles at rest. Presentation only.
+    /// </summary>
+    private void BobTriangles(float offset)
+    {
+        foreach (var peg in pegs)
+            foreach (var mark in new[] { peg.selectLeft, peg.selectRight })
+                if (mark != null) mark.anchoredPosition = new Vector2(mark.anchoredPosition.x, triangleTop + (peg == SelectedPeg ? offset : 0));
+    }
+
+    /// <summary>The selected item's slot, or null.</summary>
+    private Peg SelectedPeg => selected >= 0 && selected < pegs.Length ? pegs[selected] : null;
 
     /// <summary>Sets a drop shadow (right, down, black opacity); zero opacity turns it off.</summary>
     private static void SetShadow(Shadow shadow, Vector3 value)

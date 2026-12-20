@@ -2,6 +2,14 @@
 
 29 November 2026. Validation of the walrus's tackle shop as the Harbor's first screen (`TackleShopView`, `ShopKeeperIdle`, `TackleShopSetup`). The design and art sources are in [UIThemes/FishingShop](../../UIThemes/FishingShop/README.md).
 
+## No selection glow, bobbing triangles (20 December 2026)
+
+The glow behind the selected item was removed from both boards, and the six-slot selection triangles now bob gently.
+- **`ValidateAssets`:** passed 359 assertions. No selection-light sprite is drawn and the view has no light fields.
+- **`Begin` (live):** passed 117 assertions. The triangles bob together within 3 board px of their resting height, other slots' triangles stay at rest, and with reduced motion they hold still. The run bought nothing ("none available"; short of Gold for oakspool_reel) because the progression save held the first run's purchase (see below).
+
+**Open issue:** after the first six-slot run, the progression save kept that run's purchase (116 Gold, Tideglass owned and equipped) although the check restores its backup when it finishes. The cause has not been found yet.
+
 ## Six-slot board (20 December 2026)
 
 Six-item categories moved to the six-slot board of the Six Reel Update ([source](../../UIThemes/FishingShop/SixReelUpdate/README.md)); the hooks keep the one-row board. Both checks were extended:

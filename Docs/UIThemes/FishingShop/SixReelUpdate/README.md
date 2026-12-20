@@ -32,6 +32,9 @@ adds the six reels' board art and a six-slot arrangement of the board for six-it
 - **Which board a category uses.** `TackleShopSetup` builds both arrangements, and `TackleShopView` uses the six-slot board
   for any category of more than three items (rods and reels). The hooks keep the pack's one-row board, so the header moves
   between the two boards when switching to and from the Hooks tab.
+- **Selection.** At the owner's request (20 December 2026) the selected item has no glow behind it on either board: the
+  update's three-light group and the pack's single selection light are not drawn. The gold triangles bob 3 board px up and
+  down over 1.1 s instead, and hold still with reduced motion.
 - **Details panel.** The highlight in the six-slot details is dark teal (17, 74, 62). As on the one-row board, it picks out
   only amounts and percentages, so it does not highlight words such as "Unknown" the way the preview does.
 
