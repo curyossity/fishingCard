@@ -358,11 +358,11 @@ public static class TackleShopSetup
     private static RectTransform Group(Transform board, string name) => Rect(board, name, new Rect(0, 0, BoardSize.x, BoardSize.y));
 
     /// <summary>
-    /// The wall, the crossed hooks, title lettering and coin stack, and the Gold balance (live, right-aligned, after the coin stack), each placed for both arrangements.
+    /// The crossed hooks, title lettering and coin stack, and the Gold balance (live, right-aligned, after the coin stack), each
+    /// placed for both arrangements. The pack's painted wall is not drawn: the board hangs on the shop room's own wooden wall.
     /// </summary>
     private static void BuildHeader(RectTransform board, Placer art, SixLayout six, SerializedObject view)
     {
-        art.One.Image(board, "Wall", "Wall/wood-and-float");
         art.Image(board, "Crossed hooks", "Header/crossed-hooks");
         art.Image(board, "Title", "Lettering/shop-title");
         art.Image(board, "Coin stack", "Header/coin-stack");

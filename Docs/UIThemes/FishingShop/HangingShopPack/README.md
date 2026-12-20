@@ -15,6 +15,9 @@ from it. `Tools/Art/make_shop_board_stock.py` writes `Board/stock.json`, which s
 three hooks from the pack, the rods and reels on their older hanging art (`Art/Shop/Hanging/`, marked `interim`) until their
 board art is supplied.
 
+The game does not draw the pack's `Wall/wood-and-float`: at the owner's request (20 December 2026) the board hangs on the
+shop room's own wooden wall behind it.
+
 The pack covers one row of three items, which the hooks still use. Six-item categories (rods and reels) use the six-slot
 board from the [Six Reel Update](../SixReelUpdate/README.md) (`Board/layout.six.json`), which replaced the game's earlier
 two-row layout (430 px pitch, flipped tooltip).

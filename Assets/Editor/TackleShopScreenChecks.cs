@@ -60,7 +60,7 @@ public static class TackleShopScreenChecks
         var used = new HashSet<UnityEngine.UI.Image>();
         foreach (var layer in layout.layers)
         {
-            if (layer.sprite.StartsWith("Sample Text/") || layer.sprite.StartsWith("Pointer/") || layer.sprite == "States/selection-light" || layer.sprite.StartsWith("Hooks/") || layer.sprite.StartsWith("Hardware/")) continue;
+            if (layer.sprite.StartsWith("Sample Text/") || layer.sprite.StartsWith("Pointer/") || layer.sprite == "States/selection-light" || layer.sprite == "Wall/wood-and-float" || layer.sprite.StartsWith("Hooks/") || layer.sprite.StartsWith("Hardware/")) continue;
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(TackleShopSetup.BoardRoot + layer.sprite + ".png");
             var expected = Box(layer.rect);
             var match = images.FirstOrDefault(i => !used.Contains(i) && i.sprite == sprite && Near(LaidOutRect(board, i.rectTransform), expected));
@@ -119,6 +119,8 @@ public static class TackleShopScreenChecks
             && sixSlots.FindPropertyRelative("popScale").floatValue == six.motion.popScale
             && AssetDatabase.GetAssetPath(sixSlots.FindPropertyRelative("nail").objectReferenceValue) == TackleShopSetup.BoardRoot + "Hardware/nail-head.png",
             "The six-slot arrangement is not layout.six.json's.");
+        // The board hangs on the shop room's own wall: the pack's painted wall is never drawn over it.
+        Check(!images.Any(i => i.sprite != null && i.sprite.name == "wood-and-float"), "The board draws its own wall over the shop room's.");
         // The selected item has no glow behind it on either board: the pack's selection light is never drawn.
         Check(!images.Any(i => i.sprite != null && i.sprite.name == "selection-light") && view.FindProperty("selectionLight") == null && view.FindProperty("sixLight") == null,
             "The shop still draws a glow behind the selected item.");

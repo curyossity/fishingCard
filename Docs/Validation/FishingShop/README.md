@@ -2,6 +2,12 @@
 
 29 November 2026. Validation of the walrus's tackle shop as the Harbor's first screen (`TackleShopView`, `ShopKeeperIdle`, `TackleShopSetup`). The design and art sources are in [UIThemes/FishingShop](../../UIThemes/FishingShop/README.md).
 
+## On the room's own wall (20 December 2026)
+
+The board no longer draws the pack's painted wall over the shop room's wooden wall.
+- **`ValidateAssets`:** passed 356 assertions; no `wood-and-float` image is drawn.
+- **`Begin` (live):** passed 117 assertions (bought nothing: the save still holds the earlier leak, see below).
+
 ## Hooks' nails on every board (20 December 2026)
 
 Rods and reels went back to the hooks' nail (the pack's head and stem) instead of the update's reel peg.
