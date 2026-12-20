@@ -212,9 +212,19 @@ public static class BlackMarketChecks
             return image != null && image.sprite == MarketArt(sprite) && !image.raycastTarget
                 && image.rectTransform.anchoredPosition == new Vector2(bounds.x, -bounds.y) && image.rectTransform.sizeDelta == bounds.size;
         }
-        Check(Placed("Heading", "market-title", new Rect(608, 43, 704, 55)) && Placed("Title flourishes", "market-title-flourishes", new Rect(478, 57, 964, 44))
-            && Placed("Title divider", "market-title-divider", new Rect(639, 109, 642, 37)) && marketStage.Find("Heading").GetComponent<UnityEngine.UI.Shadow>() != null
-            && marketStage.Find("Title plate") == null, "The painted title, its flourishes and rule are not placed, or the title plate remains.");
+        // The title is live lettering in the bundled title font (Alfa Slab One), fitted to the painted wordmark's place, over its shadow copy.
+        TMPro.TMP_Text TitleText(string child) => marketStage.Find(child)?.GetComponent<TMPro.TMP_Text>();
+        var heading = TitleText("Heading"); var headingShadow = TitleText("Heading shadow");
+        var bounds = TackleBlackMarketSetup.TitleBounds;
+        Check(heading != null && headingShadow != null && heading.font == TackleBlackMarketSetup.TitleFont() && headingShadow.font == heading.font
+            && heading.font.atlasPopulationMode == TMPro.AtlasPopulationMode.Static && heading.font.HasCharacters(TackleBlackMarketSetup.TitleText)
+            && heading.text == TackleBlackMarketSetup.TitleText && headingShadow.text == heading.text && !heading.raycastTarget && !headingShadow.raycastTarget
+            && heading.rectTransform.anchoredPosition == new Vector2(bounds.x, -bounds.y) && heading.rectTransform.sizeDelta == bounds.size
+            && headingShadow.rectTransform.anchoredPosition == new Vector2(bounds.x + 3, -bounds.y - 4)
+            && headingShadow.transform.GetSiblingIndex() < heading.transform.GetSiblingIndex() && AssetDatabase.LoadAssetAtPath<Sprite>(TackleBlackMarketSetup.ArtRoot + "market-title.png") == null,
+            "The title is not live Alfa Slab One lettering over its shadow at the wordmark's place, or the painted wordmark remains.");
+        Check(Placed("Title flourishes", "market-title-flourishes", new Rect(478, 57, 964, 44)) && Placed("Title divider", "market-title-divider", new Rect(639, 109, 642, 37))
+            && marketStage.Find("Title plate") == null, "The title's flourishes and rule are not placed, or the title plate remains.");
         var backButton = (UnityEngine.UI.Button)view.FindProperty("back").objectReferenceValue; var backRect = (RectTransform)backButton.transform;
         var backLabel = (UnityEngine.UI.Image)view.FindProperty("backLabel").objectReferenceValue;
         var backVisual = backRect.Find("Visual");

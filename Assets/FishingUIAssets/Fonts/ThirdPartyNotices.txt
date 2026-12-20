@@ -129,6 +129,57 @@ Original copyright and license:
 Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt
 https://github.com/liberationfonts/liberation-fonts/blob/main/LICENSE
 
+Alfa Slab One
+-------------
+
+Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+
+License: SIL Open Font License, Version 1.1.
+
+Bundled font file and its TextMesh Pro font asset (the Black Market title):
+
+Assets/UIThemes/TackleApparatus/Fonts/AlfaSlabOne-Regular.ttf
+Assets/UIThemes/TackleApparatus/Fonts/AlfaSlabOne.asset
+
+The full license text is included at:
+
+Assets/UIThemes/TackleApparatus/Fonts/alfaslabone-OFL.txt
+https://github.com/google/fonts/blob/main/ofl/alfaslabone/OFL.txt
+
+Press Start 2P
+--------------
+
+Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P".
+
+License: SIL Open Font License, Version 1.1.
+
+Bundled font file and its TextMesh Pro font asset:
+
+Assets/UIThemes/TackleApparatus/Fonts/PressStart2P-Regular.ttf
+Assets/UIThemes/TackleApparatus/Fonts/PressStart2P.asset
+
+The full license text is included at:
+
+Assets/UIThemes/TackleApparatus/Fonts/pressstart2p-OFL.txt
+https://github.com/google/fonts/blob/main/ofl/pressstart2p/OFL.txt
+
+VT323
+-----
+
+Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)
+
+License: SIL Open Font License, Version 1.1.
+
+Bundled font file and its TextMesh Pro font asset:
+
+Assets/UIThemes/TackleApparatus/Fonts/VT323-Regular.ttf
+Assets/UIThemes/TackleApparatus/Fonts/VT323.asset
+
+The full license text is included at:
+
+Assets/UIThemes/TackleApparatus/Fonts/vt323-OFL.txt
+https://github.com/google/fonts/blob/main/ofl/vt323/OFL.txt
+
 Commercial use and notices
 --------------------------
 

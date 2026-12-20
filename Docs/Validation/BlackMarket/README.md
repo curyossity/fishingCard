@@ -16,6 +16,8 @@ The screen follows the buyer preview ([source](../../UIThemes/BlackMarketConcept
 
 This run's captures were not kept. Unchosen offers stay dimmed (decided earlier), unlike the preview.
 
+Later the same day the painted wordmark gave way to live text in Alfa Slab One. `ValidateAssets` (85) now requires the live title in the bundled static font asset at the wordmark's place, over its shadow copy, with the painted wordmark removed; `TackleTopBarChecks` passed 33; `Begin` passed 44 (both runs after the font change).
+
 ## Stamp on Set Sail (4 December 2026)
 
 Choosing a contract no longer stamps it. The chosen contract lifts and is outlined in yellow, the others dim, and the status reads CONTRACT CHOSEN.

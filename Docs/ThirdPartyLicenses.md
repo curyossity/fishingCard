@@ -4,6 +4,18 @@ Font audit verified on **19 October 2026** against the imported font files, Unit
 
 ## Fonts in this project
 
+**Update, 20 December 2026.** Three Tackle Apparatus fonts are added below the original audit: **Alfa Slab One** (new, the Black Market title), and **Press Start 2P** and **VT323** (already in use by the Tackle Apparatus screens but missing from the 19 October audit). All three are free for commercial use under the SIL Open Font License 1.1, with no royalties.
+
+| Font | Unity usage | Commercial use | Required credit / notices |
+| --- | --- | --- | --- |
+| Alfa Slab One | The Black Market's live title ("THE BLACK MARKET"), `Assets/UIThemes/TackleApparatus/Fonts/AlfaSlabOne-Regular.ttf` and its static TMP asset `AlfaSlabOne.asset` (built by `TackleBlackMarketSetup`). Chosen as the closest free match to the approved painted title lettering. | Free, OFL 1.1. | No on-screen credit required; optional credit: "Alfa Slab One by José María Solé (JM Solé)". Retain copyright and OFL when distributing. Reserved Font Name: **Alfa Slab**. |
+| Press Start 2P | Tackle Apparatus capitals: buttons, captions, prices, shop and Landing labels (`PressStart2P-Regular.ttf`, `PressStart2P.asset`). | Free, OFL 1.1. | No on-screen credit required; optional credit: "Press Start 2P by CodeMan38". Retain copyright and OFL. Reserved Font Name: **Press Start 2P**. |
+| VT323 | Tackle Apparatus body text: tooltips, invitations, terms, readouts (`VT323-Regular.ttf`, `VT323.asset`). | Free, OFL 1.1. | No on-screen credit required; optional credit: "VT323 by Peter Hull". Retain copyright and OFL. No Reserved Font Name. |
+
+Their notices are in [ThirdPartyNotices.txt](../Assets/FishingUIAssets/Fonts/ThirdPartyNotices.txt), beside the families below.
+
+### Original audit (19 October 2026)
+
 All six font families listed below are available for **free commercial use under the SIL Open Font License 1.1 (OFL)**. There are no per-copy font royalties or required paid font subscriptions for these OFL distributions. The current game design uses **Cinzel and Source Serif 4** in both Unity and Penpot.
 
 | Font | Unity usage | Penpot usage | Commercial use | Required credit / notices |
@@ -46,6 +58,9 @@ The consolidated, distributable font copyright notices and full OFL are maintain
 | Marcellus SC | [OFL.txt](../Assets/FishingUIAssets/Fonts/MarcellusSC/OFL.txt) | [Google Fonts OFL](https://github.com/google/fonts/blob/main/ofl/marcellussc/OFL.txt) |
 | Marcellus | [OFL.txt](../Assets/FishingUIAssets/Fonts/Marcellus/OFL.txt) | [Google Fonts OFL](https://github.com/google/fonts/blob/main/ofl/marcellus/OFL.txt) |
 | Liberation Sans | [Bundled OFL](<../Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt>) | [Liberation Fonts license](https://github.com/liberationfonts/liberation-fonts/blob/main/LICENSE) |
+| Alfa Slab One | [alfaslabone-OFL.txt](../Assets/UIThemes/TackleApparatus/Fonts/alfaslabone-OFL.txt); copyright **2016 The Alfa Slab One Project Authors**. Downloaded 20 December 2026 from the official Google Fonts repository; `AlfaSlabOne-Regular.ttf` SHA-256 `28664afa698a3393bd5a29eec750230a0645c5301d62200e5f2d3a027fb2299d`, unmodified. | [Google Fonts OFL](https://github.com/google/fonts/blob/main/ofl/alfaslabone/OFL.txt); [font file](https://github.com/google/fonts/blob/main/ofl/alfaslabone/AlfaSlabOne-Regular.ttf); [author](http://www.jmsole.cl) |
+| Press Start 2P | [pressstart2p-OFL.txt](../Assets/UIThemes/TackleApparatus/Fonts/pressstart2p-OFL.txt); copyright **2012 The Press Start 2P Project Authors** | [Google Fonts OFL](https://github.com/google/fonts/blob/main/ofl/pressstart2p/OFL.txt) |
+| VT323 | [vt323-OFL.txt](../Assets/UIThemes/TackleApparatus/Fonts/vt323-OFL.txt); copyright **2011 The VT323 Project Authors** | [Google Fonts OFL](https://github.com/google/fonts/blob/main/ofl/vt323/OFL.txt) |
 
 ## Audit evidence
 

@@ -149,6 +149,14 @@ public static class TackleBlackMarketSetup
     public static bool IsSoft(string path) => new[] { "contract-glow.png", "contract-outline.png", "back-room.png", "candle-glow.png",
         BackPlate + ".png", SailPlate + ".png", SailActivePlate + ".png", "wax-seal.png" }.Any(path.EndsWith);
 
+    /// <summary>The title: its font (Alfa Slab One, OFL 1.1), text, the painted wordmark's rectangle it is fitted to, size,
+    /// letter spacing and cream ink.</summary>
+    public const string TitleFontSource = TackleArtSetup.Root + "Fonts/AlfaSlabOne-Regular.ttf", TitleFontPath = TackleArtSetup.Root + "Fonts/AlfaSlabOne.asset";
+    public const string TitleText = "THE BLACK MARKET";
+    public static readonly Rect TitleBounds = new Rect(608, 36, 704, 70);
+    private const float TitleSize = 58, TitleSpacing = 14;
+    private static readonly Color TitleInk = new Color32(230, 218, 184, 255);
+
     /// <summary>The supplied Back and Set Sail plates; Set Sail shows its active face once a buyer is chosen.</summary>
     public const string BackPlate = "market-back-button", SailPlate = "market-set-sail-button", SailActivePlate = "market-set-sail-active";
     /// <summary>The Set Sail caption once a buyer is chosen, and the Back lettering under the pointer or keyboard focus.</summary>
@@ -234,10 +242,12 @@ public static class TackleBlackMarketSetup
             // machine buttons.
             Image(stage, "Desk", "market-back-room", new Rect(0, 0, 1920, 1080));
             BuildCandle(stage);
-            // The painted title over the desk (Docs/UIThemes/BlackMarketConcept/BuyerFooter): the wordmark between its hook
-            // flourishes, the rope-knot rule beneath, without the phases' header plaque.
+            // The title over the desk (Docs/UIThemes/BlackMarketConcept/BuyerFooter): live lettering in Alfa Slab One, the closest
+            // free match to the approved painted wordmark, between its painted hook flourishes, with the rope-knot rule beneath and
+            // no header plaque. A dark copy 3 px right and 4 px down is its shadow.
             Image(stage, "Title flourishes", "market-title-flourishes", new Rect(478, 57, 964, 44));
-            Shadowed(Image(stage, "Heading", "market-title", new Rect(608, 43, 704, 55)), 3, 4, .82f);
+            Title(stage, "Heading shadow", new Rect(TitleBounds.x + 3, TitleBounds.y + 4, TitleBounds.width, TitleBounds.height), new Color(0, 0, 0, .82f));
+            Title(stage, "Heading", TitleBounds, TitleInk);
             Image(stage, "Title divider", "market-title-divider", new Rect(639, 109, 642, 37));
             Text(stage, "Invitation", "Choose a buyer.", new Rect(400, 183, 1120, 54), 46, false, Cream);
             Text(stage, "Terms", "Bonuses are settled at expedition end, even on failure.", new Rect(240, 235, 1440, 40), 30, false, Shade);
@@ -542,6 +552,38 @@ public static class TackleBlackMarketSetup
         {
             var line = Rect(box, "Edge", edge).gameObject.AddComponent<Image>(); line.color = color; line.raycastTarget = false;
         }
+    }
+
+    /// <summary>The title's live lettering: one line in the title font, fitted to the painted wordmark's width and centred on it.</summary>
+    private static TMP_Text Title(Transform parent, string name, Rect bounds, Color color)
+    {
+        var text = Text(parent, name, TitleText, bounds, TitleSize, true, color);
+        text.font = TitleFont(); text.characterSpacing = TitleSpacing; text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.enableAutoSizing = true; text.fontSizeMin = 24; text.fontSizeMax = TitleSize;
+        return text;
+    }
+
+    /// <summary>
+    /// The title font's TMP asset, created once from the bundled Alfa Slab One (OFL 1.1; see Docs/ThirdPartyLicenses.md) as a
+    /// static SDF atlas holding printable ASCII and typographic quotes, so it never changes at runtime.
+    /// </summary>
+    public static TMP_FontAsset TitleFont()
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TitleFontPath);
+        if (asset != null) return asset;
+        var source = AssetDatabase.LoadAssetAtPath<Font>(TitleFontSource) ?? throw new InvalidOperationException("Missing the title font " + TitleFontSource);
+        asset = TMP_FontAsset.CreateFontAsset(source, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024,
+            AtlasPopulationMode.Dynamic, false);
+        asset.name = "AlfaSlabOne";
+        AssetDatabase.CreateAsset(asset, TitleFontPath);
+        asset.atlasTextures[0].name = "AlfaSlabOne Atlas"; AssetDatabase.AddObjectToAsset(asset.atlasTextures[0], asset);
+        asset.material.name = "AlfaSlabOne Material"; AssetDatabase.AddObjectToAsset(asset.material, asset);
+        var characters = new string(Enumerable.Range(32, 95).Select(c => (char)c).ToArray()) + "\u2018\u2019\u201C\u201D\u2013\u2014";
+        if (!asset.TryAddCharacters(characters, out string missing) && !string.IsNullOrEmpty(missing.Trim()))
+            Debug.LogWarning("Alfa Slab One has no glyphs for: " + missing);
+        asset.atlasPopulationMode = AtlasPopulationMode.Static;
+        EditorUtility.SetDirty(asset); AssetDatabase.SaveAssets();
+        return asset;
     }
 
     private static TMP_Text Text(Transform parent, string name, string content, Rect bounds, float size, bool display, Color color)
