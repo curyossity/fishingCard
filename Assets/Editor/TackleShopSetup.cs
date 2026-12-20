@@ -627,6 +627,9 @@ public static class TackleShopSetup
         view.FindProperty("equippedWidth").floatValue = six.statuses.equipped.width;
         view.FindProperty("priceGap").floatValue = SixPart("amount").x - SixPart("Money/slot-coin").xMax;
         view.FindProperty("triangleGap").floatValue = six.selection.gap;
+        // The rods and reels hang on the six-slot board; the hooks keep the pack's one row.
+        var sixCategories = new[] { EquipmentSlot.Rod, EquipmentSlot.Reel };
+        Fill(view.FindProperty("sixSlotCategories"), sixCategories.Length, (p, i) => p.enumValueIndex = (int)sixCategories[i]);
         view.FindProperty("triangleTop").floatValue = -six.selection.offsetY;
         view.FindProperty("equippedCenter").floatValue = layout.slotCenters[0];
         view.FindProperty("selectedCenter").floatValue = layout.slotCenters[1];

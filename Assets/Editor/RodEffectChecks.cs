@@ -33,7 +33,7 @@ public static class RodEffectChecks
 
         // Wearing nothing that affects Landing keeps the very same tuning.
         Check(ReferenceEquals(EquipmentPassiveRuntime.ApplyToLanding(plain, Array.Empty<TackleShopCatalog.Item>()), plain)
-            && ReferenceEquals(EquipmentPassiveRuntime.ApplyToLanding(plain, new[] { catalog.Find("bonecarve_rod") }), plain),
+            && ReferenceEquals(EquipmentPassiveRuntime.ApplyToLanding(plain, new[] { catalog.Find("oakspool_reel") }), plain),
             "Equipment without a Landing effect changed the Landing tuning.");
 
         // Driftwood: the critical core is 50% wider; nothing else changes.

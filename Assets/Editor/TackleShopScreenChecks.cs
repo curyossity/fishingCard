@@ -175,7 +175,8 @@ public static class TackleShopScreenChecks
         Check(effects != null && pool.arraySize > 0 && effects.transform.GetSiblingIndex() == effects.transform.parent.childCount - 1
             && Enumerable.Range(0, pool.arraySize).All(i => pool.GetArrayElementAtIndex(i).objectReferenceValue is UnityEngine.UI.Image img && !img.enabled && !img.raycastTarget),
             "The purchase/equip flourish layer is missing, not on top, or its particles are visible or catch the pointer.");
-        // Every catalogue item hangs from stock.json; the hooks use the pack's own cutouts and the reels the Six Reel Update's.
+        // Every catalogue item hangs from stock.json; the hooks use the pack's own cutouts, the reels the Six Reel Update's and
+        // the rods the Rod Trio's.
         var catalog = AssetDatabase.FindAssets("t:TackleShopCatalog").Select(g => AssetDatabase.LoadAssetAtPath<TackleShopCatalog>(AssetDatabase.GUIDToAssetPath(g))).Single();
         var art = view.FindProperty("itemArt");
         foreach (var item in catalog.Items)
@@ -191,7 +192,8 @@ public static class TackleShopScreenChecks
                 string path = AssetDatabase.GetAssetPath(sprite);
                 found = sprite != null && size.x > 0 && size.y > 0 && pivot.x > 0 && pivot.x < 1 && pivot.y > 0 && pivot.y < 1
                     && (item.Slot != EquipmentSlot.Hook || path.StartsWith(TackleShopSetup.BoardRoot + "Hooks/"))
-                    && (item.Slot != EquipmentSlot.Reel || path.StartsWith(TackleShopSetup.BoardRoot + "Reels/"));
+                    && (item.Slot != EquipmentSlot.Reel || path.StartsWith(TackleShopSetup.BoardRoot + "Reels/"))
+                    && (item.Slot != EquipmentSlot.Rod || path.StartsWith(TackleShopSetup.BoardRoot + "Rods/"));
             }
             Check(found, "No board art, size or eye pivot for catalogue item " + item.Id);
         }
@@ -299,7 +301,7 @@ public static class TackleShopScreenChecks
         {
             shop.ShowCategory(slot); yield return null;
             var expected = catalog.Where(i => i.Slot == slot).ToArray();
-            bool sixSlots = expected.Length > 3;
+            bool sixSlots = slot != EquipmentSlot.Hook;
             Check(shop.Category == slot && shop.SelectedItem == null && shop.ActionText == "CHOOSE A " + slot.ToString().ToUpperInvariant() && !shop.Action.interactable
                 && !marker.gameObject.activeSelf,
                 "Opening " + slot + " did not start with nothing selected and the button idle.");

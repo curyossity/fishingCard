@@ -1,0 +1,55 @@
+{
+  "items": [
+    {
+      "id": "driftwood_rod",
+      "sprite": "Board/Rods/driftwood",
+      "size": [
+        87.5,
+        280
+      ],
+      "pivot": [
+        0.5,
+        0.90625
+      ],
+      "eye": [
+        0,
+        28
+      ],
+      "interim": false
+    },
+    {
+      "id": "ironback_rod",
+      "sprite": "Board/Rods/ironback",
+      "size": [
+        87.5,
+        280
+      ],
+      "pivot": [
+        0.5,
+        0.90625
+      ],
+      "eye": [
+        0,
+        28
+      ],
+      "interim": false
+    },
+    {
+      "id": "stormbent_rod",
+      "sprite": "Board/Rods/stormbent",
+      "size": [
+        87.5,
+        280
+      ],
+      "pivot": [
+        0.5,
+        0.90625
+      ],
+      "eye": [
+        0,
+        28
+      ],
+      "interim": false
+    }
+  ]
+}

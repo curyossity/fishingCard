@@ -1,0 +1,12 @@
+DEEPWATER / ROD TRIO
+
+These three replacement sprites fit the existing six-slot shop. From left to right, Driftwood (warm wood), Ironback (blue steel) and Stormbent (jade and gold). Each is a two-section travel rod with its own suspension ring. The peg and its stem remain separate.
+
+Merge Board/Rods into Assets/UIThemes/TackleApparatus/Art/Shop/Board/Rods.
+Update the three matching item entries in Board/stock.json using stock.rods.json, matching by id. Preserve all other stock. Rebuild the shop with the existing TackleShopSetup workflow so the new paths and pivots are bound to the prefab. Keep the current six-slot layout and hardware.
+
+Each PNG is RGBA, 320 × 1024, at the original sheet's pixel density. Retain the full transparent canvas. Use the existing Board import settings, Sprite Single, Full Rect, Bilinear, no compression, no mipmaps, alpha transparency, max size at least 1024.
+
+The center of the suspension ring is (160, 96) in sprite pixels from the top left. Unity pivot (0.5, 0.90625). Size on the 1060 × 1484 board is 87.5 × 280. The eye hangs 28 board pixels below the fixed nail center, horizontally centered. Leave the hardware in front of the rotating rod. The runtime applies these values from the stock data.
+
+On the nails.png is a composition preview using the current shop board, hardware, catalog prices and coin. No text, price, nail, shadow or background is baked into the individual rod PNGs. The art was generated together for this shop, then split and checked at board scale. No Unity files changed.

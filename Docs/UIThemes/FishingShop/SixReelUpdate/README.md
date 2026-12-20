@@ -27,10 +27,10 @@ adds the six reels' board art and a six-slot arrangement of the board for six-it
   - `States/`: owned, check-mint, equipped-mint, select-left and select-right.
 
   `layout.six.json` is copied beside `layout.json`.
-- **Stock data.** `Tools/Art/make_shop_board_stock.py` merges `stock.reels.json` into `Board/stock.json`. The rods keep
-  their interim hanging art, with their eyes 28 px under the nail, until their board art is supplied.
-- **Which board a category uses.** `TackleShopSetup` builds both arrangements, and `TackleShopView` uses the six-slot board
-  for any category of more than three items (rods and reels). The hooks keep the pack's one-row board, so the header moves
+- **Stock data.** `Tools/Art/make_shop_board_stock.py` merges `stock.reels.json` into `Board/stock.json`. The rods'
+  board art arrived later with the [Rod Trio](../RodTrio/README.md).
+- **Which board a category uses.** `TackleShopSetup` builds both arrangements. `TackleShopView` uses the six-slot board
+  for rods and reels (`sixSlotCategories`) and for any category of more than three items; the three rods fill its top row. The hooks keep the pack's one-row board, so the header moves
   between the two boards when switching to and from the Hooks tab.
 - **Selection.** At the owner's request (20 December 2026) the selected item has no glow behind it on either board: the
   update's three-light group and the pack's single selection light are not drawn. The gold triangles bob 3 board px up and

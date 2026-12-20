@@ -121,30 +121,6 @@ MonoBehaviour:
     - kind: 8
       amount: 1
       threshold: 1
-  - id: bonecarve_rod
-    displayName: Bonecarve Rod
-    category: Rod
-    description: TBD
-    price: 300
-    slot: 0
-    sourceCard: {fileID: 11400000, guid: 5bf419a48b409e34caa92bcd49ffd476, type: 2}
-    passiveEffects: []
-  - id: vermilion_rod
-    displayName: Vermilion Rod
-    category: Rod
-    description: TBD
-    price: 300
-    slot: 0
-    sourceCard: {fileID: 11400000, guid: 2f0669121ca1a724a815c2e6a7b13f96, type: 2}
-    passiveEffects: []
-  - id: brassbound_rod
-    displayName: Brassbound Rod
-    category: Rod
-    description: TBD
-    price: 300
-    slot: 0
-    sourceCard: {fileID: 11400000, guid: 361f4c226ecbedc44bc2e8726f896385, type: 2}
-    passiveEffects: []
   - id: oakspool_reel
     displayName: Oakspool Reel
     category: Reel

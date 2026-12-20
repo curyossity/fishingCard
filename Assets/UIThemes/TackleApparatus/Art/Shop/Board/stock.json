@@ -155,105 +155,54 @@
     },
     {
       "id": "driftwood_rod",
-      "sprite": "Hanging/item-driftwood_rod",
+      "sprite": "Board/Rods/driftwood",
       "size": [
-        66.99,
-        362.9
+        87.5,
+        280
       ],
       "pivot": [
-        0.443,
-        0.9348
+        0.5,
+        0.90625
       ],
       "eye": [
         0,
         28
       ],
-      "interim": true
+      "interim": false
     },
     {
       "id": "ironback_rod",
-      "sprite": "Hanging/item-ironback_rod",
+      "sprite": "Board/Rods/ironback",
       "size": [
-        57.42,
-        354.07
+        87.5,
+        280
       ],
       "pivot": [
-        0.5132,
-        0.9337
+        0.5,
+        0.90625
       ],
       "eye": [
         0,
         28
       ],
-      "interim": true
+      "interim": false
     },
     {
       "id": "stormbent_rod",
-      "sprite": "Hanging/item-stormbent_rod",
+      "sprite": "Board/Rods/stormbent",
       "size": [
-        80.97,
-        365.11
+        87.5,
+        280
       ],
       "pivot": [
-        0.4679,
-        0.9423
+        0.5,
+        0.90625
       ],
       "eye": [
         0,
         28
       ],
-      "interim": true
-    },
-    {
-      "id": "bonecarve_rod",
-      "sprite": "Hanging/item-bonecarve_rod",
-      "size": [
-        69.19,
-        364.38
-      ],
-      "pivot": [
-        0.4326,
-        0.9332
-      ],
-      "eye": [
-        0,
-        28
-      ],
-      "interim": true
-    },
-    {
-      "id": "vermilion_rod",
-      "sprite": "Hanging/item-vermilion_rod",
-      "size": [
-        67.72,
-        363.64
-      ],
-      "pivot": [
-        0.4487,
-        0.9456
-      ],
-      "eye": [
-        0,
-        28
-      ],
-      "interim": true
-    },
-    {
-      "id": "brassbound_rod",
-      "sprite": "Hanging/item-brassbound_rod",
-      "size": [
-        56.68,
-        354.07
-      ],
-      "pivot": [
-        0.4866,
-        0.9325
-      ],
-      "eye": [
-        0,
-        28
-      ],
-      "interim": true
+      "interim": false
     }
   ]
 }

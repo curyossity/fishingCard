@@ -2,6 +2,19 @@
 
 29 November 2026. Validation of the walrus's tackle shop as the Harbor's first screen (`TackleShopView`, `ShopKeeperIdle`, `TackleShopSetup`). The design and art sources are in [UIThemes/FishingShop](../../UIThemes/FishingShop/README.md).
 
+## Rod Trio (20 December 2026)
+
+The [Rod Trio](../../UIThemes/FishingShop/RodTrio/README.md) art replaces the three rods. The three placeholder rods have been removed, so the catalogue has 12 items. Rods always use the six-slot board, which shows them in one row of three.
+- **`ValidateAssets`:** passed 356 assertions. The rod sprites come from `Board/Rods/`.
+- **`Begin` (live):**
+  - Passed 105 assertions. There are fewer than before because the Rods tab now has 3 slots instead of 6.
+  - Nothing was bought: the save still holds 116 Gold from the earlier leak.
+  - Rods.png matched the supplier's `On the nails.png`. The capture was not kept.
+- **`TackleShopChecks.ValidateRules`:**
+  - The catalogue assertions pass: 12 items, their prices, and that only the three TBD reels have no passives.
+  - The run still stops later, at the known failure "Pearlwind drew before the Bait's own effect finished".
+- **`RodEffectChecks.ValidateRules`:** passed 26 assertions.
+
 ## On the room's own wall (20 December 2026)
 
 The board no longer draws the pack's painted wall over the shop room's wooden wall.

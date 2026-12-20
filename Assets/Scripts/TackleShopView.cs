@@ -11,9 +11,9 @@ using UnityEngine.UI;
 /// The walrus's tackle shop, the first screen of the Harbor: the animated shop scene beside the hanging shop board (the
 /// painted wall from the Hanging Shop Pack, laid out in its 1060 x 1484 board pixels): title and Gold, the Rods / Reels /
 /// Hooks rail with its raised active tab, the category's items hanging by their eyes on nails, and the brass purchase
-/// button. The board has two arrangements. A category of up to three items hangs them in one row exactly as the pack lays
-/// them out, with the EQUIPPED cloth under the equipped item, the gold marker under the selected one and the
-/// parchment tooltip pointing at the inspected one. A larger category (six items) uses the compact six-slot board: a
+/// button. The board has two arrangements. The hooks hang in one row exactly as the pack lays them out, with the EQUIPPED cloth under the equipped item, the gold marker under the selected one and the
+/// parchment tooltip pointing at the inspected one. The rods and reels (and any category of more than three items) use the
+/// compact six-slot board: a
 /// tighter header, two rows of three, a small status under each item (its price, OWNED or EQUIPPED), gold triangles around
 /// the selected item's status, and a fixed details panel below both rows naming the inspected item (or the
 /// selected one). Pointing at an item, or reaching it with keyboard/gamepad navigation, inspects it; clicking (or
@@ -123,6 +123,8 @@ public sealed class TackleShopView : MonoBehaviour
     [Header("Arrangements")]
     [SerializeField] private Arrangement oneRow = new Arrangement();
     [SerializeField] private Arrangement sixSlots = new Arrangement();
+    [Tooltip("Categories laid out on the six-slot board whatever their size; any category of more than three items uses it too.")]
+    [SerializeField] private EquipmentSlot[] sixSlotCategories = { EquipmentSlot.Rod, EquipmentSlot.Reel };
     [Tooltip("Everything that sits differently on the six-slot board (header, tabs, Gold, details and button).")]
     [SerializeField] private Placement[] placements = Array.Empty<Placement>();
     [SerializeField] private RectTransform activeTab;
@@ -190,8 +192,9 @@ public sealed class TackleShopView : MonoBehaviour
     public TackleShopCatalog.Item DetailedItem => InspectedItem ?? (SixSlots ? SelectedItem : null);
     public Button Action => action;
     public string ActionText => actionLabel != null ? actionLabel.text : "";
-    /// <summary>True while the open category is laid out on the six-slot board (more items than one row holds).</summary>
-    public bool SixSlots => shown.Count > oneRow.slotCenters.Length;
+    /// <summary>True while the open category is laid out on the six-slot board (the rods and reels, or more items than one
+    /// row holds).</summary>
+    public bool SixSlots => Array.IndexOf(sixSlotCategories, category) >= 0 || shown.Count > oneRow.slotCenters.Length;
     /// <summary>The arrangement the open category is laid out in.</summary>
     private Arrangement Current => SixSlots ? sixSlots : oneRow;
     /// <summary>Slots per row in the open arrangement.</summary>

@@ -22,18 +22,18 @@ public static class TackleShopChecks
         var catalog = AssetDatabase.LoadAssetAtPath<TackleShopCatalog>(JournalTackleShopSetup.CatalogPath); catalog.Validate();
         string saved = null;
         var shop = new TackleShopRuntime(catalog, 1000, 0, () => saved, json => saved = json);
-        Require(catalog.Items.Length == 15 && catalog.Items.Select(x => x.Price).SequenceEqual(new[] { 300, 450, 650, 300, 450, 650, 100, 250, 300, 300, 300, 300, 300, 300, 300 }),
+        Require(catalog.Items.Length == 12 && catalog.Items.Select(x => x.Price).SequenceEqual(new[] { 300, 450, 650, 300, 450, 650, 100, 250, 300, 300, 300, 300 }),
             "Approved prices differ.");
-        // The second set of rods and reels has no ability yet: no passives, and a description that says so.
-        var undesigned = new[] { "bonecarve_rod", "vermilion_rod", "brassbound_rod", "oakspool_reel", "silverwake_reel", "emberline_reel" };
+        // The second set of reels has no ability yet: no passives, and a description that says so.
+        var undesigned = new[] { "oakspool_reel", "silverwake_reel", "emberline_reel" };
         Require(catalog.Items.All(x => undesigned.Contains(x.Id) == (x.PassiveEffects.Length == 0))
             && undesigned.All(id => catalog.Find(id).Description == "TBD"), "Only the undesigned items may lack passives.");
         // Wearing an undesigned item must still start an expedition; it simply adds no passive.
         bool loadoutStarted;
-        try { new EquipmentPassiveRuntime().BeginLoadout(new[] { catalog.Find("bonecarve_rod"), catalog.Find("oakspool_reel"), catalog.Find("driftwood_rod") }); loadoutStarted = true; }
+        try { new EquipmentPassiveRuntime().BeginLoadout(new[] { catalog.Find("oakspool_reel"), catalog.Find("driftwood_rod") }); loadoutStarted = true; }
         catch (ArgumentException) { loadoutStarted = false; }
         Require(loadoutStarted, "Wearing an undesigned item blocked the expedition loadout.");
-        Require(EquipmentPassiveRuntime.OpeningDrawCount(new[] { catalog.Find("bonecarve_rod") }) == 0, "An undesigned item granted draws.");
+        Require(EquipmentPassiveRuntime.OpeningDrawCount(new[] { catalog.Find("oakspool_reel") }) == 0, "An undesigned item granted draws.");
         string reason;
         Require(shop.EquippedItems.Length == 0 && catalog.Items.All(x => !shop.Owns(x.Id)), "New players received equipment.");
         foreach (var item in catalog.Items)

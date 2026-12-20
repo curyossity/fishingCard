@@ -48,7 +48,7 @@ The shop's stock hangs on nails on the room's wooden wall, right of the shelves.
   - **Format:** 1254 × 1254, with `manifest.json` recording each prompt and eye. `tackle-preview.png` is ChatGPT's preview.
   - **Provenance:** they were generated with ChatGPT's built-in image generation as redraws of the old board items, using a hook as the style reference. For store disclosure, they count as pre-generated AI content.
 - **`Source/Items/RodsAndReels/Set2/`:** three more rods (Bonecarve, Vermilion, Brassbound) and three more reels (Oakspool, Silverwake, Emberline), in the same style. Like the first set, they come with a manifest (prompts and eyes) and a preview.
-  - **Status:** in the shop since 4 December 2026, each at 300 Gold with the description "TBD". Their abilities are not designed yet, so they have no passive effects: buying and equipping one changes nothing in play.
+  - **Status:** the three rods were removed from the shop on 20 December 2026, when the [Rod Trio](../RodTrio/README.md) replaced the rods. The reels are in the shop since 4 December 2026, each at 300 Gold with the description "TBD". Their abilities are not designed yet, so they have no passive effects: buying and equipping one changes nothing in play.
 
 **Game parts:** [`Tools/Art/make_shop_hanging_items.py`](../../../../Tools/Art/make_shop_hanging_items.py) writes them to `Assets/UIThemes/TackleApparatus/Art/Shop/Hanging/`, at twice the stage's resolution. The game shows them smoothly scaled.
 - `item-<id>`: each item at 185 reference px per 1254 source px, with the mockup's soft drop shadow baked in. The renders' faint alpha haze is cleared.
